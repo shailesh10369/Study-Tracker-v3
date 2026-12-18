@@ -1,3 +1,4 @@
+import { DeleteAccount } from './DeleteAccount';
 import { ScheduleSettings } from './ScheduleSettings';
 import { Personal, Storage } from './Personal';
 import { supabaseConfig } from '@/lib/supabase';
@@ -240,6 +241,9 @@ function AccountPanel({
             </Button>
           )}
         </section>
+      )}
+      {supabaseConfig.configured && email && userId && (
+        <DeleteAccount key={userId} email={email} userId={userId} queued={queued} />
       )}
     </div>
   );

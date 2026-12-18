@@ -7,6 +7,10 @@ These are optional Supabase templates for a Cloudflare build served at the root 
 | Confirm sign up | Confirm your Study Tracker email | [confirmation.html](confirmation.html) |
 | Reset password | Reset your Study Tracker password | [recovery.html](recovery.html) |
 
+[Password reset preview](../../docs/screenshots/email-recovery.png) · [Confirmation preview](../../docs/screenshots/email-confirmation.png)
+
+Run `node scripts/test-emails.mjs` to render previews with dummy URLs. For Gmail SMTP, use `smtp.gmail.com`, port 465 with TLS, the sender Gmail address as both username and sender email, and **Study Tracker** as the display name. Enter a dedicated [Google App Password](https://support.google.com/accounts/answer/185833) directly in the Supabase SMTP password field. Never store SMTP credentials in the frontend or this repository. The sender address will be visible to recipients.
+
 ## Enabling branded emails
 
 1. Deploy `npm run build:cloudflare` output. Check that `/api/confirm/` serves the current app on the intended HTTPS domain.

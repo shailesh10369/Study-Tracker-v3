@@ -72,6 +72,23 @@ export async function clearUserCache(userId: string): Promise<void> {
   }
 }
 
+export async function purgeOfflineAccount(userId: string) {
+  const db = await getDb();
+  const tx = db.transaction(['cache', 'outbox', 'meta'], 'readwrite');
+  const cache = tx.objectStore('cache');
+  const outbox = tx.objectStore('outbox');
+  const [keys, queued] = await Promise.all([
+    cache.getAllKeys(),
+    outbox.index('by-user').getAllKeys(userId),
+  ]);
+  await Promise.all([
+    ...keys.filter(k => String(k).startsWith(userId + ':')).map(k => cache.delete(k)),
+    ...queued.map(k => outbox.delete(k)),
+    tx.objectStore('meta').delete(metaKey(userId)),
+    tx.done,
+  ]);
+}
+
 export interface SyncMeta {
   lastSyncedAt: string | null;
   lastUserId?: string;

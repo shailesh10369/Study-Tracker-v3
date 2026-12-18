@@ -650,5 +650,23 @@ await week('restore', 'French');
 await week('activate', 'Bank exam');
 assert.equal(await weekCount('Bank exam'), old);
 console.log('✓ Template creation, copying, switching, archive, ownership, history and restore');
+// This fixture is an in-memory database. Check every public account table.
+await db.exec('reset role');
+const ownership = (await db.query(`
+  select c.conrelid::regclass::text as name, a.attname as owner
+    from pg_constraint c join pg_class t on c.conrelid=t.oid
+    join pg_attribute a on a.attrelid=t.oid and a.attnum=c.conkey[1]
+    where c.contype='f' and c.confdeltype='c' and t.relnamespace='public'::regnamespace
+    and c.confrelid in ('auth.users'::regclass,'public.profiles'::regclass)`)).rows;
+assert.equal(ownership.length, 16);
+const counts = async id => Promise.all(ownership.map(({name,owner}) =>
+  scalar(`select count(*)::int from ${name} where ${owner}=$1`, [id])));
+const untouched = await counts(B);
+assert.ok(untouched.some(Boolean));
+assert.ok((await counts(A)).some(Boolean));
+await db.query('delete from auth.users where id=$1', [A]);
+assert.deepEqual(await counts(A), Array(16).fill(0));
+assert.deepEqual(await counts(B), untouched);
+console.log('✓ Deleting a fixture account clears all 16 tables for that user only');
 await db.close();
 console.log('\nAll database checks passed.');

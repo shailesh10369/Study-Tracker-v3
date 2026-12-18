@@ -1,5 +1,13 @@
 # BankPrep 3.1 database upgrade
 
+## Account deletion
+
+Deploy the [delete-account Edge Function](functions/delete-account/index.ts) with this version of the frontend. It validates the bearer session with Auth, requires the owner's current password and the exact word `DELETE`, and derives the deletion target solely from the authenticated user. The function handles its own JWT validation for asymmetric signing keys. Admin credentials stay in the Edge runtime.
+
+The Auth hard delete cascades through `profiles` and `study_records` to the user's study tables. Test this locally with `npm run test:db` and exercise the confirmation UI with `npm run test:auth`. Both use synthetic users. The app clears the account's offline stores in the current browser. Backups, platform retention and copies on other devices have separate lifecycles.
+
+[Authentication email templates and setup](templates/README.md)
+
 No hosted migrations run during installation, application startup or the tests. With no public cloud configuration, the bundled migrations run inside the local browser database only.
 
 ## Preflight on 17 December 2026

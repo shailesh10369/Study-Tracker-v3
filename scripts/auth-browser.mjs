@@ -57,6 +57,13 @@ await page.route('https://bankprep.invalid/**', async (route) => {
   switch (api) {
     case 'signup':
       return send({ ...user, identities: [] });
+    case 'delete-account': {
+      const body = route.request().postDataJSON();
+      assert.deepEqual(Object.keys(body).sort(), ['confirmation','email','password']);
+      assert.equal(body.confirmation, 'DELETE');
+      assert.equal(body.email, user.email);
+      return body.password === 'fixture-only' ? send({code:'deleted'}) : send({code:'password'}, 403);
+    }
     case 'resend':
       assert.equal(route.request().postDataJSON().type, 'signup');
       return send({});
@@ -246,6 +253,30 @@ try {
   await click('Continue with email link');
   await page.getByText(/Reset link accepted/).waitFor();
   assert.ok(page.url().endsWith('/#/reset-password'));
+  await page.goto('http://127.0.0.1:3984/#/');
+  await click('Settings');
+  await click('Delete account');
+  const finalDelete = page.getByRole('button', {name:'Delete permanently'});
+  assert.equal(await finalDelete.isEnabled(), false);
+  await page.getByLabel('Current password').fill('incorrect');
+  await page.getByLabel('Type DELETE to confirm').fill('delete');
+  assert.equal(await finalDelete.isEnabled(), false);
+  await click('Cancel');
+  assert.ok(!requests.includes('delete-account'));
+  await click('Delete account');
+  assert.equal(await page.getByLabel('Current password').inputValue(), '');
+  await page.getByLabel('Current password').fill('incorrect');
+  await page.getByLabel('Type DELETE to confirm').fill('DELETE');
+  await finalDelete.click();
+  await page.getByText(/Incorrect password/).waitFor();
+  await page.evaluate(() => localStorage.setItem('bp.math.other-user', 'keep'));
+  await page.getByLabel('Current password').fill('fixture-only');
+  await finalDelete.click();
+  await page.locator('#email').waitFor();
+  await page.waitForFunction(id => !localStorage.getItem('bp.ready.' + id), user_id);
+  assert.equal(await page.evaluate(() => localStorage.getItem('bp.math.other-user')), 'keep');
+  assert.equal(requests.filter(r => r === 'delete-account').length, 2);
+  console.log('PASS cancel, wrong password, explicit confirmation, logout and scoped cleanup using mock accounts');
   console.log('PASS resend, expired link, direct dashboard, existing session and password reset');
   console.log(
     'PASS legacy practice opt-in and repeat import, intercepted authentication, session restoration, offline task and settings writes, reconnect once, logout',

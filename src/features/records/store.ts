@@ -104,6 +104,20 @@ async function receive(rows: Remote[], sent?: Entry) {
 }
 export const syncState = new Map<string, 'saving' | 'failed' | 'idle'>();
 const timers = new Map<string, number>();
+export async function purgeAccountEntries(id: string) {
+  clearTimeout(timers.get(id));
+  timers.delete(id);
+  const purge = async () => {
+    const tx = (await db()).transaction('entries', 'readwrite');
+    const keys = await tx.store.index('owner').getAllKeys(id);
+    await Promise.all(keys.map(key => tx.store.delete(key)));
+    await tx.done;
+    syncState.delete(id);
+  };
+  if (navigator.locks) await navigator.locks.request('bp-records-' + id, purge);
+  else await purge();
+}
+
 export function schedule(id: string) {
   if (!realAccount(id)) return;
   clearTimeout(timers.get(id));
