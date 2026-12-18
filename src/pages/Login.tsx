@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -79,7 +79,7 @@ function PasswordInput({
 export default function Login() {
   const location = useLocation();
   const initialNotice = (location.state as { notice?: string } | null)?.notice ?? null;
-  const { signIn, signUp, requestPasswordReset } = useAuth();
+  const { signIn, signUp, resendConfirmation, requestPasswordReset } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
@@ -92,8 +92,31 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
+  const [pending, setPending] = useState(false);
+  const [cooldown, setCooldown] = useState(false);
+  const resend = async () => {
+    const issue = validateEmail();
+    if (issue) return setFieldErrors({ email: issue });
+    setNotice(null);
+    setError(null);
+    setFieldErrors({});
+    setBusy(true);
+    try {
+      await resendConfirmation(email);
+      setNotice('If confirmation is pending, check your inbox for a new link. Already confirmed? Sign in or choose Forgot password.');
+      setCooldown(true);
+      window.setTimeout(() => setCooldown(false), 60000);
+    } catch (err) {
+      setError(toAppError(err).userMessage);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const switchMode = (next: AuthMode) => {
+    setPending(false);
     setMode(next);
+    setNotice(null);
     setError(null);
     setFieldErrors({});
     setPassword('');
@@ -139,16 +162,22 @@ export default function Login() {
       } else {
         const result = await signUp(email, password, displayName);
         if (result.needsEmailConfirmation) {
+          setPending(true);
           setMode('signin');
           setPassword('');
           setConfirmPassword('');
           setNotice(
-            `Account created for ${email.trim().toLowerCase()}. Check your inbox and confirm your email address, then sign in.`,
+            `For a new account, check ${email.trim().toLowerCase()} for a confirmation link. Already registered? Sign in or choose Forgot password to reset it.`,
           );
         }
       }
     } catch (err) {
-      setError(toAppError(err).userMessage);
+      const problem = toAppError(err);
+      if (problem.code === 'email_not_confirmed') setPending(true);
+      if (problem.code === 'user_already_exists' || problem.code === 'email_exists') {
+        switchMode('signin');
+        setError('This email is already registered. Sign in or choose Forgot password to reset it.');
+      } else setError(problem.userMessage);
     } finally {
       setBusy(false);
     }
@@ -311,9 +340,7 @@ export default function Login() {
 
           {mode === 'signup' ? (
             <p className="text-[11px] leading-relaxed text-faint">
-              Use a real email address. If email confirmation is enabled in your Supabase project, you will confirm
-              it before your first sign-in. Your timetable and seeded subjects are created automatically once you
-              are signed in.
+              Use an email you can access so you can recover your account if you forget your password.
             </p>
           ) : null}
 
@@ -354,14 +381,14 @@ export default function Login() {
       )}
 
       <div className="mt-5 border-t border-line/70 pt-4 text-[10.5px] leading-relaxed text-faint">
-        Trouble signing in? Check that your account email is confirmed, or{' '}
-        <Link
-          to="/setup"
-          className="font-medium text-muted underline decoration-line underline-offset-2 hover:text-ink"
-        >
-          review the setup checklist
-        </Link>
-        .
+        {mode === 'forgot' ? 'Open the newest link in this browser. Check spam if it hasn’t arrived.' : !pending ? 'Already registered? Sign in with your original email or use Forgot password.' : (
+          <>Missing the email?{' '}
+            <button type="button" disabled={busy || cooldown} onClick={resend}
+              className="focus-ring font-semibold text-accent hover:underline disabled:opacity-60">
+              {cooldown ? 'Wait a minute before resending' : 'Resend confirmation'}
+            </button>
+          </>
+        )}
       </div>
     </AuthPageShell>
   );

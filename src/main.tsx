@@ -11,13 +11,14 @@ import './design.css';
 import '@fontsource-variable/outfit';
 import './interactions.css';
 import App from './App';
+import { EmailLink } from '@/features/auth/EmailLink';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
-        <App />
+        <EmailLink><App /></EmailLink>
       </MotionConfig>
     </ThemeProvider>
   </StrictMode>,

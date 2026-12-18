@@ -138,6 +138,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const resendConfirmation = useCallback(async (email: string) => {
+    const { error } = await requireSupabase().auth.resend({
+      type: 'signup',
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: appRedirect('/login') },
+    });
+    if (error) throw toAppError(error);
+  }, []);
+
   const requestPasswordReset = useCallback(async (email: string) => {
     const { error } = await requireSupabase().auth.resetPasswordForEmail(email.trim().toLowerCase(), {
       redirectTo: appRedirect('/reset-password'),
@@ -165,6 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       signOut,
+      resendConfirmation,
       requestPasswordReset,
       updatePassword,
     };
@@ -178,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signIn,
     signUp,
     signOut,
+    resendConfirmation,
     requestPasswordReset,
     updatePassword,
   ]);

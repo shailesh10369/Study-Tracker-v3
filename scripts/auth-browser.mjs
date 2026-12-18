@@ -55,8 +55,20 @@ await page.route('https://bankprep.invalid/**', async (route) => {
   if (method === 'OPTIONS') return route.fulfill({ status: 204 });
   requests.push(api);
   switch (api) {
+    case 'signup':
+      return send({ ...user, identities: [] });
+    case 'resend':
+      assert.equal(route.request().postDataJSON().type, 'signup');
+      return send({});
+    case 'verify':
     case 'token': {
-      signins++;
+      if (api === 'verify') {
+        const { type, token_hash } = route.request().postDataJSON();
+        assert.ok(['signup', 'recovery'].includes(type));
+        if (token_hash === 'x'.repeat(64)) return send({code:'otp_expired', message:'Link expired'}, 403);
+        assert.equal(token_hash, 'a'.repeat(64));
+      }
+      if (api === 'token') signins++;
       if (signins === 1)
         return send({ error: 'invalid_grant', error_description: 'Invalid login credentials' }, 400);
       const token =
@@ -210,6 +222,31 @@ try {
   await page.locator('#email').waitFor();
   assert.equal(applied, 1);
   assert.equal(saves, 3);
+  await click('Create an account');
+  await page.locator('#email').fill(user.email);
+  for (const password of await page.locator('input[type=password]').all()) await password.fill('local-test-only');
+  await click('Create account');
+  await click('Resend confirmation');
+  await page.getByText(/If confirmation is pending/).waitFor();
+  const callback = 'http://127.0.0.1:3984/api/confirm/#';
+  await page.goto(callback + 'recovery/' + 'x'.repeat(64));
+  await page.getByText(/This link is invalid/).waitFor();
+  assert.ok(!page.url().includes('x'.repeat(64)));
+  await page.goto(callback + 'signup/' + 'a'.repeat(64));
+  await page.getByText(/Good .+, Test/).first().waitFor();
+  assert.ok(page.url().endsWith('/#/'));
+  await page.goto(callback + 'recovery/' + 'a'.repeat(64));
+  await click('Continue with email link');
+  await page.getByText(/Reset link accepted/).waitFor();
+  assert.ok(page.url().endsWith('/#/reset-password'));
+  assert.equal(requests.filter(r => r === 'verify').length, 3);
+  const jwt = [{alg:'HS256',typ:'JWT'}, {sub:user_id,exp:Math.floor(Date.now()/1000)+3600}]
+    .map(v=>Buffer.from(JSON.stringify(v)).toString('base64url')).join('.') + '.dGVzdA';
+  await page.goto(callback + 'type=recovery&access_token=' + jwt + '&refresh_token=mock-only');
+  await click('Continue with email link');
+  await page.getByText(/Reset link accepted/).waitFor();
+  assert.ok(page.url().endsWith('/#/reset-password'));
+  console.log('PASS resend, expired link, direct dashboard, existing session and password reset');
   console.log(
     'PASS legacy practice opt-in and repeat import, intercepted authentication, session restoration, offline task and settings writes, reconnect once, logout',
   );

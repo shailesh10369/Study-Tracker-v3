@@ -85,7 +85,7 @@ npx cf@1.1.0 deploy dist-cloudflare --dry-run
 npx cf@1.1.0 deploy dist-cloudflare
 ```
 
-4. In Supabase **Authentication → URL Configuration**, set your production site URL and allow the exact `/#/login` and `/#/reset-password` URLs on that domain.
+4. In Supabase **Authentication → URL Configuration**, set your production site URL and allow the exact `/api/confirm/`, `/#/login` and `/#/reset-password` URLs on that domain. See [authentication email setup](supabase/templates/README.md) for the optional branded templates.
 
 </details>
 

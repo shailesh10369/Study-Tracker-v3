@@ -30,7 +30,8 @@ export const supabase: SupabaseClient | null = supabaseConfig.configured
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        // EmailLink explicitly handles this path before rendering the router.
+        detectSessionInUrl: typeof window === 'undefined' || !/^\/api\/confirm\/?$/.test(window.location.pathname),
         flowType: 'pkce',
       },
       global: {

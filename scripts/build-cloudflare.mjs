@@ -1,3 +1,4 @@
+import { copyFile, mkdir } from 'node:fs/promises';
 import { build, loadEnv } from 'vite';
 
 const mode = 'cloudflare';
@@ -11,3 +12,6 @@ if (
 }
 
 await build({ mode, build: { outDir: 'dist-cloudflare' } });
+// Serve the current app outside the PWA navigation fallback for email links.
+await mkdir('dist-cloudflare/api/confirm', { recursive: true });
+await copyFile('dist-cloudflare/index.html', 'dist-cloudflare/api/confirm/index.html');
