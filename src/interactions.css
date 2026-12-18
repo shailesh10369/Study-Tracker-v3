@@ -1,0 +1,135 @@
+/* Keep native wheel, touch and keyboard scrolling without visible tracks. */
+html,
+body,
+body * {
+  scrollbar-width: none !important;
+}
+::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.exam-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 6px 10px 6px 14px;
+  min-height: 52px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 15px;
+  background: rgb(var(--surface-2) / 0.55);
+  font-weight: 600;
+}
+.exam-row:has(input:checked) {
+  border-color: rgb(var(--accent) / 0.46);
+  background-color: rgb(var(--accent) / 0.09);
+}
+.exam-row .picker-wrap.exam-date,
+.exam-row .exam-date .picker-trigger {
+  width: auto;
+  height: auto;
+}
+.exam-row .exam-date .picker-trigger {
+  position: relative;
+  inset: auto;
+  transform: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  border: 1px solid rgb(var(--accent) / 0.23);
+  border-radius: 11px;
+  animation: dateEnter 0.32s;
+}
+@keyframes dateEnter {
+  from {
+    opacity: 0;
+    scale: 0.7;
+    translate: 8px 0;
+  }
+}
+.task-face button[aria-label^='Change status'] svg,
+.squash-switch span {
+  transition: transform 0.25s cubic-bezier(0.25, 1.45, 0.44, 1);
+}
+.task-face button[aria-label^='Change status']:hover svg {
+  transform: scale(1.13);
+  filter: drop-shadow(0 1px 5px rgb(var(--accent) / 0.33));
+}
+body .squash-switch:enabled:hover,
+body header button[aria-label^='Switch to']:hover {
+  box-shadow: 0 0 0 3px rgb(var(--accent) / 0.12);
+  border-color: rgb(var(--accent) / 0.48);
+}
+body header button[aria-label^='Switch to']:hover svg {
+  transform: rotate(32deg) scale(1.1);
+}
+.exam-row,
+.setting-options label {
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+.exam-row:hover,
+.setting-options label:hover {
+  border-color: rgb(var(--accent) / 0.5);
+}
+body :is(.bp-side, header, .picker-trigger, .subject-link, [role='tablist']) .lucide {
+  transition:
+    transform 0.38s cubic-bezier(0.2, 1.6, 0.4, 1),
+    filter 0.3s;
+}
+:is(.bp-side a, header button, .picker-trigger, .subject-link, [role='tab']):hover .lucide {
+  transform: translateY(-2px) rotate(-9deg) scale(1.12);
+  filter: drop-shadow(0 3px 6px rgb(var(--accent) / 0.42));
+}
+body button:hover .lucide-settings {
+  transform: rotate(70deg);
+}
+body button:hover .lucide-calendar-days {
+  animation: calendarBounce 0.54s;
+}
+@keyframes calendarBounce {
+  35% {
+    transform: rotate(14deg) translateY(-2px);
+  }
+  68% {
+    transform: rotate(-8deg);
+  }
+}
+@media (max-width: 460px) {
+  header.sticky {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  header.sticky > div:last-child {
+    gap: 4px;
+  }
+  header .study-brand img {
+    width: 27px;
+  }
+}
+@media (max-width: 400px) {
+  header.sticky .study-brand p {
+    font-size: 14px;
+  }
+  .exam-row {
+    font-size: 13px;
+  }
+  .exam-row .exam-date .picker-trigger {
+    font-size: 11px;
+    padding: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body *,
+  html body *::before,
+  html body *::after {
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
+}

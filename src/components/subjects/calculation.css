@@ -1,0 +1,490 @@
+.math-lab {
+  container: maths / inline-size;
+  min-width: 0;
+  overflow: hidden;
+}
+.math-lab .lab-hero {
+  gap: 8px;
+  padding: 18px 22px;
+}
+.math-lab .lab-waves {
+  opacity: 0.52;
+  pointer-events: none;
+}
+.math-lab .lab-control,
+.math-lab .lab-action,
+.math-lab .lab-tab {
+  font-size: 0.8125rem;
+  min-height: 36px;
+  max-width: 100%;
+}
+.math-lab .lab-control:disabled,
+.math-lab .lab-action:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.math-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 12px;
+  border-bottom: 1px solid rgb(var(--line));
+}
+.math-tabs .lab-tab {
+  padding: 7px 10px;
+}
+.math-panel {
+  padding: 18px 20px 16px;
+  min-width: 0;
+}
+.revision-frame {
+  position: relative;
+  min-width: 0;
+}
+.revision-frame[data-expanded='true'] {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  overflow: auto;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  padding: max(env(safe-area-inset-top), 20px) max(env(safe-area-inset-right), 3vw)
+    max(env(safe-area-inset-bottom), 20px) max(env(safe-area-inset-left), 3vw);
+}
+.math-lab:has(.revision-frame[data-expanded='true']) {
+  overflow: visible;
+  container-type: normal;
+}
+.revision-frame .revision-toggle {
+  float: right;
+  margin: 0 0 8px 8px;
+  padding: 8px;
+  min-width: 36px;
+}
+.math-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 36px;
+  margin-bottom: 14px;
+}
+.matrix-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: rgb(var(--surface-2));
+  border-radius: 10px;
+}
+.matrix-ranges button {
+  flex: auto;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 0.8125rem;
+  color: rgb(var(--muted));
+  font-weight: 500;
+}
+.matrix-ranges button:hover {
+  color: rgb(var(--ink));
+}
+.matrix-ranges button[aria-pressed='true'] {
+  color: rgb(var(--accent));
+  background: rgb(var(--surface));
+  box-shadow:
+    0 1px 4px rgb(0 0 0 / 0.12),
+    0 0 0 1px rgb(var(--line));
+}
+.matrix-scroll,
+.math-scroll {
+  clear: both;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid rgb(var(--line));
+  overscroll-behavior-x: contain;overscroll-behavior-y: auto;
+  max-height: min(65dvh, 560px);
+}
+.matrix-scroll {
+  max-height:none;
+  scroll-padding: 45px 0 0 78px;
+}
+.revision-frame[data-expanded='true'] .matrix-scroll {
+  max-height: calc(100dvh - 190px);
+}
+.math-lab .lab-grid {
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: clip;
+}
+.math-lab .lab-grid td,
+.math-lab .lab-grid th {
+  height: max(38px, 2.3em);
+}
+.math-lab .lab-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-weight: 600;
+}
+.math-lab .lab-grid thead th:first-child {
+  z-index: 3;
+  color: rgb(var(--accent));
+}
+.math-lab .lab-grid :is(td, th):last-child {
+  border-right: 0;
+}
+.math-lab .lab-grid td {
+  position: relative;
+  transition: background-color 0.15s;
+}
+.math-lab .lab-grid button {
+  position: relative;
+  z-index: 0;
+}
+.math-lab .lab-grid button:focus-visible {
+  outline-offset: -3px;
+}
+.math-lab .lab-grid td[data-cross='true'] {
+  background: rgb(var(--accent) / 0.095);
+}
+@media (hover: hover) {
+  .math-lab .lab-grid tr:hover td {
+    background: rgb(var(--accent) / 0.07);
+  }
+  .math-lab .lab-grid td:hover::before {
+    content: '';
+    position: absolute;
+    inset: -1300px 0;
+    pointer-events: none;
+    background: rgb(var(--accent) / 0.09);
+  }
+}
+.math-lab .lab-grid button[aria-pressed='true'] {
+  background: rgb(var(--accent));
+  color: rgb(var(--on-accent));
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-strong));
+}
+.matrix-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  gap: 8px;
+  color: rgb(var(--muted));
+  font-size: 0.8125rem;
+}
+.power-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 157px), 1fr));
+  gap: 7px;
+}
+.power-cell {
+  display: flex;
+  align-items: stretch;
+  min-height: 42px;
+  overflow: hidden;
+  font-size: 0.875rem;
+  background: rgb(var(--surface-2) / 0.75);
+  border: 1px solid rgb(var(--line) / 0.7);
+  border-radius: 9px;
+}
+.power-cell button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+}
+.power-cell button:first-child {
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  flex: 1;
+  justify-content: space-around;
+  padding: 0 4px;
+}
+.power-cell button:hover,
+.power-cell button[aria-pressed='true'] {
+  background: rgb(var(--accent) / 0.1);
+  color: rgb(var(--accent));
+}
+.power-cell button:focus-visible {
+  outline-offset: -3px;
+}
+.math-data {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8125rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.math-data td,
+.math-data th {
+  white-space: nowrap;
+  padding: 10px 14px;
+}
+.math-data th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: rgb(var(--surface-2));
+  color: rgb(var(--muted));
+  font-weight: 500;
+}
+.math-data tr:not(:last-child) td {
+  border-bottom: 1px solid rgb(var(--line));
+}
+.math-data tbody tr:hover td {
+  background: rgb(var(--accent) / 0.05);
+}
+.math-data.fractions {
+  text-align: center;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  font-size: 0.875rem;
+}
+.math-data.fractions td {
+  padding: 4px 12px;
+}
+.fractions .katex-display,
+.fraction-output .katex-display {
+  margin: 0;
+}
+.drill-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.drill-label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: rgb(var(--muted));
+  font-size: 0.8125rem;
+}
+.drill-label .lab-control {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+}
+.drill-bolt {
+  display: grid;
+  place-items: center;
+  color: rgb(var(--accent));
+  background: rgb(var(--accent) / 0.12);
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+.drill-score {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+}
+.drill-clock {
+  display: inline-block;
+  animation: math-tick 0.18s ease-out both;
+}
+@keyframes math-tick {
+  from {
+    opacity: 0.52;
+    transform: translateY(-2px);
+  }
+}
+.drill-run {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(20px, 6vh, 68px) 0;
+  text-align: center;
+}
+.drill-question {
+  font-size: clamp(1.75rem, 6cqi, 3.35rem);
+  line-height: 1.24;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.drill-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  align-items: stretch;
+}
+.drill-form input.lab-control {
+  width: clamp(125px, 24cqi, 230px);
+  font-size: 1.2rem;
+  text-align: center;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  scroll-margin-block: 95px;
+}
+.drill-form button {
+  min-height: 44px;
+  padding-inline: 14px;
+}
+.drill-feedback {
+  font-size: 0.925rem;
+  font-weight: 500;
+}
+.drill-pad {
+  width: min(100%, 320px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.drill-pad button.lab-control {
+  font-size: 1rem;
+  height: 44px;
+}
+.drill-pad button:last-child {
+  grid-column: 1/-1;
+}
+.drill-metrics {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: rgb(var(--muted));
+}
+.drill-metrics > div {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgb(var(--surface-2) / 0.7);
+}
+.drill-metrics strong {
+  display: flex;
+  margin-top: 4px;
+  align-items: center;
+  gap: 4px;
+  color: rgb(var(--ink));
+  font-size: 1.125rem;
+  font-weight: 550;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+}
+@container maths (max-width:760px) {
+  .math-tabs {
+    gap: 2px;
+    padding: 7px;
+  }
+  .math-tabs .lab-tab {
+    flex: auto;
+    padding: 6px 8px;
+  }
+  .math-tabs .lab-tab svg {
+    display: none;
+  }
+  .math-panel {
+    padding: 12px;
+  }
+  .math-lab .lab-hero {
+    padding: 14px;
+  }
+  .math-toolbar {
+    gap: 6px;
+  }
+  .matrix-ranges button {
+    padding: 6px 9px;
+  }
+  .drill-layout {
+    grid-template-columns: 100%;
+  }
+  .drill-metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@container maths (max-width:470px) {
+  .math-lab .lab-hero p {
+    display: none;
+  }
+  .math-lab .lab-hero h2 {
+    font-size: 1.125rem;
+  }
+  .math-lab .lab-tab {
+    font-size: 0.78rem;
+  }
+  .math-panel {
+    padding: 10px;
+  }
+  .matrix-ranges {
+    flex: 1 1 100%;
+  }
+  .matrix-ranges button {
+    padding: 7px 6px;
+  }
+  .math-lab .lab-grid td,
+  .math-lab .lab-grid th {
+    height: 40px;
+  }
+  .math-lab .lab-control,
+  .math-lab .lab-action {
+    min-height: 40px;
+  }
+  .drill-form input.lab-control {
+    width: 100%;
+    min-height: 48px;
+  }
+  .drill-run {
+    gap: 10px;
+    padding: 15px 0;
+  }
+  .drill-score {
+    gap: 10px;
+    padding: 4px 0;
+  }
+  .drill-metrics {
+    gap: 4px;
+    font-size: 0.75rem;
+  }
+  .drill-metrics > div {
+    padding: 7px;
+    overflow-wrap: anywhere;
+  }
+  .drill-metrics strong {
+    font-size: 0.9375rem;
+  }
+  .power-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 137px), 1fr));
+  }
+  .power-cell {
+    font-size: 0.75rem;
+  }
+}
+@container maths (max-width:340px) {
+  .drill-layout {
+    gap: 10px;
+  }
+  .drill-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .math-lab input.lab-control {
+    font-size: 1rem;
+  }
+  .revision-frame[data-expanded='true'] .drill-metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .revision-frame[data-expanded='true'] .drill-layout {
+    grid-template-columns: 100%;
+  }
+}
+@media (max-height: 470px) {
+  .drill-run {
+    gap: 6px;
+    padding: 6px 0;
+  }
+  .drill-question {
+    font-size: 1.6rem;
+  }
+  .revision-frame[data-expanded='true'] .matrix-scroll {
+    max-height: 70dvh;
+  }
+}

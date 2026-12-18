@@ -1,0 +1,41 @@
+# Dependencies and build output
+node_modules
+dist
+dev-dist
+coverage
+*.tsbuildinfo
+
+# Local environment files (never commit keys)
+.env
+.env.local
+.env.*.local
+
+# Editor and OS files
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+*.log
+
+# Supabase CLI local state
+supabase/.temp
+supabase/.branches
+/freebuff-sites-build/
+.netlify/
+.cloudflare/
+.wrangler/
+dist-cloudflare/
+.dev.vars*
+/*-Practice.html
+/docs/screenshots/error-*.png
+/docs/screenshots/glass-*.png
+dist-cloud/
+.env.netlify.local
+/Study-Tracker-*.zip
+
+# Local archives and QA intermediates
+/BankPrep-*.zip
+/snapshot.png
+/review.png
+/view.png
+/failure.png

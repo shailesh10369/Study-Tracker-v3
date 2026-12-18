@@ -1,0 +1,59 @@
+/* React Bits ShinyText-TS-CSS, David Haz. See public/REACT-BITS-LICENSE.txt. */
+.section-name {
+  position: relative;
+  max-width: 100%;
+  font-size: 1.07rem;
+  font-weight: 680;
+  animation: section-arrive 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes section-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.section-name:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 2px;
+  background: linear-gradient(90deg, rgb(var(--accent)), transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.33s;
+}
+.section-name:hover:after {
+  transform: scaleX(1);
+}
+.section-name .shiny-text {
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  vertical-align: middle;
+  --shine-x: -40%;
+  background-image: linear-gradient(
+    110deg,
+    rgb(var(--ink)) calc(var(--shine-x) - 34%),
+    rgb(var(--accent)) var(--shine-x),
+    rgb(var(--ink)) calc(var(--shine-x) + 34%)
+  );
+  position: relative;
+  display: inline-block;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+html:is([data-motion='Off'], [data-motion='Reduced']) .section-name .shiny-text {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .section-name .shiny-text {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}

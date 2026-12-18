@@ -1,0 +1,341 @@
+.bp-console,
+.bp-full-clock {
+  --arc-end: color-mix(in srgb, rgb(var(--accent)) 72%, rgb(var(--ink)));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+  min-width: 0;
+}
+.bp-console {
+  position: relative;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(14px, 2vw, 26px);
+  overflow: hidden;
+}
+.bp-full-clock {
+  overflow-y: auto;
+}
+body .focus-stage .bp-console.bp-ambient,
+body [role='dialog'].bp-full-clock.bp-ambient {
+  background:
+    radial-gradient(ellipse at 50% 30%, rgb(var(--accent) / 0.13), transparent 62%),
+    linear-gradient(135deg, rgb(var(--surface-2)), rgb(var(--bg)) 84%);
+}
+.clock-contours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  fill: none;
+  stroke: rgb(var(--accent) / 0.19);
+  stroke-width: 0.9;
+  mask-image: linear-gradient(90deg, black, transparent 39% 61%, black);
+}
+.bp-console:has([data-active='true']) .clock-contours,
+.bp-full-clock:has([data-active='true']) .clock-contours {
+  animation: contour-lift 10s ease-in-out infinite alternate;
+}
+@keyframes contour-lift {
+  to {
+    translate: 0 -5%;
+    opacity: 0.6;
+  }
+}
+body .focus-dial-button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 41rem;
+  min-width: 0;
+  margin: auto;
+  position: relative;
+  outline-offset: 2px;
+  border-radius: 20px;
+}
+.focus-display {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  animation: clock-enter 0.38s cubic-bezier(0.17, 0.88, 0.27, 1);
+}
+@keyframes clock-enter {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 6px;
+  }
+}
+.focus-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 34rem);
+  min-height: 20rem;
+  gap: 18px;
+  color: rgb(var(--ink));
+  transition:
+    filter 0.3s,
+    scale 0.3s;
+}
+.view-Ring .focus-face {
+  width: min(95%, 20rem);
+  min-height: auto;
+  aspect-ratio: 1;
+  gap: 12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--surface) / 0.9) 0%,
+    rgb(var(--surface) / 0.42) 61%,
+    transparent 64%
+  );
+}
+.focus-dial-button:enabled:hover .focus-face {
+  scale: 1.012;
+  filter: drop-shadow(0 0 9px rgb(var(--accent) / 0.16));
+}
+.focus-face .orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.orbit-fill {
+  transition: stroke-dashoffset 0.98s linear;
+}
+.orbit-ticks {
+  stroke: rgb(var(--muted) / 0.5);
+}
+.orbit-tip {
+  transform-origin: 50% 50%;
+  transition: transform 0.98s linear;
+}
+.focus-display:not([data-active='true']) :is(.orbit-tip, .orbit-fill, .time-rail i) {
+  transition-duration: 0.18s;
+}
+.focus-display[data-reset='true'] :is(.orbit-tip, .orbit-fill, .time-rail i) {
+  transition: none;
+}
+.phase-name {
+  font:
+    650 13px 'Outfit Variable',
+    sans-serif;
+  color: rgb(var(--accent));
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+.focus-face strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font:
+    500 23cqw/1 'Outfit Variable',
+    sans-serif;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.focus-face strong.long-time {
+  font-size: 15.3cqw;
+}
+.focus-face strong b {
+  font-weight: inherit;
+  animation: digit-set 0.24s ease-out;
+}
+@keyframes digit-set {
+  from {
+    translate: 0 -0.06em;
+    opacity: 0.48;
+  }
+}
+.phase-state,
+.clock-percent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgb(var(--muted));
+  font-weight: 600;
+}
+.phase-state i {
+  height: 7px;
+  width: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+[data-active='true'] .phase-state i {
+  background: rgb(var(--success));
+  animation: session-live 2s ease-out infinite;
+}
+@keyframes session-live {
+  from {
+    box-shadow: 0 0 0 0 rgb(var(--success) / 0.36);
+  }
+  to {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+.clock-percent {
+  font:
+    500 13px 'Outfit Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.view-Ring .clock-percent {
+  position: absolute;
+  bottom: 9%;
+  font-size: clamp(11px, 4.25cqw, 16px);
+}
+.time-rail {
+  border-radius: 8px;
+  width: 75%;
+  margin-top: 6px;
+  height: 5px;
+  background: rgb(var(--muted) / 0.18);
+}
+.time-rail i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(var(--accent-strong)), rgb(var(--accent)));
+  transition: width 0.98s linear;
+}
+body .focus-actions {
+  gap: 10px;
+}
+body .focus-actions button[data-finish] {
+  font:
+    600 0.95rem 'Outfit Variable',
+    sans-serif;
+  min-height: 46px;
+  gap: 9px;
+  border-radius: 14px;
+  padding-inline: 22px;
+  transition:
+    translate 0.25s,
+    box-shadow 0.25s,
+    scale 0.18s,
+    background-color 0.3s,
+    color 0.3s;
+}
+body .focus-actions button.focus-primary[data-finish] {
+  background-color: rgb(var(--accent));
+  background-image: linear-gradient(
+    135deg,
+    rgb(255 255 255/0.14),
+    transparent 56%,
+    rgb(var(--accent-strong) / 0.32)
+  );
+  color: rgb(var(--on-accent));
+  box-shadow:
+    inset 0 1px 1px #ffffff55,
+    0 6px 20px rgb(var(--accent) / 0.19);
+  min-width: min(134px, 30vw);
+}
+body .focus-actions button.focus-finish {
+  border: 1px solid rgb(var(--muted) / 0.38);
+  background: rgb(var(--surface-2) / 0.85);
+}
+body .focus-actions button.focus-reset {
+  width: 46px;
+  padding: 0;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--surface) / 0.65);
+}
+body .focus-actions button.focus-primary:enabled:hover {
+  filter: brightness(1.05);
+  translate: 0 -2px;
+}
+body .focus-actions button:enabled:hover {
+  translate: 0 -2px;
+  border-color: rgb(var(--accent) / 0.55);
+  box-shadow: 0 6px 20px rgb(var(--accent) / 0.2);
+}
+.focus-actions svg,
+.bp-console button[aria-label$=' clock'] svg {
+  transition: transform 0.34s cubic-bezier(0.18, 1, 0.38, 1.28);
+}
+.focus-actions button:hover svg,
+.bp-console button[aria-label$=' clock']:hover svg {
+  transform: scale(1.14);
+}
+.focus-actions .focus-reset:hover svg {
+  transform: rotate(-64deg);
+}
+.focus-config .label {
+  font:
+    650 12px 'Outfit Variable',
+    sans-serif;
+  letter-spacing: 0.12em;
+  display: block;
+  margin-bottom: 8px;
+}
+.focus-modes button[aria-pressed='true'] {
+  background: rgb(var(--accent) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.28);
+  color: rgb(var(--accent));
+  font-weight: 750;
+}
+.focus-blocks i[data-current='true'] {
+  outline: 1px solid rgb(var(--accent));
+  outline-offset: 1px;
+}
+.bp-full-clock .view-Ring .focus-face {
+  width: min(98%, 56vmin);
+}
+.bp-full-clock .phase-name {
+  font-size: clamp(12px, 2vmin, 18px);
+}
+@media (max-height: 560px) {
+  body .bp-full-clock {
+    padding-block: 12px;
+    gap: 6px;
+    align-content: start;
+  }
+  .bp-full-clock .focus-face {
+    min-height: 0;
+    gap: 6px;
+  }
+  .bp-full-clock .focus-display:not(.view-Ring) {
+    max-width: 21rem;
+  }
+  .bp-full-clock .clock-percent {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  .focus-config {
+    padding-inline: 12px;
+  }
+  .focus-modes button {
+    font-size: 10px;
+  }
+  .focus-face {
+    min-height: 15rem;
+  }
+  .view-Ring .focus-face {
+    gap: 9px;
+  }
+  .phase-name {
+    font-size: 11px;
+  }
+  body .focus-actions {
+    gap: 6px;
+  }
+  body .focus-actions button[data-finish] {
+    padding-inline: 12px;
+    min-width: 0;
+    gap: 6px;
+    font-size: 14px;
+  }
+  body .focus-actions button.focus-reset {
+    padding: 0;
+    width: 42px;
+  }
+}

@@ -1,0 +1,518 @@
+@import './studio.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  .dark {
+    color-scheme: dark;
+    --bg: 9 9 11;
+    --surface: 17 17 22;
+    --surface-2: 24 24 31;
+    --surface-3: 33 33 42;
+    --line: 39 39 47;
+    --accent: 139 124 246;
+    --accent-strong: 124 108 240;
+    --ink: 244 244 245;
+    --muted: 161 161 170;
+    --faint: 113 113 122;
+    --success: 52 211 153;
+    --warning: 251 191 36;
+    --danger: 248 113 113;
+    --info: 96 165 250;
+    --sleepy: 192 132 252;
+    --orange: 251 146 60;
+    --on-accent: 255 255 255;
+  }
+
+  .light {
+    color-scheme: light;
+    --bg: 245 246 250;
+    --surface: 255 255 255;
+    --surface-2: 242 243 248;
+    --surface-3: 232 234 242;
+    --line: 223 226 236;
+    --accent: 104 87 232;
+    --accent-strong: 86 68 218;
+    --ink: 24 24 32;
+    --muted: 92 95 113;
+    --faint: 136 140 158;
+    --success: 15 143 99;
+    --warning: 190 128 4;
+    --danger: 214 42 42;
+    --info: 31 100 226;
+    --sleepy: 132 62 214;
+    --orange: 216 88 14;
+    --on-accent: 255 255 255;
+  }
+
+  /* Color palettes. Each one overrides the semantic tokens for dark and light. */
+  .dark[data-palette='ocean'] {
+    --bg: 5 10 20;
+    --surface: 10 18 32;
+    --surface-2: 15 26 44;
+    --surface-3: 23 37 60;
+    --line: 30 48 76;
+    --accent: 56 189 248;
+    --accent-strong: 14 165 233;
+    --ink: 240 249 255;
+    --muted: 148 163 184;
+    --faint: 100 116 139;
+    --on-accent: 4 20 32;
+  }
+  .light[data-palette='ocean'] {
+    --bg: 240 247 255;
+    --surface: 255 255 255;
+    --surface-2: 236 245 254;
+    --surface-3: 221 236 250;
+    --line: 202 222 242;
+    --accent: 2 132 199;
+    --accent-strong: 3 105 161;
+    --ink: 12 35 56;
+    --muted: 71 85 105;
+    --faint: 100 116 139;
+    --on-accent: 255 255 255;
+  }
+
+  .dark[data-palette='forest'] {
+    --bg: 5 14 12;
+    --surface: 10 24 20;
+    --surface-2: 15 34 29;
+    --surface-3: 24 48 41;
+    --line: 32 62 53;
+    --accent: 52 211 153;
+    --accent-strong: 16 185 129;
+    --ink: 240 253 248;
+    --muted: 148 179 167;
+    --faint: 100 125 115;
+    --info: 56 189 248;
+    --warning: 250 204 21;
+    --on-accent: 3 30 22;
+  }
+  .light[data-palette='forest'] {
+    --bg: 240 249 245;
+    --surface: 255 255 255;
+    --surface-2: 236 247 241;
+    --surface-3: 221 241 231;
+    --line: 200 228 213;
+    --accent: 5 150 105;
+    --accent-strong: 4 120 87;
+    --ink: 10 38 28;
+    --muted: 71 85 105;
+    --faint: 100 116 139;
+    --info: 2 132 199;
+    --success: 5 150 105;
+    --on-accent: 255 255 255;
+  }
+
+  .dark[data-palette='ember'] {
+    --bg: 15 9 6;
+    --surface: 26 16 11;
+    --surface-2: 37 23 15;
+    --surface-3: 52 32 21;
+    --line: 68 43 28;
+    --accent: 251 146 60;
+    --accent-strong: 249 115 22;
+    --ink: 255 247 237;
+    --muted: 180 160 145;
+    --faint: 130 110 95;
+    --on-accent: 26 10 2;
+  }
+  .light[data-palette='ember'] {
+    --bg: 255 248 240;
+    --surface: 255 255 255;
+    --surface-2: 254 243 232;
+    --surface-3: 251 230 209;
+    --line: 241 214 188;
+    --accent: 194 98 4;
+    --accent-strong: 154 72 6;
+    --ink: 43 25 12;
+    --muted: 110 88 70;
+    --faint: 150 128 110;
+    --on-accent: 255 255 255;
+  }
+
+  .dark[data-palette='rose'] {
+    --bg: 18 8 15;
+    --surface: 28 14 24;
+    --surface-2: 40 21 34;
+    --surface-3: 56 30 48;
+    --line: 74 41 64;
+    --accent: 251 113 133;
+    --accent-strong: 244 63 94;
+    --ink: 255 241 246;
+    --muted: 180 150 164;
+    --faint: 128 102 114;
+    --on-accent: 40 8 16;
+  }
+  .light[data-palette='rose'] {
+    --bg: 255 245 249;
+    --surface: 255 255 255;
+    --surface-2: 254 238 244;
+    --surface-3: 250 224 235;
+    --line: 242 204 220;
+    --accent: 225 29 72;
+    --accent-strong: 190 18 60;
+    --ink: 45 18 30;
+    --muted: 110 82 96;
+    --faint: 150 122 136;
+    --on-accent: 255 255 255;
+  }
+
+  .dark[data-palette='mono'] {
+    --bg: 8 8 8;
+    --surface: 19 19 19;
+    --surface-2: 28 28 28;
+    --surface-3: 40 40 40;
+    --line: 52 52 52;
+    --accent: 212 212 216;
+    --accent-strong: 228 228 231;
+    --ink: 250 250 250;
+    --muted: 163 163 163;
+    --faint: 115 115 115;
+    --on-accent: 9 9 11;
+  }
+  .light[data-palette='mono'] {
+    --bg: 247 247 248;
+    --surface: 255 255 255;
+    --surface-2: 242 242 243;
+    --surface-3: 230 230 232;
+    --line: 216 216 220;
+    --accent: 63 63 70;
+    --accent-strong: 39 39 42;
+    --ink: 17 17 19;
+    --muted: 82 82 91;
+    --faint: 113 113 122;
+    --on-accent: 255 255 255;
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply min-h-screen bg-bg font-sans text-ink antialiased;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(900px 480px at 82% -10%, rgb(var(--accent) / 0.075), transparent 65%),
+      radial-gradient(700px 420px at -10% 0%, rgb(var(--info) / 0.035), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  #root {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.32);
+    color: rgb(var(--ink));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent) / 0.85);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(0.75);
+    opacity: 0.7;
+    cursor: pointer;
+  }
+
+  .light input[type='date']::-webkit-calendar-picker-indicator,
+  .light input[type='time']::-webkit-calendar-picker-indicator {
+    filter: none;
+  }
+
+}
+
+@layer components {
+  .surface-card {
+    @apply rounded-2xl border border-line bg-surface shadow-card;
+  }
+
+  .surface-subtle {
+    @apply rounded-xl border border-line/70 bg-surface-2/60;
+  }
+
+  .hairline-top {
+    @apply relative;
+  }
+  .hairline-top::before {
+    content: '';
+    position: absolute;
+    inset: 0 14% auto 14%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(var(--accent) / 0.35), transparent);
+    pointer-events: none;
+  }
+
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg;
+  }
+
+  .field {
+    @apply h-10 w-full rounded-lg border border-line bg-surface-2 px-3 text-sm text-ink placeholder:text-faint transition-colors hover:border-faint/50 focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .field-sm {
+    @apply h-8 rounded-md px-2 text-[13px];
+  }
+
+  .label {
+    @apply mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-faint;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[11px] font-medium leading-4 text-muted;
+  }
+
+  .flip-face {
+    background-image: linear-gradient(180deg, rgb(var(--surface-3)), rgb(var(--surface-2)));
+  }
+
+  .flip-face-bottom {
+    background-image: linear-gradient(180deg, rgb(var(--surface-2)), rgb(var(--surface)));
+  }
+}
+
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 240ms ease,
+    fill 240ms ease,
+    stroke 240ms ease !important;
+}
+
+@keyframes dialog-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-content-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes fade-up-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Practice controls inherit every existing theme palette. */
+.lab-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 32px);
+  overflow: hidden;
+  background: linear-gradient(110deg, rgb(var(--surface)), rgb(var(--accent) / 0.13));
+  border-bottom: 1px solid rgb(var(--line));
+}
+.lab-waves {
+  position: absolute;
+  right: -3%;
+  bottom: 0;
+  width: 66%;
+  height: 100%;
+  color: rgb(var(--accent));
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent, black);
+  opacity: 0.33;
+}
+.lab-hero .lab-waves {
+  opacity: 0.84;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab-waves {
+    animation: lab-drift 9s ease-in-out infinite alternate;
+  }
+  .lab-waves path {
+    stroke-dasharray: 950;
+    animation: lab-trace 1.35s ease-out both;
+  }
+  @keyframes lab-drift {
+    to {
+      transform: translate3d(-4%, 4%, 0) scale(1.1);
+    }
+  }
+  @keyframes lab-trace {
+    from {
+      stroke-dashoffset: 950;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+.lab-label {
+  @apply font-mono text-[10px] font-semibold uppercase tracking-[.15em] text-accent;
+}
+.lab-action,
+.lab-control,
+.lab-tab {
+  @apply focus-ring inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition duration-150 active:scale-95;
+}
+.lab-action {
+  @apply bg-accent px-4 py-2.5 font-semibold text-[rgb(var(--on-accent))] hover:brightness-110;
+  box-shadow: 0 5px 22px rgb(var(--accent) / 0.22);
+}
+.lab-control {
+  @apply border border-line bg-surface px-3 py-2 text-muted hover:border-accent/50 hover:text-ink;
+}
+input.lab-control,
+select.lab-control {
+  @apply text-ink;
+}
+.lab-control[aria-pressed='true'] {
+  @apply border-accent/40 bg-accent/10 text-accent;
+}
+.lab-tab {
+  @apply relative px-3 py-2 text-muted hover:bg-surface-2 hover:text-ink;
+}
+.lab-tab[aria-pressed='true'] {
+  @apply text-accent;
+}
+.lab-stage {
+  @apply flex flex-col items-center gap-5 rounded-2xl border border-line px-3 py-6 text-center sm:p-7;
+  background:
+    radial-gradient(ellipse at top, rgb(var(--accent) / 0.1), transparent 75%), rgb(var(--surface-2) / 0.35);
+}
+.lab-grid {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 378px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.lab-grid td,
+.lab-grid th {
+  padding: 0;
+  height: 34px;
+  border-bottom: 1px solid rgb(var(--line) / 0.65);
+  border-right: 1px solid rgb(var(--line) / 0.55);
+}
+.lab-grid tr:last-child td,
+.lab-grid tbody tr:last-child th {
+  border-bottom: 0;
+}
+.lab-grid th {
+  @apply bg-surface-2 font-medium text-muted;
+}
+.lab-grid th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.lab-grid button {
+  width: 100%;
+  height: 100%;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.lab-grid td[data-cross='true'],
+.lab-grid button:hover {
+  background: rgb(var(--accent) / 0.09);
+}
+.lab-grid th[data-active='true'] {
+  background: rgb(var(--surface-3));
+  color: rgb(var(--accent));
+}
+.lab-grid button[aria-pressed='true'] {
+  @apply bg-accent font-bold text-[rgb(var(--on-accent))];
+}
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 12px;
+}
+.formula-grid .katex-display {
+  width: max-content;
+  margin: 12px auto;
+}
+.surface-card {
+  background-image: linear-gradient(135deg, rgb(var(--accent) / 0.026), transparent 50%);
+  box-shadow:
+    inset 0 1px rgb(255 255 255/0.025),
+    0 10px 28px rgb(0 0 0/0.045);
+}
+@media (max-width: 640px) {
+  .lab-tab,
+  .lab-control {
+    padding: 8px;
+  }
+  .lab-grid {
+    font-size: 12px;
+    min-width: 340px;
+  }
+  .lab-action {
+    padding: 10px 12px;
+  }
+  .lab-grid td,
+  .lab-grid th {
+    height: 32px;
+  }
+}

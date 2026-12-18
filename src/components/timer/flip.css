@@ -1,0 +1,91 @@
+body .clock-trigger {
+  container-type: inline-size;
+  width: 100%;
+}
+.focus-expanded,
+.flip-display .flap-unit .font-mono {
+  font-family: 'Outfit Variable', sans-serif;
+  font-weight: 560;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.flip-display {
+  width: 100%;
+  gap: min(1.25cqw, 10px);
+}
+.flip-display .flap-unit {
+  --tile: min(19cqw, 6.5rem);
+  width: var(--tile);
+  height: calc(var(--tile) * 1.4);
+  border-radius: 16%;
+  box-shadow:
+    0 3px 0 #0d1530,
+    0 9px 13px #02082545;
+}
+.flip-display[data-long='true'] .flap-unit {
+  --tile: min(12cqw, 5.25rem);
+}
+.clock-trigger .flip-display .flap-unit {
+  --tile: min(18cqw, 3.4rem);
+}
+.clock-trigger .flip-display[data-long='true'] .flap-unit {
+  --tile: min(11.5cqw, 3.2rem);
+}
+.flip-display .flap-unit .font-mono {
+  font-size: calc(var(--tile) * 1.02);
+  color: #f5fbff;
+}
+.flip-display .flip-face {
+  border-radius: 17% 17% 0 0/24% 24% 0 0;
+  background: linear-gradient(162deg, #38496b, #182540);
+  border-color: #a3bbdf40;
+  box-shadow:
+    inset 0 1px #ffffff27,
+    inset 0 -1px #040d23;
+}
+.flip-display .flip-face-bottom {
+  border-radius: 0 0 17% 17%/0 0 24% 24%;
+  background: linear-gradient(170deg, #28395b, #192949);
+  border-color: #a3bbdf30;
+  box-shadow:
+    inset 0 1px #030b1d,
+    inset 0 -2px #ffffff18;
+}
+.flip-display .flap-unit:after,
+.flip-display .flap-unit:before {
+  content: '';
+  position: absolute;
+  z-index: 31;
+  top: 44%;
+  height: 12%;
+  width: 5%;
+  background: linear-gradient(#0c1429, #69748d, #071020);
+  border-radius: 3px;
+}
+.flip-display .flap-unit:before {
+  left: 0;
+}
+.flip-display .flap-unit:after {
+  right: 0;
+}
+.flip-display > span:not(.flap-unit) {
+  width: min(3cqw, 18px);
+}
+.flip-display > span:not(.flap-unit) > span {
+  width: min(2cqw, 11px);
+  height: min(2cqw, 11px);
+  background: var(--shine, rgb(var(--accent)));
+}
+.focus-strip {
+  box-shadow: inset 0 1px 3px #0002;
+}
+.focus-strip > div {
+  background: linear-gradient(110deg, rgb(var(--accent)), rgb(var(--info)), rgb(var(--accent)));
+  background-size: 200%;
+  animation: strip-wave 3s linear infinite;
+}
+@keyframes strip-wave {
+  to {
+    background-position: 200%;
+  }
+}

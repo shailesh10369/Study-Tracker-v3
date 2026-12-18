@@ -1,0 +1,30 @@
+# Study Tracker
+
+The browser profile, user IDs, historical records and existing BankPrep JSON format stay in place. Keep using the same browser and address, including its port. If the old installed app shows an update banner, save open work and select **Update now**.
+
+## Daily controls
+
+- Use the sun or moon to change light and dark mode. The palette menu contains the **Glossy finish** switch and seven colors. Section titles respond to pointer movement. Motion settings and the system reduced-motion preference are respected.
+- Click the body of an activity to mark it complete. Click again to reopen it or choose Undo to restore its previous status. The round status icon opens all status options. Timer and detail controls work independently. Rescheduled originals stay locked.
+- Drag an unfinished task by its dotted grip to reschedule that day. Hold near the top or bottom edge to keep scrolling. Use the up and down arrow keys on the grip for a keyboard move. Sessions with records and active timers stay in place. The timeline itself accepts the arrow keys and Enter for completion. The subject cards show topic progress.
+- Click the clock face to start, pause or resume. Use **Finish** to save. Select an academic task first. If a day has no study blocks, create one in the planner. Pomodoro, countdown and stopwatch share the same session controls. Switch between ring, flip and minimal styles or use full screen. The arc shows time left. Flip and minimal styles have an elapsed progress bar. In stopwatch mode progress tracks the current minute. Use the sparkle icon to turn the background contours on or off.
+- In **Settings → Study & alerts**, tick a target exam and use its calendar icon to set or clear an optional date. Type a date in the calendar as DD/MM/YYYY or YYYY-MM-DD and press Enter. Time fields accept direct input. The clock button opens 24-hour fields with arrow controls, a 12-hour preview and minute shortcuts. Supported browsers display themed select menus. Other browsers use the native selection list.
+- In **Settings → Timetable**, use **Week** for repeating plans, **Day** for one date, **Calendar** for exceptions and **Subjects** for topic lists. **Study hours** sets preferred hours and the daily goal. It leaves the actual time slots unchanged. Edit or drag slots in Week. Select a different default week to generate future dates or apply a one-day override to an untouched date.
+
+## Maths and games
+
+- Tables with 12 or 20 multipliers continue in the next column after ten. Toggle full equations to see each product written out. The square, cube and root grids also read down by tens. Select **Fractions & percentages** and tap a fraction to load it in the converter. Edit the numerator or denominator and open **How it works** for the decimal step. The equals sign indicates an exact percentage and ≈ marks a rounded one. The common list shows two columns of ten and switches to a single column on narrow screens. You can also choose a denominator from 2 to 20. **Test yourself** hides the answers until you tap each row. Reveal decimal and reciprocal values as needed.
+- Each formula card defines its symbols. Open **Step-by-step example & calculator** to adjust inputs. For example, if you pay 400 and sell for 480, the profit is 80. Dividing 80 by the original 400 and multiplying by 100 gives 20% profit. Discount uses the marked price as its base.
+- **Games** opens the maths arcade. Crystal rush uses keys 1–4 or the four gems. Circuit check uses 1 for True and 2 for False. In Orbit guard and Neon rally enter a number, then press Enter. Start inline or use full screen. Pause before taking a break. The answer timeline uses green for correct, red for incorrect and yellow for skipped questions. Review solutions and replay missed questions from the results.
+- Scoring gives 100 per correct answer plus 25 per additional hit in the best streak. The game and regular practice history share the same local profile.
+
+## References and implementation
+
+The original logo, game graphics and interface were built locally. The two supplied videos informed the dial digits, press and release, search expansion, menu origin, completion drawing, drag lift, theme wipe and other interactions. See [Design](../DESIGN.md) for the interaction list.
+
+- The dashboard uses [React Bits Animated List](https://reactbits.dev/components/animated-list) with native study controls and [Magic Bento](https://reactbits.dev/components/magic-bento) with subject links and progress. Both follow the selected theme.
+- The section heading adapts [React Bits ShinyText](https://reactbits.dev/text-animations/shiny-text) by David Haz. See the [license](../public/REACT-BITS-LICENSE.txt). Outfit is bundled for offline use.
+- The timer controls and moving active tabs take inspiration from [anubra266’s Countdown Timer](https://21st.dev/@anubra266/components/countdown-timer) and [ibelick’s Animated Tabs](https://21st.dev/@ibelick/components/animated-tabs) on 21st. The app uses its own timer engine, Motion and Radix. The third component lookup reached the free retrieval limit, so the border sweep uses local CSS. No project source was sent for external review.
+- The timed choices and multi-game navigation take inspiration from [Cleverini](https://cleverini.com/games/mental-math-game/) and [R3CK0N](https://r3ck0n.com/).
+- The labels and explanations use [NCERT comparing quantities](https://ncert.nic.in/textbook/pdf/ghmh107.pdf#page=13) for CP and SP, [OpenStax](https://openstax.org/books/prealgebra/pages/9-7-solve-a-formula-for-a-specific-variable) for rate, time and simple interest, and [Math Is Fun](https://www.mathsisfun.com/money/compound-interest.html) for compounding.
+- Shared styles are in src/studio.css and src/interactions.css. See src/components/ui/Picker.tsx for calendar and time controls, src/components/settings/ScheduleSettings.tsx for scheduling, src/components/timer/FocusConsole.tsx for the dial, src/components/subjects/PlayArt.tsx for games, and src/features/subjects/working.ts for worked steps.

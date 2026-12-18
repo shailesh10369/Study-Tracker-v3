@@ -1,0 +1,103 @@
+.picker-panel .date-editor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(var(--line));
+}
+.date-editor input.field {
+  min-width: 0;
+  flex: 1;
+  width: 0;
+  letter-spacing: 0.02em;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.date-editor button {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.picker-panel .time-editor {
+  display: grid;
+  width: min(256px, calc(100vw - 62px));
+  gap: 12px;
+  padding: 2px;
+}
+.time-caption,
+.quick-minutes {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 13px;
+  color: rgb(var(--muted));
+}
+.time-caption svg,
+.time-caption strong {
+  color: rgb(var(--accent));
+}
+.time-caption strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.clock-editor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  gap: 24px;
+}
+.clock-editor::after {
+  content: ':';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  font-size: 30px;
+  color: rgb(var(--muted));
+}
+.clock-editor > div {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgb(var(--line));
+  border-radius: 15px;
+  background: linear-gradient(rgb(var(--accent) / 0.09), rgb(var(--surface-2)));
+}
+.clock-editor > div:focus-within {
+  border-color: rgb(var(--accent));
+  box-shadow: 0 0 0 3px rgb(var(--accent) / 0.13);
+}
+.clock-editor input {
+  font-size: 34px !important;
+  min-width: 0;
+  width: 100%;
+  padding: 3px 0;
+  outline: none;
+  background: transparent;
+  text-align: center;
+  color: rgb(var(--ink));
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.clock-editor button {
+  display: grid;
+  place-content: center;
+  color: rgb(var(--muted));
+  height: 32px;
+}
+.quick-minutes button {
+  flex: 1;
+  font-size: 12px;
+  padding-block: 7px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 9px;
+}
+.clock-editor button:hover,
+.quick-minutes button:hover {
+  color: rgb(var(--accent));
+  background: rgb(var(--accent) / 0.1);
+}
+.time-editor .lab-action {
+  justify-content: center;
+}

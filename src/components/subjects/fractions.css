@@ -1,0 +1,255 @@
+.fraction-lab {
+  container-type: inline-size;
+}
+.conversion-card {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  gap: 18px;
+  background: linear-gradient(110deg, rgb(var(--surface-2) / 0.48), rgb(var(--accent) / 0.06));
+  border: 1px solid rgb(var(--line));
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+.conversion-inputs {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(78px, 1fr) minmax(85px, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.conversion-inputs:has(> :last-child:nth-child(2)) {
+  grid-template-columns: minmax(160px, 2fr) minmax(78px, 1fr);
+}
+.conversion-inputs label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: rgb(var(--muted));
+  font-weight: 600;
+}
+.conversion-inputs .lab-control {
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+  color: rgb(var(--ink));
+}
+.conversion-inputs input {
+  font-variant-numeric: tabular-nums;
+}
+.conversion-proof {
+  min-width: 0;
+  text-align: center;
+  border-inline-start: 1px solid rgb(var(--line));
+  padding-inline-start: 14px;
+}
+.fraction-output {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+.math-expression {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  color: inherit;
+  vertical-align: middle;
+  padding: 5px 1px;
+}
+.math-answer {
+  max-width: 100%;
+  color: rgb(var(--accent));
+}
+.conversion-proof summary {
+  font-size: 12px;
+  color: rgb(var(--muted));
+  cursor: pointer;
+  margin-top: 4px;
+  transition: color 0.2s;
+}
+.conversion-proof summary:hover {
+  color: rgb(var(--accent));
+}
+.conversion-proof p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin-block: 7px;
+  color: rgb(var(--muted));
+}
+.fraction-tools,
+.fraction-pager,
+.fraction-pager > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  font-size: 13px;
+}
+.fraction-tools label {
+  min-width: min(190px, 100%);
+  color: rgb(var(--muted));
+}
+.fraction-tools .lab-control {
+  max-width: 100%;
+  font-size: 13px;
+}
+.fraction-tools .lab-control[aria-pressed='true'] {
+  color: rgb(var(--accent));
+  border-color: rgb(var(--accent) / 0.47);
+}
+.fraction-pager {
+  justify-content: space-between;
+  color: rgb(var(--muted));
+  font-size: 12px;
+}
+.fraction-pager button {
+  border: 1px solid rgb(var(--line));
+  padding: 5px;
+  border-radius: 8px;
+}
+.fraction-pager button:disabled {
+  opacity: 0.4;
+}
+.fraction-pager button:enabled:hover {
+  color: rgb(var(--accent));
+  background: rgb(var(--accent) / 0.1);
+}
+.ratio-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(10, auto);
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 12px;
+  animation: enter-panel 0.25s;
+}
+.ratio-columns:has(> :last-child:nth-child(-n + 10)) {
+  grid-template-rows: none;
+  grid-auto-flow: row;
+}
+.ratio-fact {
+  display: grid;
+  grid-template-columns: 3.5em 2.25em minmax(0, 8.6em);
+  align-items: center;
+  justify-content: center;
+  justify-items: center;
+  min-width: 0;
+  padding: 4px;
+  min-height: 64px;
+  color: rgb(var(--ink));
+  font-variant-numeric: tabular-nums;
+  background: rgb(var(--surface-2) / 0.24);
+  border: 1px solid rgb(var(--line));
+  border-top-color: transparent;
+  font-size: 18px;
+}
+.ratio-fact .math-answer {
+  color: color-mix(in srgb, rgb(var(--accent)) 72%, rgb(var(--ink)));
+}
+.ratio-fact .katex {
+  font-size: 1.1em;
+}
+.ratio-fact .frac-line,
+.fraction-output .frac-line {
+  border-bottom-width: 1.4px !important;
+}
+.ratio-fact:nth-child(10n + 1) {
+  border-radius: 12px 12px 0 0;
+  border-top-color: rgb(var(--line));
+}
+.ratio-fact:nth-child(10n),
+.ratio-fact:last-child {
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+.ratio-fact > .math-expression:nth-child(2) {
+  color: rgb(var(--muted));
+}
+.ratio-fact > .math-answer {
+  justify-self: start;
+  margin-left: 0.5em;
+}
+.ratio-fact:hover,
+.ratio-fact[aria-pressed='true'] {
+  background-color: rgb(var(--accent) / 0.08);
+  border-color: rgb(var(--accent) / 0.38);
+}
+.ratio-fact[aria-pressed='true'] {
+  box-shadow: inset 3px 0 rgb(var(--accent));
+}
+.ratio-fact:enabled:active {
+  scale: 0.99 !important;
+}
+.ratio-fact small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 14px;
+  grid-column: 1/-1;
+  color: rgb(var(--muted));
+  font-size: 14px;
+  padding-bottom: 5px;
+}
+.ratio-fact small .math-expression {
+  color: rgb(var(--ink));
+  margin-left: 4px;
+}
+@container (max-width:800px) {
+  .conversion-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+  .conversion-proof {
+    border: none;
+    padding: 0;
+  }
+  .fraction-tools label {
+    flex-basis: 50%;
+  }
+}
+@container (max-width:530px) {
+  .conversion-inputs,
+  .conversion-inputs:has(> :last-child:nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .conversion-inputs label:first-child,
+  .conversion-inputs label:nth-child(2):last-child {
+    grid-column: 1/-1;
+  }
+  .fraction-tools {
+    gap: 6px;
+  }
+  .fraction-tools .lab-control {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .fraction-tools label {
+    flex-basis: 100%;
+  }
+  .fraction-tools button,
+  .fraction-tools select {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+  .fraction-output {
+    font-size: 18px;
+  }
+}
+@container (max-width:600px) {
+  .ratio-columns {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+  .ratio-fact {
+    grid-template-columns: 3em 1.7em minmax(0, 8.3em);
+    font-size: clamp(16px, 6cqw, 18px);
+  }
+  .ratio-fact > .math-answer {
+    margin-left: 0.25em;
+  }
+}
