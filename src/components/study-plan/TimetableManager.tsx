@@ -1,5 +1,8 @@
 import {usePlannerScroll} from './usePlannerScroll'
 import { Picker } from '@/components/ui/Picker'
+import { WeeklyTopicEditor } from './WeeklyTopicEditor';
+import { weeklyTopicFor } from '@/features/study-plan/weeklyTopics';
+import { usePreferences } from '@/features/records/usePreferences';
 import { CopyDay } from './CopyDay';
 import { WeekPicker } from './WeekPicker';
 import { addCustomSubject } from '@/lib/database';
@@ -82,9 +85,10 @@ function timeOverlaps(aStart: string, aEnd: string, bStart: string, bEnd: string
   return timeToMinutes(aStart) < timeToMinutes(bEnd) && timeToMinutes(aEnd) > timeToMinutes(bStart);
 }
 
-export function TimetableManager() {
+export function TimetableManager({initialDate}: {initialDate?: string}) {
   const { user } = useAuth();
   const userId = user?.id ?? '';
+  const {prefs} = usePreferences(userId);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { data: all = [], isLoading, isError, refetch } = useTemplates();
@@ -102,7 +106,7 @@ export function TimetableManager() {
   const { data: subjectData } = useSubjectData();
   const subjects = subjectData?.subjects ?? [];
 
-  const [selectedDay, setSelectedDay] = useState(() => getDayOfWeek(getTodayKey()));
+  const [selectedDay, setSelectedDay] = useState(() => getDayOfWeek(initialDate ?? getTodayKey()));
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<TimetableItem | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -385,6 +389,7 @@ export function TimetableManager() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                <WeeklyTopicEditor />
                 {template && !!items.length && (
                   <CopyDay source={template} days={orderedDays} refresh={refreshTemplates} />
                 )}
@@ -446,6 +451,7 @@ export function TimetableManager() {
               <ol className="space-y-2">
                 {items.map((item, index) => {
                   const subject = item.subject_id ? subjects.find((s) => s.id === item.subject_id) : undefined;
+                  const focus = weeklyTopicFor(subject, selectedDay, prefs.weeklyTopics);
                   const confirming = confirmingId === item.id;
                   return (
                     <li
@@ -530,6 +536,7 @@ export function TimetableManager() {
                           ) : (
                             <span className="text-[11px] text-faint">General</span>
                           )}
+                          {focus && !item.is_break && <span className="min-w-0 break-words text-xs text-accent">Weekly focus · {focus}</span>}
                           {item.topic_key === 'maths_focus' ? (
                             <Badge
                               variant="accent"

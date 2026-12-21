@@ -1,6 +1,8 @@
 import { lazy } from 'react';
 const SubjectNotebook = lazy(() =>
-  import('@/features/notebooks/SubjectNotebook').then((m) => ({ default: m.SubjectNotebook })),
+  import('@/features/notebooks/SubjectNotebook').then((m) => ({
+    default: m.SubjectNotebook,
+  })),
 );
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -16,6 +18,9 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { CalculationSheet } from '@/components/subjects/CalculationSheet';
+import { WeeklyTopicEditor } from '@/components/study-plan/WeeklyTopicEditor';
+import { usePreferences } from '@/features/records/usePreferences';
+import { weekdays } from '@/features/study-plan/weeklyTopics';
 import { TaskRow } from '@/components/tasks/TaskRow';
 import { buttonVariants } from '@/components/ui/buttonVariants';
 import { Button } from '@/components/ui/button';
@@ -28,12 +33,16 @@ import { SUBJECT_SECTIONS, getSubjectSection } from '@/features/subjects/subject
 import { TOPIC_STATUS_META } from '@/features/tasks/statusMeta';
 import { useDay, useSubjectData } from '@/hooks/useStudyData';
 import { queryKeys, updateTopic } from '@/lib/database';
-import { formatDayAndDate, getDayOfWeek, getKolkataMinutes, getTodayKey, timeToMinutes } from '@/lib/date-utils';
+import {
+  formatDayAndDate,
+  getDayOfWeek,
+  getKolkataMinutes,
+  getTodayKey,
+  timeToMinutes,
+} from '@/lib/date-utils';
 import { toAppError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { TOPIC_STATUSES, type Topic, type TopicStatus } from '@/types/database.types';
-
-const ROTATION_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export default function SubjectPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -47,6 +56,7 @@ export default function SubjectPage() {
   const { user } = useAuth();
   const userId = user?.id ?? '';
 
+  const { prefs } = usePreferences(userId);
   const todayKey = getTodayKey();
   const todayLabel = formatDayAndDate(todayKey);
   const nowMinutes = getKolkataMinutes();
@@ -121,9 +131,15 @@ export default function SubjectPage() {
     setBusyTopicId(topic.id);
     try {
       await updateTopic(userId, topic.id, { status });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.subjects(userId) });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.subjects(userId),
+      });
     } catch (error) {
-      toast({ variant: 'error', title: 'Could not update the topic', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Could not update the topic',
+        description: toAppError(error).userMessage,
+      });
     } finally {
       setBusyTopicId(null);
     }
@@ -264,7 +280,13 @@ export default function SubjectPage() {
                     title="Nothing scheduled for this section today"
                     description="Weekends follow a different routine. You can add a session to today’s template in Study Plan, or use the topic tracker to revise."
                     action={
-                      <Link to="/study-plan" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                      <Link
+                        to="/study-plan"
+                        className={buttonVariants({
+                          variant: 'secondary',
+                          size: 'sm',
+                        })}
+                      >
                         <CalendarPlus className="h-3.5 w-3.5" /> Open Study Plan
                       </Link>
                     }
@@ -321,7 +343,10 @@ export default function SubjectPage() {
                     action={
                       <Link
                         to="/study-plan?tab=subjects"
-                        className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                        className={buttonVariants({
+                          variant: 'secondary',
+                          size: 'sm',
+                        })}
                       >
                         Open Subjects
                       </Link>
@@ -338,7 +363,9 @@ export default function SubjectPage() {
                           <div className="flex items-center gap-2">
                             <span
                               className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: group.subject.color ?? config.color }}
+                              style={{
+                                backgroundColor: group.subject.color ?? config.color,
+                              }}
                             />
                             <h3 className="text-[13px] font-semibold text-ink">{group.subject.name}</h3>
                           </div>
@@ -361,7 +388,9 @@ export default function SubjectPage() {
                                   className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-line/65 bg-surface-2/35 px-3 py-2"
                                 >
                                   <div className="min-w-0 flex-1 basis-[150px]">
-                                    <p className="text-[12.5px] font-medium leading-snug text-ink">{topic.name}</p>
+                                    <p className="text-[12.5px] font-medium leading-snug text-ink">
+                                      {topic.name}
+                                    </p>
                                     {topic.description ? (
                                       <p className="mt-0.5 break-words text-[10.5px] leading-relaxed text-faint">
                                         {topic.description}
@@ -409,14 +438,16 @@ export default function SubjectPage() {
               className="surface-card overflow-hidden"
               aria-label="Weekly topic rotation"
             >
-              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Weekly topic rotation</summary>
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
+                Weekly topic rotation
+              </summary>
 
               <ul>
-                {config.rotation.map((topicName, index) => {
+                {(prefs.weeklyTopics[config.slug] ?? config.rotation).map((topicName, index) => {
                   const isToday = index === todayIndex;
                   return (
                     <li
-                      key={`${index}-${topicName}`}
+                      key={weekdays[index]}
                       className={cn(
                         'flex items-start justify-between gap-3 border-b border-line/50 px-4 py-2.5 text-[12px] last:border-b-0',
                         isToday && 'bg-accent/[0.07]',
@@ -428,15 +459,15 @@ export default function SubjectPage() {
                           isToday ? 'text-accent' : 'text-faint',
                         )}
                       >
-                        {ROTATION_DAYS[index]}
+                        {weekdays[index]}
                       </span>
                       <span
                         className={cn(
-                          'min-w-0 flex-1 text-right leading-snug',
+                          'min-w-0 flex-1 break-words text-right leading-snug',
                           isToday ? 'font-medium text-ink' : 'text-muted',
                         )}
                       >
-                        {topicName}
+                        {topicName || 'No focus'}
                         {isToday ? (
                           <span className="ml-1.5 text-[10px] font-semibold text-accent">Today</span>
                         ) : null}
@@ -445,6 +476,9 @@ export default function SubjectPage() {
                   );
                 })}
               </ul>
+              <div className="border-t border-line/50 p-3">
+                <WeeklyTopicEditor section={config.slug} />
+              </div>
             </details>
 
             <section className="surface-card p-4" aria-label="Study notes">
@@ -472,10 +506,12 @@ export default function SubjectPage() {
                   <TimerIcon className="h-[18px] w-[18px]" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">Start a focus block</h2>
+                  <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">
+                    Start a focus block
+                  </h2>
                   <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                    Open the flip-clock timer. Pick today’s {config.shortLabel} session and every finished focus
-                    block adds real minutes to study time.
+                    Open the flip-clock timer. Pick today’s {config.shortLabel} session and every finished
+                    focus block adds real minutes to study time.
                   </p>
                   <Link to="/timer" className={cn(buttonVariants({ variant: 'subtle', size: 'sm' }), 'mt-3')}>
                     Open Focus Timer <ArrowUpRight className="h-3.5 w-3.5" />
@@ -494,7 +530,10 @@ export default function SubjectPage() {
         </p>
         <div className="mt-2">
           <PillTabs
-            options={SUBJECT_SECTIONS.map((section) => ({ value: section.slug, label: section.navLabel }))}
+            options={SUBJECT_SECTIONS.map((section) => ({
+              value: section.slug,
+              label: section.navLabel,
+            }))}
             value={config.slug}
             onChange={(next) => navigate(`/subjects/${next}`)}
             layoutId="subject-section-switch"

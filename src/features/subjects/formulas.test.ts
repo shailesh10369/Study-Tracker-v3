@@ -1,10 +1,29 @@
 import { describe, it, expect } from 'vitest';
 import katex from 'katex';
 import { topics } from './formulas';
+import { working } from './working';
 
 const entries = Object.values(topics).flat();
-it('covers 26 exam topics and keeps unique bookmark labels', () => {
-  expect(Object.keys(topics)).toHaveLength(26);
+it('recalculates divisibility steps for multiples, near misses and zero', () => {
+  for (const rule of topics['Divisibility tests']) {
+    const divisor = Number(rule.label.split(' ').at(-1));
+    for (const n of [0, divisor * 57, divisor * 57 + 1]) {
+      expect(rule.calculate([n])).toEqual([n % divisor]);
+      expect(working(rule, [n])[2]).toContain(n % divisor ? 'remainder is 1' : 'exactly');
+    }
+    for (const n of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) expect(rule.calculate([n])).toBeNull();
+  }
+});
+it('handles offsets on either side of a round number in square and cube tricks', () => {
+  for (const n of [2, 10, 24, 95, 99, 101, 999]) {
+    for (const [rule, power] of [[topics['Square tricks'][1], 2], [topics['Cube tricks'][0], 3]] as const) {
+      expect(working(rule, [n])[2]).toContain('= ' + n ** power + '.');
+      expect(rule.solution([n])).toContain('=' + n ** power);
+    }
+  }
+});
+it('covers 29 exam topics and keeps unique bookmark labels', () => {
+  expect(Object.keys(topics)).toHaveLength(29);
   expect(entries.length).toBeGreaterThanOrEqual(100);
   expect(new Set(entries.map((e) => e.label)).size).toBe(entries.length);
 });

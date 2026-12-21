@@ -40,6 +40,7 @@ import {
 import { formatClock } from '@/lib/date-utils';
 import { RevisionFrame } from './RevisionFrame';
 import { Results } from './PracticeHistory';
+import './mobileArcade.css';
 
 type Props = {
   onRunning: (active: boolean) => void;
@@ -355,6 +356,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
   const [result, setResult] = useState<Round>();
   const [saved, setSaved] = useState(true);
   const [prefs, setPrefs] = useState(() => readPreferences(id));
+  const showPad = prefs.keypad ?? window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const [invalid, setInvalid] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const expand = useRef<() => void>(null);
@@ -486,7 +488,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
       return;
     }
     field.value = '';
-    field.focus({ preventScroll: true });
+    if (!tap) field.focus({ preventScroll: true });
     asked.current = now;
     setAge(0);
     setQ(
@@ -525,11 +527,24 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
     };
   }, [running, game, paused, visible]);
   useEffect(() => {
-    if (running && visible && paused === null && !tap) {
-      const el = input.current;
-      el?.focus({ preventScroll: true });
-      el?.scrollIntoView?.({ block: 'nearest' });
-    }
+    if (!running || !visible || paused !== null) return;
+    const el = input.current;
+    if (!tap) el?.focus({ preventScroll: true });
+    // Launch buttons sit below setup. When setup collapses, the old scroll
+    // offset can leave the question behind the sticky header.
+    const frame = arenaRef.current?.closest<HTMLElement>('.revision-frame');
+    const align = () => {
+      if (frame?.dataset.expanded === 'true') frame.scrollTop = 0;
+      else if (window.innerWidth <= 760 || window.innerHeight <= 500 || tap)
+        frame?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+      else el?.scrollIntoView?.({ block: 'nearest' });
+    };
+    const raf = requestAnimationFrame(align);
+    document.addEventListener('fullscreenchange', align);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('fullscreenchange', align);
+    };
   }, [running, visible, paused, tap]);
   useEffect(() => {
     if (!running) return;
@@ -584,7 +599,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
       )}
       {q && (
         <>
-          <div className="math-toolbar text-sm">
+          <div className="math-toolbar round-toolbar text-sm">
             <span className="text-muted">{game === 'Classic' ? mode : game + ' · ' + mode}</span>
             <b>
               Q {count + 1}
@@ -690,7 +705,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
               <input
                 ref={input}
                 className="lab-control"
-                inputMode={prefs.keypad ? 'none' : 'decimal'}
+                inputMode={showPad ? 'none' : 'decimal'}
                 maxLength={24}
                 aria-label="Answer"
                 autoComplete="off"
@@ -715,9 +730,9 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
                 className="lab-control"
                 title="Number pad"
                 aria-label="Number pad"
-                aria-pressed={!!prefs.keypad}
+                aria-pressed={showPad}
                 onClick={() => {
-                  const keypad = !prefs.keypad;
+                  const keypad = !showPad;
                   setPrefs({ ...prefs, keypad });
                   persistPreferences(id, { keypad });
                   input.current?.focus({ preventScroll: true });
@@ -731,9 +746,9 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
                 Enter a number or a fraction with a nonzero denominator.
               </p>
             )}
-            {!tap && prefs.keypad && (
+            {!tap && showPad && (
               <div className="drill-pad">
-                {['7', '8', '9', '⌫', '4', '5', '6', '/', '1', '2', '3', '.', '0'].map((key) => (
+                {['7', '8', '9', '⌫', '4', '5', '6', '/', '1', '2', '3', '.', '-', '0'].map((key) => (
                   <button
                     key={key}
                     className="lab-control"
@@ -771,7 +786,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
                 )}
               </motion.div>
             ) : (
-              <p className="text-sm text-muted">
+              <p className="drill-key-hint text-sm text-muted">
                 {tap ? 'Tap an answer or use the number keys' : 'Enter checks'}
                 {!tap && shortcut ? ' · ' + (shortcut === ' ' ? 'Space' : '→') + ' skips' : ''} · Esc finishes
               </p>

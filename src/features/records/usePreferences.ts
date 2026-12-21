@@ -14,6 +14,7 @@ export const defaults = {
   id: 'main',
   image: '',
   exams: [] as string[],
+  weeklyTopics: {} as Record<string, string[]>,
   dates: {} as Record<string, string>,
   goal: 420,
   target: 25,

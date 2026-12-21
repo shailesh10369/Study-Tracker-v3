@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { CheckCircle2, RefreshCw, WifiOff, X } from 'lucide-react';
@@ -25,6 +26,12 @@ export function PWAUpdatePrompt() {
       );
     },
   });
+
+  useEffect(() => {
+    if (!offlineReady || needRefresh) return;
+    const id = window.setTimeout(() => setOfflineReady(false), 5000);
+    return () => window.clearTimeout(id);
+  }, [offlineReady, needRefresh, setOfflineReady]);
 
   const visible = needRefresh || offlineReady;
 

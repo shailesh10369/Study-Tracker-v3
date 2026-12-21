@@ -1,4 +1,9 @@
-import { Picker } from '@/components/ui/Picker'
+import { Picker } from '@/components/ui/Picker';
+import MagicBento from '@/components/ui/MagicBento';
+import { useTheme } from '@/features/theme/useTheme';
+import { useAuth } from '@/features/auth/useAuth';
+import { usePreferences } from '@/features/records/usePreferences';
+import './progress-report.css';
 import { PracticeInsights } from '@/components/dashboard/PracticeInsights';
 import { RoundSummary } from '@/components/subjects/RoundSummary';
 import { useMemo, useState } from 'react';
@@ -112,7 +117,10 @@ function heatColor(point: DailySeriesPoint | null): string {
 }
 
 export default function Progress() {
-  const reduceMotion = useReducedMotion();
+  const { resolved } = useTheme();
+  const { user } = useAuth();
+  const { prefs } = usePreferences(user?.id ?? '');
+  const reduceMotion = useReducedMotion() || prefs.motion !== 'Full';
   const today = getTodayKey();
   const nowMinutes = getKolkataMinutes();
   const minDate = addDaysKey(today, -180);
@@ -145,7 +153,11 @@ export default function Progress() {
     if (period === 'week') {
       const week = getWeekRange(today, weekStartsOn);
       const end = week.end > today ? today : week.end;
-      return { start: week.start, end, label: `${formatShortDate(week.start)} – ${formatShortDate(week.end)}` };
+      return {
+        start: week.start,
+        end,
+        label: `${formatShortDate(week.start)} – ${formatShortDate(week.end)}`,
+      };
     }
     if (period === 'month') {
       const month = getMonthRange(today);
@@ -153,7 +165,11 @@ export default function Progress() {
       return { start: month.start, end, label: formatMonthYear(today) };
     }
     const start =
-      !isValidDateKey(customStart) || customStart < minDate ? minDate : customStart > today ? today : customStart;
+      !isValidDateKey(customStart) || customStart < minDate
+        ? minDate
+        : customStart > today
+          ? today
+          : customStart;
     const rawEnd =
       !isValidDateKey(customEnd) || customEnd > today ? today : customEnd < minDate ? minDate : customEnd;
     const end = rawEnd < start ? start : rawEnd;
@@ -171,7 +187,10 @@ export default function Progress() {
   const dataStart = range.start < heatStart ? range.start : heatStart;
   const { data: tasks = [], isLoading, isError, error, refetch } = useTasksRange(dataStart, today);
 
-  const restDates = useMemo(() => new Set(plans.filter((p) => p.is_rest_day).map((p) => p.plan_date)), [plans]);
+  const restDates = useMemo(
+    () => new Set(plans.filter((p) => p.is_rest_day).map((p) => p.plan_date)),
+    [plans],
+  );
   const isRestDay = (date: string) => restDates.has(date);
   const dates = useMemo(() => dateKeyRange(range.start, range.end), [range.start, range.end]);
   const heatDates = useMemo(() => dateKeyRange(heatStart, today), [heatStart, today]);
@@ -278,6 +297,7 @@ export default function Progress() {
       series.map((point) => ({
         date: formatShortDate(point.date),
         minutes: point.actualMinutes,
+        planned: point.plannedMinutes,
         tipTitle: formatDayAndDate(point.date),
         tipLines: [
           `Actual ${formatDuration(point.actualMinutes)}`,
@@ -339,11 +359,14 @@ export default function Progress() {
 
   const heatCells = useMemo(() => {
     const startPad = (getDayOfWeek(heatStart) + 6) % 7;
-    const cells: (DailySeriesPoint | null)[] = [...Array.from({ length: startPad }, () => null), ...heatSeries];
+    const cells: (DailySeriesPoint | null)[] = [
+      ...Array.from({ length: startPad }, () => null),
+      ...heatSeries,
+    ];
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
   }, [heatStart, heatSeries]);
-  const hoverDay = heatSeries.find((p) => p.date === heatDate);
+  const hoverDay = heatSeries.find((p) => p.date === (heatDate || today));
   const heatPlannedDays = heatSeries.filter((p) => p.academicCount > 0).length;
   const heatStudiedDays = heatSeries.filter((p) => p.academicCount > 0 && p.studied).length;
 
@@ -430,10 +453,11 @@ export default function Progress() {
     <div className="flex flex-col gap-3">
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Study insights</p>
-        <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">Progress</h1>
+        <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">
+          Progress
+        </h1>
         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
-          See recorded completion, real study time, consistency, missed sessions and mock trends. Completion always
-          comes from your saved statuses; scheduled time is never counted as actual study time.
+          Compare your recorded study time with your plan and see which days you followed through.
         </p>
       </div>
       <div className="surface-card flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -521,41 +545,49 @@ export default function Progress() {
 
   const kpis = [
     {
-      label: 'Average completion',
+      label: 'Completion',
+      fill: totals.completionPct,
       value: `${formatNumber(totals.completionPct, 1)}%`,
       numeric: round1(totals.completionPct),
-      caption: `${totals.academic} academic ${pluralize(totals.academic, 'session')} in range`,
+      caption: `${totals.academic} ${pluralize(totals.academic, 'session')}`,
       icon: Target,
-      className: 'text-accent bg-accent/10 border-accent/20',
+      color: 'text-accent',
+      className: 'bg-accent/10 border-accent/20',
     },
     {
-      label: 'Actual study time',
+      label: 'Study time',
+      fill: totals.plannedMinutes ? (100 * totals.actualMinutes) / totals.plannedMinutes : 0,
       value: formatDuration(totals.actualMinutes),
       numeric: null,
-      caption: `Planned ${formatDuration(totals.plannedMinutes)} · schedule is not counted as actual`,
+      caption: `Planned ${formatDuration(totals.plannedMinutes)}`,
       icon: Clock3,
-      className: 'text-info bg-info/10 border-info/20',
+      color: 'text-info',
+      className: 'bg-info/10 border-info/20',
     },
     {
       label: 'Consistency',
+      fill: consistency ?? 0,
       value: consistency == null ? '—' : `${formatNumber(consistency, 1)}%`,
       numeric: consistency == null ? null : round1(consistency),
       caption:
         applicableDays.length > 0
-          ? `Studied on ${studiedDays} of ${applicableDays.length} days with planned sessions`
-          : 'No planned session days in this range',
+          ? `${studiedDays} of ${applicableDays.length} planned days`
+          : 'No planned days',
       icon: CalendarCheck2,
-      className: 'text-success bg-success/10 border-success/20',
+      color: 'text-success',
+      className: 'bg-success/10 border-success/20',
     },
     {
       label: 'Current streak',
+      fill: streak?.longest ? (100 * streak.current) / streak.longest : 0,
       value: streakLoading ? '—' : `${streak?.current ?? 0} ${pluralize(streak?.current ?? 0, 'day')}`,
       numeric: null,
       caption: streakLoading
         ? 'Loading streak…'
-        : `Longest streak: ${streak?.longest ?? 0} ${pluralize(streak?.longest ?? 0, 'day')}`,
+        : `Best · ${streak?.longest ?? 0} ${pluralize(streak?.longest ?? 0, 'day')}`,
       icon: Flame,
-      className: 'text-orange bg-orange/10 border-orange/20',
+      color: 'text-orange',
+      className: 'bg-orange/10 border-orange/20',
     },
   ];
 
@@ -565,52 +597,81 @@ export default function Progress() {
 
       {todaySummary && todaySummary.isRestDay ? (
         <div className="rounded-xl border border-line bg-surface-2/50 px-4 py-2.5 text-xs text-muted">
-          Today is marked as a rest day, so there are no academic sessions to complete. The heatmap below still
-          shows your wider history.
+          Today is marked as a rest day, so there are no academic sessions to complete. The heatmap below
+          still shows your wider history.
         </div>
       ) : null}
 
-      <RoundSummary start={range.start} end={range.end} />
-      {/* KPI cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className="rounded-2xl border border-line bg-surface px-4 py-3.5 shadow-card">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-muted">{kpi.label}</p>
-              <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-lg border', kpi.className)}>
-                <kpi.icon className="h-3.5 w-3.5" />
-              </span>
+      <MagicBento
+        className="report-stats"
+        theme={resolved}
+        columns={4}
+        rowHeight={146}
+        radius={18}
+        gap={12}
+        disableAnimations={reduceMotion}
+        items={kpis.map((kpi) => ({
+          id: kpi.label,
+          content: (
+            <div className="report-stat">
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    'grid h-7 w-7 shrink-0 place-items-center rounded-lg border',
+                    kpi.color,
+                    kpi.className,
+                  )}
+                >
+                  <kpi.icon size={15} />
+                </span>
+                <h2 className="text-xs font-medium text-muted">{kpi.label}</h2>
+              </div>
+              <strong className="mt-2 font-semibold leading-tight tracking-tight text-ink tabular-nums">
+                {kpi.numeric != null && !reduceMotion ? (
+                  <AnimatedNumber value={kpi.numeric} decimals={1} suffix="%" />
+                ) : (
+                  kpi.value
+                )}
+              </strong>
+              <p className="mb-3 mt-0.5 text-xs text-muted">{kpi.caption}</p>
+              <div className="mt-auto flex h-1.5 gap-[3px]" aria-hidden="true">
+                {Array.from({ length: 24 }, (_, i) => (
+                  <i key={i} className="relative flex-1 overflow-hidden rounded-sm bg-surface-3">
+                    <i
+                      className={cn(
+                        'absolute inset-y-0 left-0 bg-current transition-[width] duration-500',
+                        kpi.color,
+                      )}
+                      style={{ width: Math.max(0, Math.min(100, kpi.fill * 24 - i * 100)) + '%' }}
+                    />
+                  </i>
+                ))}
+              </div>
             </div>
-            <div className="mt-2 text-[24px] font-semibold leading-none tracking-[-0.03em] text-ink tabular-nums">
-              {kpi.numeric != null && kpi.label === 'Average completion' ? (
-                <>
-                  <AnimatedNumber value={kpi.numeric} decimals={1} />
-                  <span className="text-[15px] text-muted">%</span>
-                </>
-              ) : (
-                kpi.value
-              )}
-            </div>
-            <p className="mt-1.5 text-[10.5px] leading-relaxed text-faint">{kpi.caption}</p>
-          </div>
-        ))}
-      </div>
-
+          ),
+        }))}
+      />
       {/* Daily completion + study time */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7" aria-label="Daily completion chart">
+        <section
+          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7"
+          aria-label="Daily completion chart"
+        >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Daily completion</h2>
-              <p className="mt-0.5 text-[11.5px] text-muted">
-                Average recorded task completion per day. Breaks are excluded.
-              </p>
+              <p className="mt-0.5 text-[11.5px] text-muted">Based on saved statuses, excluding breaks.</p>
             </div>
             <Badge variant="accent">{range.label}</Badge>
           </div>
           <div className="mt-4 h-[230px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={completionData} margin={{ top: 6, right: 8, left: -22, bottom: 0 }}>
+              <AreaChart
+                accessibilityLayer
+                syncId="report"
+                data={completionData}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+              >
                 <defs>
                   <linearGradient id="progressCompletionFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity={0.38} />
@@ -643,10 +704,15 @@ export default function Progress() {
                   type="monotone"
                   dataKey="completion"
                   stroke="rgb(var(--accent))"
-                  strokeWidth={2.2}
+                  strokeWidth={2.6}
                   fill="url(#progressCompletionFill)"
-                  dot={{ r: 2.6, fill: 'rgb(var(--accent))', strokeWidth: 0 }}
-                  activeDot={{ r: 4.5, fill: 'rgb(var(--accent))', stroke: 'rgb(var(--surface))', strokeWidth: 2 }}
+                  dot={{ r: series.length > 14 ? 0 : 3, fill: 'rgb(var(--accent))', strokeWidth: 0 }}
+                  activeDot={{
+                    r: 4.5,
+                    fill: 'rgb(var(--accent))',
+                    stroke: 'rgb(var(--surface))',
+                    strokeWidth: 2,
+                  }}
                   isAnimationActive={!reduceMotion}
                   animationDuration={750}
                 />
@@ -659,12 +725,23 @@ export default function Progress() {
           <div>
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Study time</h2>
             <p className="mt-0.5 text-[11.5px] text-muted">
-              Actual minutes recorded from task details and the focus timer.
+              <span className="inline-flex items-center gap-1.5">
+                <i className="size-2 rounded-sm bg-info" /> Recorded
+              </span>
+              <span className="ml-4 inline-flex items-center gap-1.5">
+                <i className="size-2 rounded-sm bg-faint/50" /> Planned
+              </span>
             </p>
           </div>
           <div className="mt-4 h-[230px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={timeData} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+              <BarChart
+                accessibilityLayer
+                syncId="report"
+                data={timeData}
+                barGap={2}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+              >
                 <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="date"
@@ -676,29 +753,29 @@ export default function Progress() {
                 />
                 <YAxis
                   tick={AXIS_TICK}
-                  tickFormatter={(value: number) => formatDuration(value)}
+                  tickFormatter={(value: number) => formatDuration(value).replaceAll(' ', '\u00a0')}
                   tickLine={false}
                   axisLine={false}
-                  width={46}
+                  width={60}
                   allowDecimals={false}
                 />
                 <Tooltip content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
                 <Bar
                   dataKey="minutes"
                   fill="rgb(var(--info))"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={34}
+                  radius={[5, 5, 1, 1]}
+                  maxBarSize={30}
                   isAnimationActive={!reduceMotion}
-                  animationDuration={750}
-                >
-                  {timeData.map((entry, index) => (
-                    <Cell
-                      key={`${entry.date}-${index}`}
-                      fill="rgb(var(--info))"
-                      fillOpacity={entry.minutes > 0 ? 0.85 : 0.25}
-                    />
-                  ))}
-                </Bar>
+                  animationDuration={650}
+                />
+                <Bar
+                  dataKey="planned"
+                  fill="rgb(var(--faint) / 0.4)"
+                  radius={[5, 5, 1, 1]}
+                  maxBarSize={30}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={650}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -707,7 +784,10 @@ export default function Progress() {
 
       {/* Mock trend + section accuracy */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7" aria-label="Mock score trend chart">
+        <section
+          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7"
+          aria-label="Mock score trend chart"
+        >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Mock score trend</h2>
@@ -759,7 +839,12 @@ export default function Progress() {
                     stroke="rgb(var(--accent))"
                     strokeWidth={2.2}
                     dot={{ r: 3.2, fill: 'rgb(var(--accent))', strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: 'rgb(var(--accent))', stroke: 'rgb(var(--surface))', strokeWidth: 2 }}
+                    activeDot={{
+                      r: 5,
+                      fill: 'rgb(var(--accent))',
+                      stroke: 'rgb(var(--surface))',
+                      strokeWidth: 2,
+                    }}
                     isAnimationActive={!reduceMotion}
                     animationDuration={800}
                   />
@@ -776,8 +861,8 @@ export default function Progress() {
           <div>
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Section accuracy</h2>
             <p className="mt-0.5 text-[11.5px] text-muted">
-              Weighted by attempted questions across mocks in this period. Only sections with correct and incorrect
-              counts are shown.
+              Weighted by attempted questions across mocks in this period. Only sections with correct and
+              incorrect counts are shown.
             </p>
           </div>
           {sectionAccuracy.length === 0 ? (
@@ -844,7 +929,10 @@ export default function Progress() {
 
       {/* Heatmap + subject time */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7" aria-label="Study consistency heatmap">
+        <section
+          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7"
+          aria-label="Study consistency heatmap"
+        >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Consistency heatmap</h2>
@@ -857,7 +945,7 @@ export default function Progress() {
             </Badge>
           </div>
           <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
-            <div className="grid shrink-0 grid-rows-7 gap-[3px] pr-1 text-[9px] leading-none text-faint">
+            <div className="grid shrink-0 grid-rows-7 gap-1 pr-1 text-[9px] leading-none text-faint">
               {WEEKDAY_ROWS.map((label, index) => (
                 <span key={index} className="flex h-3.5 items-center">
                   {label}
@@ -865,7 +953,7 @@ export default function Progress() {
               ))}
             </div>
             <div
-              className="grid min-w-0 grid-flow-col grid-rows-7 gap-[3px]"
+              className="grid min-w-0 flex-1 auto-cols-fr grid-flow-col grid-rows-7 gap-1"
               role="group"
               aria-label="Daily study heatmap for the last 12 weeks"
             >
@@ -879,10 +967,14 @@ export default function Progress() {
                     aria-label={formatDayAndDate(point.date) + ' · ' + formatDuration(point.actualMinutes)}
                     key={point.date}
                     title={`${formatDayAndDate(point.date)} · ${point.isRestDay ? 'Rest day' : `${round1(point.completionPct)}% completion · ${formatDuration(point.actualMinutes)} actual`}`}
-                    className={cn('h-3.5 w-3.5 rounded-[3px]', heatColor(point))}
+                    className={cn(
+                      'h-3.5 w-full rounded-[4px] transition-colors hover:ring-1 hover:ring-accent',
+                      heatColor(point),
+                      heatDate === point.date && 'ring-1 ring-accent',
+                    )}
                   />
                 ) : (
-                  <div key={`empty-${index}`} className="h-3.5 w-3.5" aria-hidden="true" />
+                  <div key={`empty-${index}`} className="h-3.5" aria-hidden="true" />
                 ),
               )}
             </div>
@@ -917,12 +1009,16 @@ export default function Progress() {
           </div>
         </section>
 
-        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5" aria-label="Subject-wise study time">
+        <section
+          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5"
+          aria-label="Subject-wise study time"
+        >
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Subject-wise time</h2>
               <p className="mt-0.5 text-[11.5px] text-muted">
-                Actual minutes recorded in this range, grouped by subject. Unassigned sessions are shown as Other.
+                Actual minutes recorded in this range, grouped by subject. Unassigned sessions are shown as
+                Other.
               </p>
             </div>
             <Badge variant="default">{formatDuration(subjectTotalActual)}</Badge>
@@ -933,7 +1029,7 @@ export default function Progress() {
               className="mt-4"
               icon={Clock3}
               title="No actual study time recorded in this range"
-              description="Use the focus timer or add actual minutes in task details. Scheduled duration alone is never shown as study time."
+              description="Link a timer to a task or add actual minutes in task details. Scheduled duration alone is never shown as study time."
             />
           ) : (
             <ul className="mt-4 space-y-3">
@@ -944,11 +1040,12 @@ export default function Progress() {
                     <div className="mb-1.5 flex items-baseline justify-between gap-3">
                       <span className="truncate text-[12.5px] font-medium text-ink">{item.name}</span>
                       <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-muted">
-                        {formatDuration(item.actual)} <span className="text-faint">· {Math.round(share)}%</span>
+                        {formatDuration(item.actual)}{' '}
+                        <span className="text-faint">· {Math.round(share)}%</span>
                       </span>
                     </div>
                     <ProgressBar
-                      value={(item.actual / Math.max(1, subjectTime[0].actual)) * 100}
+                      value={share}
                       height="h-1.5"
                       indicatorClassName="bg-gradient-to-r from-accent to-info"
                     />
@@ -960,6 +1057,7 @@ export default function Progress() {
         </section>
       </div>
 
+      <RoundSummary start={range.start} end={range.end} />
       <PracticeInsights
         tasks={rangeTasks}
         start={range.start}
@@ -969,19 +1067,38 @@ export default function Progress() {
       />
       {/* Sessions & misses + insights */}
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5" aria-label="Session status breakdown">
+        <section
+          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5"
+          aria-label="Session status breakdown"
+        >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Sessions & misses</h2>
-              <p className="mt-0.5 text-[11.5px] text-muted">Status of academic sessions in the selected range.</p>
+              <p className="mt-0.5 text-[11.5px] text-muted">
+                Status of academic sessions in the selected range.
+              </p>
             </div>
             <Badge variant={missedCount > 0 ? 'danger' : 'default'}>{missedCount} missed</Badge>
           </div>
+          {totals.academic > 0 && (
+            <div className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+              {TASK_STATUS_ORDER.filter((status) => statusCounts[status] > 0).map((status) => (
+                <span
+                  key={status}
+                  style={{ flex: statusCounts[status], background: TASK_STATUS_META[status].hex }}
+                  title={TASK_STATUS_META[status].label + ' · ' + statusCounts[status]}
+                />
+              ))}
+            </div>
+          )}
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
             {TASK_STATUS_ORDER.map((status) => {
               const meta = TASK_STATUS_META[status];
               const isMissed =
-                status === 'not_done' || status === 'slept' || status === 'skipped' || status === 'distracted';
+                status === 'not_done' ||
+                status === 'slept' ||
+                status === 'skipped' ||
+                status === 'distracted';
               return (
                 <div
                   key={status}
@@ -1020,9 +1137,9 @@ export default function Progress() {
             })}
           </div>
           <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
-            Missed sessions have ended and are marked not done, slept, distracted or skipped. Pending, partial and
-            not started sessions keep their existing credit (0% for not started) and are never auto-marked complete
-            when their scheduled time passes.
+            Missed sessions have ended and are marked not done, slept, distracted or skipped. Pending, partial
+            and not started sessions keep their existing credit (0% for not started) and are never auto-marked
+            complete when their scheduled time passes.
           </p>
         </section>
 
@@ -1032,7 +1149,8 @@ export default function Progress() {
               <Sparkles className="h-4 w-4 text-accent" /> What your records show
             </h2>
             <p className="mt-0.5 text-[11.5px] text-muted">
-              Deterministic statements calculated only from the records in this range. No predictions or estimates.
+              Deterministic statements calculated only from the records in this range. No predictions or
+              estimates.
             </p>
           </div>
           <ul className="mt-3.5 space-y-2">
@@ -1049,9 +1167,9 @@ export default function Progress() {
           {todaySummary ? (
             <p className="mt-3 text-[10.5px] text-faint">
               Today: {formatDuration(todaySummary.actualMinutes)} actual out of{' '}
-              {formatDuration(todaySummary.plannedMinutes)} planned · {formatNumber(todaySummary.completionPct, 1)}
-              % completion · {todaySummary.completedCount} completed · {todaySummary.partialCount} partial ·{' '}
-              {todaySummary.missedCount} missed.
+              {formatDuration(todaySummary.plannedMinutes)} planned ·{' '}
+              {formatNumber(todaySummary.completionPct, 1)}% completion · {todaySummary.completedCount}{' '}
+              completed · {todaySummary.partialCount} partial · {todaySummary.missedCount} missed.
             </p>
           ) : null}
         </section>

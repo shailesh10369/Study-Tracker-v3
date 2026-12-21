@@ -76,6 +76,7 @@ try {
   await button('Flip clock').click();
   await fit();
   await button('Ring clock').click();
+  await page.locator('.focus-config select').selectOption({ index: 1 });
   await button('Start Countdown').click();
   await button('Pause').waitFor();
   await page.waitForTimeout(1400);

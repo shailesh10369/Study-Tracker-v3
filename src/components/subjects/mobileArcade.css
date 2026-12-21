@@ -1,0 +1,215 @@
+.drill-run .drill-pad button:last-child {
+  grid-column: span 3;
+}
+
+.revision-frame[aria-label='speed drill'] {
+  scroll-margin-top: 74px;
+}
+
+@media (pointer: coarse) {
+  .drill-run .drill-key-hint,
+  .tap-options button kbd {
+    display: none;
+  }
+  .tap-options button:hover {
+    translate: none;
+    filter: none;
+  }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+  .math-lab .revision-frame[aria-label='speed drill'] {
+    scroll-margin-top: calc(62px + env(safe-area-inset-top));
+  }
+  .math-lab .revision-frame[aria-label='speed drill'][data-expanded='true'] {
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .revision-frame:has(.round-toolbar) .revision-toggle {
+    margin: 0 0 0 5px;
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .revision-frame .round-toolbar {
+    flex-wrap: nowrap;
+    min-height: 40px;
+    margin-bottom: 6px;
+    gap: 5px;
+    font-size: 0.79rem;
+  }
+  .round-toolbar > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .round-toolbar > :not(span) {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .round-toolbar .lab-control {
+    padding: 5px 9px;
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .math-lab .revision-frame .drill-run {
+    padding: 7px 0;
+    gap: 6px;
+  }
+  .revision-frame .drill-form {
+    display: grid;
+    width: min(100%, 480px);
+    grid-template-columns: minmax(0, 1fr) auto auto 40px;
+    gap: 4px;
+  }
+  .revision-frame .drill-form :is(button, input.lab-control) {
+    min-height: 42px;
+    padding: 4px 7px;
+    min-width: 0;
+    width: 100%;
+  }
+  .revision-frame .drill-form button:not([aria-label]) svg {
+    display: none;
+  }
+  .revision-frame .drill-pad {
+    gap: 4px;
+    width: min(100%, 380px);
+  }
+  .drill-run .drill-pad button.lab-control {
+    min-height: 40px;
+    height: clamp(40px, 6dvh, 52px);
+    padding: 0;
+    touch-action: manipulation;
+  }
+  .math-lab .revision-frame .tap-arena {
+    padding: 10px;
+    gap: clamp(8px, 1.65dvh, 16px);
+    min-height: clamp(270px, 51dvh, 410px);
+  }
+  .math-lab .revision-frame[data-expanded='true'] .tap-arena {
+    min-height: clamp(270px, 100dvh - 234px, 760px);
+  }
+  .tap-arena .tap-hud button {
+    min-height: 38px;
+  }
+  .tap-arena .tap-options {
+    width: 100%;
+    margin: 0 auto 6px;
+  }
+  .tap-arena .tap-options button {
+    min-width: 0;
+    padding: 8px 3px;
+    touch-action: manipulation;
+  }
+  .tap-options button strong {
+    max-width: 100%;
+  }
+  .tap-arena > small,
+  .drill-run > .text-muted,
+  .drill-run .drill-feedback {
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .math-lab .revision-frame .drill-metrics {
+    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 0.73rem;
+  }
+  .revision-frame .drill-metrics > div {
+    padding: 6px 8px;
+    overflow-wrap: anywhere;
+  }
+  .revision-frame .drill-metrics strong {
+    margin-top: 0;
+    font-size: 0.96rem;
+  }
+  .victory-panel {
+    padding: 14px;
+    gap: 10px;
+  }
+  .victory-panel strong {
+    font-size: 1.12rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .round-toolbar > span {
+    display: none;
+  }
+  .games-page .games-intro {
+    padding: 14px 16px;
+  }
+  .games-intro h2 {
+    font-size: 1.6rem;
+  }
+  .math-lab .game-run .race-bars {
+    top: 35px;
+  }
+  .game-run [data-game='Neon rally'] .arcade-question {
+    top: max(43%, 68px);
+  }
+  .game-run .playfield .arcade-question {
+    padding: 5px 8px;
+    max-width: 97%;
+    font-size: clamp(0.86rem, 4.4vw, 1.08rem);
+  }
+}
+
+@media (max-width: 480px) and (max-height: 670px) {
+  .math-lab .revision-frame[data-expanded='false'] .game-run:has(.drill-pad) .playfield {
+    height: clamp(122px, 100dvh - 449px, 187px);
+  }
+  .game-run .playfield .ship {
+    height: 19%;
+  }
+  .game-run [data-game='Orbit guard'] .arcade-question {
+    top: calc(42% + 18% * var(--drop, 0));
+  }
+  .tap-options button .crystal {
+    height: 34px;
+  }
+}
+
+/* Leave space for the keypad beside the scene when a phone rotates. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 530px) {
+  .revision-frame .drill-run:has(.drill-pad) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(255px, 44%);
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    justify-items: center;
+  }
+  .math-lab .revision-frame .drill-run:has(.drill-pad) .playfield,
+  .revision-frame .drill-run:has(.drill-pad) .drill-question {
+    grid-area: 1 / 1 / 3 / 2;
+    height: 100%;
+    max-height: none;
+    display: grid;
+    place-items: center;
+  }
+  .drill-run:has(.drill-pad) .drill-form {
+    grid-area: 1 / 2;
+  }
+  .drill-run .drill-pad {
+    grid-area: 2 / 2;
+  }
+  .drill-run:has(.drill-pad) .drill-feedback {
+    grid-column: 2;
+  }
+  .math-lab .revision-frame .tap-arena {
+    min-height: 0;
+    gap: 5px;
+  }
+  .tap-arena .tap-options:not(.binary) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tap-arena .tap-options button {
+    min-height: 52px;
+  }
+  .tap-arena .tap-options button .crystal {
+    height: 30px;
+  }
+  .tap-arena > .robot {
+    display: none;
+  }
+}

@@ -1,0 +1,72 @@
+html.dark[data-palette='bento'] {
+  --bg: 11 10 13;
+  --surface: 23 21 28;
+  --surface-2: 37 34 44;
+  --surface-3: 52 48 62;
+  --line: 54 52 61;
+  --accent: 235 233 244;
+  --accent-strong: 255 255 255;
+  --on-accent: 19 17 25;
+  --ink: 244 244 245;
+  --muted: 180 177 189;
+  --faint: 160 155 171;
+  --bento-fill: linear-gradient(180deg, #1a1820, #121116);
+}
+html.light[data-palette='bento'] {
+  --bg: 244 243 247;
+  --surface: 255 255 255;
+  --surface-2: 241 240 246;
+  --surface-3: 229 226 236;
+  --line: 222 220 230;
+  --accent: 64 57 79;
+  --accent-strong: 36 31 45;
+  --on-accent: 255 255 255;
+  --ink: 25 23 30;
+  --muted: 89 86 98;
+  --faint: 103 98 115;
+  --bento-fill: linear-gradient(180deg, #fff, #f7f7f9);
+}
+html[data-palette='bento'] :is(.surface-card, .shadow-card, .bp-formula, .conversion-card) {
+  background-image: var(--bento-fill);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 6%),
+    0 16px 32px -22px rgb(0 0 0 / 45%);
+}
+html[data-palette='bento'] .magic-bento__card {
+  --mb-surface: var(--bento-fill);
+}
+html[data-palette='bento'] .summit {
+  filter: grayscale(90%);
+}
+:where([data-card-light]) {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-card-light]:not(.hairline-top)::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgb(var(--accent));
+    opacity: 0;
+    z-index: 2;
+  }
+  html:not([data-motion='Reduced'], [data-motion='Off']) [data-card-light]::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: rgb(var(--accent) / 8%);
+    box-shadow: inset 0 0 0 1px rgb(var(--accent) / 80%);
+    mask-image: radial-gradient(260px circle at var(--spot-x) var(--spot-y), #000, transparent);
+    opacity: 0;
+    transition: opacity 420ms ease;
+  }
+  html:not([data-motion='Reduced'], [data-motion='Off']) [data-card-light][data-lit]::after {
+    opacity: 1;
+    transition-duration: 210ms;
+  }
+}

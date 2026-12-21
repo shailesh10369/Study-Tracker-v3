@@ -2,7 +2,7 @@ import { StudyNext } from '@/components/dashboard/StudyNext';
 import { formatDuration } from '@/lib/date-utils';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpenText, CalendarPlus, ChevronRight, Coffee, RefreshCw, TriangleAlert } from 'lucide-react';
+import { BookOpenText, CalendarDays, CalendarPlus, ChevronRight, Coffee, RefreshCw, TriangleAlert } from 'lucide-react';
 import { DayHeader } from '@/components/dashboard/DayHeader';
 import { DashboardOverview } from '@/components/dashboard/DashboardOverview';
 import { FocusTimerPanel } from '@/components/dashboard/FocusTimerPanel';
@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils';
 import type { Task } from '@/types/database.types';
 
 export default function Dashboard() {
-  const { resolved } = useTheme();
+  const { resolved, palette } = useTheme();
   const { user } = useAuth();
   const { prefs } = usePreferences(user?.id ?? '');
   const [dateKey, setDateKey] = useState<string>(() => getTodayKey());
@@ -152,9 +152,9 @@ export default function Dashboard() {
           gap={12}
           radius={16}
           textAutoHide={false}
-          enableStars
+          enableStars={palette !== 'bento'}
           particleCount={7}
-          glowColor={resolved === 'dark' ? '#73c9ff' : '#485ee5'}
+          glowColor={palette === 'bento' ? undefined : resolved === 'dark' ? '#73c9ff' : '#485ee5'}
           disableAnimations={prefs.motion !== 'Full'}
           items={sections.map((section) => {
             const ids = subjects.filter((s) => section.dbSlugs.includes(s.slug)).map((s) => s.id);
@@ -219,17 +219,23 @@ export default function Dashboard() {
       <div className="grid items-start gap-4 lg:grid-cols-12">
         <section className="timeline min-w-0 lg:col-span-7 xl:col-span-8" aria-label="Study timeline">
           <div className="rounded-2xl border border-line bg-surface/60 p-3 shadow-card sm:p-4">
-            <div className="mb-3 flex items-center justify-between gap-3 px-1">
-              <div className="min-w-0">
+            <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
+              <div className="mr-auto min-w-0">
                 <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
                   {isToday ? "Today's timeline" : isFuture ? 'Planned timeline' : 'Timeline'}
                 </h2>
                 <p className="mt-0.5 text-[11px] text-faint">
                   {tasks.length > 0
-                    ? `${stats.academicCount} academic ${stats.academicCount === 1 ? 'session' : 'sessions'} · Tap to complete · Icon for options${isToday || isFuture ? ' · Drag to reschedule' : ''}`
+                    ? `${stats.academicCount} academic ${stats.academicCount === 1 ? 'session' : 'sessions'} · Tap a task to choose its status${isToday || isFuture ? ' · Drag to reschedule' : ''}`
                     : 'No activities scheduled'}
                 </p>
               </div>
+              <Link
+                to={'/study-plan?tab=timetable&date=' + dateKey}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                <CalendarDays size={15} /> Edit timetable
+              </Link>
               <button
                 type="button"
                 onClick={() => void refetch()}
@@ -281,7 +287,7 @@ export default function Dashboard() {
 
         <div className="min-w-0 lg:col-span-5 xl:col-span-4">
           <div className="xl:sticky xl:top-20">
-            <FocusTimerPanel tasks={tasks} nowMinutes={nowMinutes} preferredTaskId={preferredTimerTaskId} />
+            <FocusTimerPanel tasks={tasks} onTaskChange={setPreferredTimerTaskId} preferredTaskId={preferredTimerTaskId} />
             {isToday && (
               <StudyNext current={currentNext.current} next={currentNext.next} actual={stats.actualMinutes} />
             )}

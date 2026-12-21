@@ -10,6 +10,7 @@ import './index.css';
 import './design.css';
 import '@fontsource-variable/outfit';
 import './interactions.css';
+import { CardLighting } from '@/features/theme/CardLighting';
 import App from './App';
 import { EmailLink } from '@/features/auth/EmailLink';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
@@ -17,6 +18,7 @@ import { ThemeProvider } from '@/features/theme/ThemeProvider';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
+      <CardLighting />
       <MotionConfig reducedMotion="user">
         <EmailLink><App /></EmailLink>
       </MotionConfig>

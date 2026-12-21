@@ -70,7 +70,9 @@ function formula(
   }
   return { label, tex: substitute(), explanation, condition, inputs, example, expected, calculate, solution };
 }
-export type Formula = ReturnType<typeof formula>;
+export type Formula = ReturnType<typeof formula> & {
+  steps?: (value: number) => string[];
+};
 const f = formula;
 const interest = 'P Principal|R Annual rate (%)|T Years';
 const annual = 'Use whole years with annual compounding and a fixed positive rate.';
@@ -108,7 +110,200 @@ const mix = (a: number, b: number, m: number) => a >= 0 && a < m && m < b;
 const ages = 'a Older age|b Younger age|t Years';
 const square = 'a First term|b Second term';
 
+function divisibility(
+  divisor: number,
+  example: number,
+  explanation: string,
+  check: (n: number) => string,
+): Formula {
+  return {
+    ...f(
+      `Divisible by ${divisor}`,
+      t`@n\bmod ${divisor}`,
+      explanation,
+      'Enter a nonnegative whole number. A remainder of zero means it divides exactly.',
+      'n Number to test',
+      [example],
+      0,
+      (n) => n % divisor,
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    ),
+    tex: t`${divisor}\mid n\quad\iff\quad n\bmod ${divisor}=0`,
+    steps: (n) => [
+      explanation,
+      check(n),
+      n % divisor
+        ? `${n} is not divisible by ${divisor}. The remainder is ${n % divisor}.`
+        : `${n} ÷ ${divisor} = ${n / divisor} exactly.`,
+    ],
+  };
+}
+
+const digitsOf = (n: number) => String(n).split('').map(Number);
+const digitSum = (n: number) => digitsOf(n).reduce((sum, d) => sum + d, 0);
+const addDigits = (n: number) => `${digitsOf(n).join(' + ')} = ${digitSum(n)}.`;
+const tailCheck = (places: number, divisor: number) => (n: number) => {
+  const tail = String(n).slice(-places);
+  return `${tail} ÷ ${divisor} gives ${Math.floor(Number(tail) / divisor)} with remainder ${Number(tail) % divisor}.`;
+};
+const jointCheck = (factor: number) => (n: number) =>
+  `${addDigits(n)} This sum ${digitSum(n) % 3 ? 'fails' : 'passes'} the test for 3. ${tailCheck(factor === 4 ? 2 : 1, factor)(n)}`;
+
+// Split a number at the nearest ten, keeping the sign of the offset.
+function nearTen(power: 2 | 3): Formula {
+  const square = power === 2;
+  return {
+    ...f(
+      square ? 'Square near a multiple of ten' : 'Cube near a multiple of ten',
+      t`@n^${power}`,
+      'Take the nearest ten as a. The offset d is the number minus a. Keep its sign.',
+      'Enter a whole number from 1 to 999.',
+      'n Number',
+      [square ? 98 : 21],
+      square ? 9604 : 9261,
+      (n) => n ** power,
+      (n) => natural(n) && n <= 999,
+    ),
+    tex: square ? t`(a+d)^2=a(a+2d)+d^2` : t`(a+d)^3=a^3+3ad(a+d)+d^3`,
+    steps: (n) => {
+      const a = Math.round(n / 10) * 10;
+      const d = n - a;
+      const first = square ? a * (a + 2 * d) : a ** 3 + 3 * a * d * n;
+      return [
+        `a = ${a} and d = ${n} − ${a} = ${d}.`,
+        square
+          ? `Shift once more by d, then multiply. ${a} × ${n + d} = ${first}.`
+          : `Add the middle terms to the base cube. ${a ** 3} + 3 × ${a} × (${d}) × ${n} = ${first}.`,
+        `Add the offset ${square ? 'squared' : 'cubed'}. ${first} + (${d ** power}) = ${n ** power}.`,
+      ];
+    },
+  };
+}
+
 export const topics: Record<string, Formula[]> = {
+  'Divisibility tests': [
+    divisibility(
+      2,
+      134,
+      'Check for an even last digit, including zero.',
+      tailCheck(1, 2),
+    ),
+    divisibility(
+      3,
+      462,
+      'Add the digits. The sum must be divisible by 3.',
+      addDigits,
+    ),
+    divisibility(
+      4,
+      1316,
+      'Check whether the last two digits form a multiple of 4.',
+      tailCheck(2, 4),
+    ),
+    divisibility(5, 345, 'The last digit must be 0 or 5.', tailCheck(1, 5)),
+    divisibility(
+      6,
+      354,
+      'Check for both an even last digit and a digit sum divisible by 3.',
+      jointCheck(2),
+    ),
+    divisibility(
+      7,
+      203,
+      'Remove the last digit and subtract twice that digit from the rest. Check for a multiple of 7, including zero.',
+      (n) =>
+        `${Math.floor(n / 10)} − 2 × ${n % 10} = ${Math.floor(n / 10) - 2 * (n % 10)}. Repeat on the absolute value if needed.`,
+    ),
+    divisibility(
+      8,
+      5128,
+      'Check whether the last three digits form a multiple of 8.',
+      tailCheck(3, 8),
+    ),
+    divisibility(
+      9,
+      729,
+      'Add the digits. The sum must be divisible by 9.',
+      addDigits,
+    ),
+    divisibility(10, 240, 'The last digit must be 0.', tailCheck(1, 10)),
+    divisibility(
+      11,
+      2728,
+      'Alternate plus and minus signs between digits. The result must be zero or a multiple of 11.',
+      (n) => {
+        const digits = digitsOf(n);
+        return (
+          digits
+            .map((d, i) => (i === 0 ? '' : i % 2 ? ' − ' : ' + ') + d)
+            .join('') +
+          ' = ' +
+          digits.reduce((sum, d, i) => sum + (i % 2 ? -d : d), 0) +
+          '.'
+        );
+      },
+    ),
+    divisibility(
+      12,
+      816,
+      'Check that the digit sum is divisible by 3 and the last two digits by 4.',
+      jointCheck(4),
+    ),
+    divisibility(
+      15,
+      735,
+      'Check for a digit sum divisible by 3 and a last digit of 0 or 5.',
+      jointCheck(5),
+    ),
+    divisibility(
+      25,
+      1175,
+      'Look for an ending of 00, 25, 50 or 75.',
+      tailCheck(2, 25),
+    ),
+  ],
+  'Square tricks': [
+    {
+      ...f(
+        'Square a number ending in 5',
+        t`(10@a+5)^2=100@a(@a+1)+25`,
+        'Multiply the digits before 5 by their successor, then append 25.',
+        'For 85 enter 8. For 105 enter 10. Use a whole number from 0 to 999.',
+        'a Digits before the final 5',
+        [8],
+        7225,
+        (a) => (10 * a + 5) ** 2,
+        (a) => Number.isInteger(a) && a >= 0 && a <= 999,
+      ),
+      steps: (a) => [
+        `Drop the final 5 from ${10 * a + 5} to get ${a}.`,
+        `${a} × ${a + 1} = ${a * (a + 1)}.`,
+        `Append 25 to get ${(a * 10 + 5) ** 2}.`,
+      ],
+    },
+    nearTen(2),
+  ],
+  'Cube tricks': [
+    nearTen(3),
+    {
+      ...f(
+        'Cube by doubling',
+        t`(2@a)^3=8@a^3`,
+        'Halve an even number, cube the smaller value and double the result three times.',
+        'For 24 enter 12. Use a positive whole number up to 999.',
+        'a Half of your number',
+        [12],
+        13824,
+        (a) => (2 * a) ** 3,
+        (a) => natural(a) && a <= 999,
+      ),
+      steps: (a) => [
+        `${2 * a} ÷ 2 = ${a}.`,
+        `${a}³ = ${a ** 3}.`,
+        `Double three times. ${a ** 3} → ${2 * a ** 3} → ${4 * a ** 3} → ${8 * a ** 3}.`,
+      ],
+    },
+  ],
   Percentages: [
     f(
       'Percentage change',

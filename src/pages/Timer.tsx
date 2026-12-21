@@ -74,7 +74,7 @@ export default function TimerPage() {
         topics={topics}
         key={todayKey}
         tasks={tasks}
-        nowMinutes={nowMinutes}
+        onTaskChange={(id) => setParams(id ? { task: id } : {}, { replace: true })}
         preferredTaskId={preferredTaskId}
       />
 
@@ -112,7 +112,7 @@ export default function TimerPage() {
               compact
               icon={CalendarPlus}
               title="No sessions planned for today"
-              description="Add activities to today’s weekday or weekend template in Study Plan, then come back to start the timer."
+              description="Start a standalone timer above, or add a study activity to track your time."
               action={
                 <Link to="/study-plan" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                   <CalendarPlus className="h-3.5 w-3.5" /> Open Study Plan

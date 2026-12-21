@@ -19,7 +19,7 @@ export interface SubjectSectionConfig {
   color: string;
   /** Subject rows in the database that belong to this section, in display order. */
   dbSlugs: string[];
-  /** Suggested Monday-to-Sunday topic rhythm. Guidance only, not saved data. */
+  /** Default Monday-to-Sunday topics. Overrides are saved in study preferences. */
   rotation: string[];
   notes: { title: string; items: string[] };
   hasCalculationSheet?: boolean;

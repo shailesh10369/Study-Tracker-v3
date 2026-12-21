@@ -96,6 +96,7 @@ const preferences = z
       .max(410000)
       .refine((s) => !s || /^data:image\/(png|jpeg|webp);base64,/i.test(s)),
     exams: strings,
+    weeklyTopics: z.record(z.string(), z.array(z.string().max(120)).length(7)),
     dates: z.record(z.string(), z.string()),
     goal: count.min(1).max(1440),
     score: count.min(1).max(100),

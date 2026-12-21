@@ -16,7 +16,10 @@ import { useAuth } from '@/features/auth/useAuth';
 import { useToast } from '@/components/ui/useToast';
 import { requireSupabase } from '@/lib/supabase';
 import { toAppError } from '@/lib/errors';
-import { reorder, toSlot } from '@/features/study-plan/schedule';
+import { durationOf, reorder, toSlot, type Slot } from '@/features/study-plan/schedule';
+import { SlotEditor, type Draft } from '@/components/study-plan/SlotEditor';
+import { weeklyTopicFor } from '@/features/study-plan/weeklyTopics';
+import { getDayOfWeek } from '@/lib/date-utils';
 import type { Task, Subject, Topic } from '@/types/database.types';
 import AnimatedList from '@/components/ui/AnimatedList';
 import { TaskRow } from './TaskRow';
@@ -31,7 +34,15 @@ interface TimelineProps {
   onFocusTimer: (task: Task) => void;
 }
 
-export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, onFocusTimer }: TimelineProps) {
+export function TaskTimeline({
+  date,
+  past,
+  tasks,
+  subjects,
+  topics,
+  currentId,
+  onFocusTimer,
+}: TimelineProps) {
   const { user } = useAuth();
   const uid = user?.id ?? '';
   const { prefs } = usePreferences(uid);
@@ -45,6 +56,7 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
   const cancel = useRef<(() => void) | null>(null);
   const dragged = useRef(false);
   const [saving, busy] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   // Use independent translate animations so the list can keep its pop transform.
   const previous = useRef(new Map<string, number>());
@@ -85,6 +97,24 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
         task.correct_answers ||
         task.incorrect_answers,
     );
+  async function saveSchedule(entries: Slot[], snapshot: Task[]) {
+    busy(true);
+    try {
+      const { error } = await requireSupabase().rpc('save_day_schedule', {
+        p_date: date,
+        p_entries: entries,
+        p_versions: Object.fromEntries(snapshot.map((t) => [t.id, t.version])),
+      });
+      if (error) throw error;
+      await Promise.all(
+        ['day', 'plans', 'task-range', 'streak'].map((key) =>
+          query.invalidateQueries({ queryKey: [key, uid] }),
+        ),
+      );
+    } finally {
+      busy(false);
+    }
+  }
   async function move(from: number, to: number, keyboard = false) {
     if (
       saving ||
@@ -93,17 +123,8 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
       tasks.slice(Math.min(from, to), Math.max(from, to) + 1).some(locked)
     )
       return;
-    busy(true);
     try {
-      const { error } = await requireSupabase().rpc('save_day_schedule', {
-        p_date: date,
-        p_entries: reorder(tasks.map(toSlot), from, to),
-        p_versions: Object.fromEntries(tasks.map((t) => [t.id, t.version])),
-      });
-      if (error) throw error;
-      await Promise.all(
-        ['day', 'plans', 'task-range', 'streak'].map((key) => query.invalidateQueries({ queryKey: [key, uid] })),
-      );
+      await saveSchedule(reorder(tasks.map(toSlot), from, to), tasks);
       toast({
         variant: 'success',
         title: 'Schedule updated',
@@ -114,9 +135,11 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
           root.current?.querySelector<HTMLButtonElement>('[data-index="' + to + '"] .task-grip')?.focus(),
         );
     } catch (e) {
-      toast({ variant: 'error', title: 'Schedule unchanged', description: toAppError(e).userMessage });
-    } finally {
-      busy(false);
+      toast({
+        variant: 'error',
+        title: 'Schedule unchanged',
+        description: toAppError(e).userMessage,
+      });
     }
   }
   function start(event: ReactPointerEvent<HTMLDivElement>) {
@@ -144,9 +167,13 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
       const top = Math.max(64, rect.top),
         bottom = Math.min(innerHeight - (window.innerWidth < 768 ? 64 : 0), rect.bottom);
       const threshold = Math.max(1, Math.min(80, (bottom - top) / 3));
-      const edge = y > bottom - threshold ? y - bottom + threshold : y < top + threshold ? y - top - threshold : 0;
+      const edge =
+        y > bottom - threshold ? y - bottom + threshold : y < top + threshold ? y - top - threshold : 0;
       const distance =
-        Math.sign(edge) * Math.min(1, Math.abs(edge) / Math.max(1, threshold)) * Math.min(32, now - prev) * 0.92;
+        Math.sign(edge) *
+        Math.min(1, Math.abs(edge) / Math.max(1, threshold)) *
+        Math.min(32, now - prev) *
+        0.92;
       prev = now;
       if (distance) {
         const initial = window.scrollY;
@@ -171,7 +198,11 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
       if (ghost.current) {
         ghost.current.style.width = Math.min(440, rect.width - 20) + 'px';
         ghost.current.style.transform =
-          'translate3d(' + (rect.left + 10) + 'px,' + Math.max(5, Math.min(innerHeight - 60, y - 24)) + 'px,0)';
+          'translate3d(' +
+          (rect.left + 10) +
+          'px,' +
+          Math.max(5, Math.min(innerHeight - 60, y - 24)) +
+          'px,0)';
         ghost.current.style.visibility = 'visible';
       }
       frame = requestAnimationFrame(tick);
@@ -199,7 +230,10 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
     const controller = new AbortController();
     const options = { signal: controller.signal };
     cancel.current = clear;
-    window.addEventListener('pointermove', pointer, { ...options, passive: false });
+    window.addEventListener('pointermove', pointer, {
+      ...options,
+      passive: false,
+    });
     window.addEventListener(
       'pointerup',
       (e) => {
@@ -265,7 +299,9 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
             <div
               className="daily-row"
               data-source={drag?.from === i}
-              data-insert={drag?.to === i && drag.from !== i ? (drag.from < i ? 'after' : 'before') : undefined}
+              data-insert={
+                drag?.to === i && drag.from !== i ? (drag.from < i ? 'after' : 'before') : undefined
+              }
             >
               {!locked(task) && (
                 <button
@@ -292,11 +328,46 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
                 topics={topics}
                 isCurrent={task.id === currentId}
                 onFocusTimer={onFocusTimer}
+                weeklyTopic={
+                  !past && !task.is_break && task.status === 'not_started'
+                    ? weeklyTopicFor(
+                        subjects.find((s) => s.id === task.subject_id),
+                        getDayOfWeek(date),
+                        prefs.weeklyTopics,
+                      )
+                    : undefined
+                }
+                onEdit={
+                  locked(task) || saving
+                    ? undefined
+                    : () => {
+                        const slot = toSlot(task);
+                        setDraft({
+                          slot,
+                          minutes: String(durationOf(slot)),
+                          snapshot: tasks,
+                        });
+                      }
+                }
               />
             </div>
           );
         }}
       />
+      {draft && (
+        <SlotEditor
+          draft={draft}
+          subjects={subjects}
+          date={date}
+          saving={saving}
+          close={() => setDraft(null)}
+          submit={async (entries, snapshot) => {
+            await saveSchedule(entries, snapshot);
+            setDraft(null);
+            toast({ variant: 'success', title: 'Activity updated' });
+          }}
+        />
+      )}
       {drag &&
         tasks[drag.from] &&
         createPortal(

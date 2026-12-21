@@ -37,8 +37,12 @@ try {
   await page.locator('.task-hit').first().waitFor({ timeout: 25000 });
   if (await button('Dismiss').isVisible()) await click('Dismiss');
   await page.locator('.task-hit').first().click();
+  await button('In progress').waitFor();
+  assert.equal(await page.locator('.task-face').first().getAttribute('data-done'), 'false');
+  await click('Completed');
   await page.locator('.task-face[data-done=true]').first().waitFor();
   await page.locator('.task-hit').first().click();
+  await click('Not started');
   await page.locator('.task-face[data-done=true]').first().waitFor({ state: 'hidden' });
   await click('Open calendar');
   await page.locator('.rdp-root').waitFor();

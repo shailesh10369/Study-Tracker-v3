@@ -1,4 +1,4 @@
-import { useId, useEffect, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   CircleDashed,
@@ -8,7 +8,6 @@ import {
   PanelsTopLeft,
   Pause,
   Play,
-  RotateCcw,
   Sparkles,
   Square,
 } from 'lucide-react';
@@ -16,7 +15,8 @@ import { useAuth } from '@/features/auth/useAuth';
 import { usePreferences } from '@/features/records/usePreferences';
 import { useTimer } from '@/features/timer/useTimer';
 import { useSettings } from '@/hooks/useStudyData';
-import { pickTimerTask } from '@/lib/calculations';
+import { useTimerSetup } from '@/features/timer/useTimerSetup';
+import { ResetTimerButton } from './ResetTimerButton';
 import { fetchStudySessions } from '@/lib/database';
 import {
   addDaysKey,
@@ -108,7 +108,14 @@ function Dial({
               strokeLinecap="round"
             />
             <g className="orbit-tip" style={{ transform: 'rotate(' + (140 - 280 * progress) + 'deg)' }}>
-              <circle cx="160" cy="10" r="7" fill="rgb(var(--surface))" stroke="var(--arc-end)" strokeWidth="3" />
+              <circle
+                cx="160"
+                cy="10"
+                r="7"
+                fill="rgb(var(--surface))"
+                stroke="var(--arc-end)"
+                strokeWidth="3"
+              />
             </g>
           </svg>
         )}
@@ -167,11 +174,11 @@ interface ConsoleProps {
   tasks: Task[];
   topics: Topic[];
   subjects: Subject[];
-  nowMinutes: number;
+  onTaskChange: (id: string | null) => void;
   preferredTaskId: string | null;
 }
 
-export function FocusConsole({ tasks, topics, subjects, nowMinutes, preferredTaskId }: ConsoleProps) {
+export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredTaskId }: ConsoleProps) {
   const { user } = useAuth();
   const timer = useTimer();
   const { data: settings } = useSettings();
@@ -186,31 +193,20 @@ export function FocusConsole({ tasks, topics, subjects, nowMinutes, preferredTas
   });
   const [ambient, setAmbient] = useState(true);
   const [full, setFull] = useState(false);
-  const [mode, setMode] = useState<TimerMode>('pomodoro');
-  const [duration, setDuration] = useState('25');
-  const [selected, setSelected] = useState('');
   const options = useMemo(() => tasks.filter((t) => !t.is_break && t.status !== 'rescheduled'), [tasks]);
-
-  useEffect(() => {
-    if (preferredTaskId && options.some((t) => t.id === preferredTaskId)) setSelected(preferredTaskId);
-  }, [preferredTaskId, options]);
-  const defaultTask = pickTimerTask(options, nowMinutes);
-  const id = timer.isIdle
-    ? options.some((t) => t.id === selected)
-      ? selected
-      : defaultTask?.id
-    : timer.state?.task_id;
-  const task = options.find((t) => t.id === id);
+  const { activeMode, setMode, duration, setDuration, valid, locked, toggle, id, task } = useTimerSetup(
+    timer,
+    options,
+    preferredTaskId,
+  );
   const subject = subjects.find((s) => s.id === task?.subject_id);
   const topic = topics.find((t) => t.id === task?.topic_id);
-  const activeMode = timer.isIdle ? mode : timer.state!.mode;
   const onBreak = !timer.isIdle && timer.state?.phase !== 'focus';
   const caption = onBreak
     ? timer.state?.phase === 'long_break'
       ? 'Long break'
       : 'Short break'
     : modes.find((m) => m.value === activeMode)!.label;
-  const valid = Number.isInteger(+duration) && +duration >= 1 && +duration <= 1440;
   const seconds = timer.isIdle
     ? activeMode === 'stopwatch'
       ? 0
@@ -225,14 +221,6 @@ export function FocusConsole({ tasks, topics, subjects, nowMinutes, preferredTas
     : activeMode === 'stopwatch'
       ? (seconds % 60) / 60
       : Math.min(1, Math.max(0, timer.progress));
-  const toggle = () =>
-    void (timer.isIdle
-      ? task && timer.start(activeMode, task.id, { countdownMinutes: +duration })
-      : timer.isRunning
-        ? timer.pause()
-        : timer.resume());
-  const locked =
-    timer.isBusy || timer.isLoading || (timer.isIdle && (!task || (activeMode === 'countdown' && !valid)));
   const dial = (
     <button
       type="button"
@@ -272,17 +260,7 @@ export function FocusConsole({ tasks, topics, subjects, nowMinutes, preferredTas
             <Square size={13} fill="currentColor" />
             Finish
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={timer.isBusy}
-            className="focus-reset"
-            title="Reset"
-            aria-label="Reset timer"
-            onClick={() => void timer.reset()}
-          >
-            <RotateCcw size={17} />
-          </Button>
+          <ResetTimerButton timer={timer} className="focus-reset" />
         </>
       )}
     </div>
@@ -369,16 +347,16 @@ export function FocusConsole({ tasks, topics, subjects, nowMinutes, preferredTas
         </div>
         <div>
           <label>
-            <span className="label">Study activity</span>
+            <span className="label">Study activity (optional)</span>
             <select
               className="field"
-              value={id ?? ''}
+              value={id ?? (onBreak && !timer.isStandalone ? 'break' : '')}
               disabled={!timer.isIdle || !options.length}
-              onChange={(event) => setSelected(event.target.value)}
+              onChange={(event) => onTaskChange(event.target.value || null)}
             >
-              {!task && (
-                <option value={id ?? ''}>{timer.isIdle ? 'No study activities today' : 'Earlier activity'}</option>
-              )}
+              <option value="">No activity · Timer only</option>
+              {id && !task && <option value={id}>Earlier activity</option>}
+              {onBreak && !id && !timer.isStandalone && <option value="break">Break</option>}
               {options.map((t) => (
                 <option key={t.id} value={t.id}>
                   {formatTime12h(t.scheduled_start)} · {t.activity_name}
@@ -386,10 +364,10 @@ export function FocusConsole({ tasks, topics, subjects, nowMinutes, preferredTas
               ))}
             </select>
           </label>
-          {!task && timer.isIdle && (
-            <a href="#/study-plan" className="block mt-3 text-sm text-accent">
-              Add a study activity to start your timer →
-            </a>
+          {!id && !onBreak && (
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              Runs on this device. Choose an activity to record study time.
+            </p>
           )}
           {task && (
             <p className="mt-2 text-xs leading-relaxed text-muted">
@@ -459,12 +437,15 @@ export function FocusConsole({ tasks, topics, subjects, nowMinutes, preferredTas
                   </span>
                 </p>
                 <p className="text-xs leading-relaxed text-muted">
-                  {timer.pomodoro.focus} min focus · {timer.pomodoro.short} min break. Every fourth block earns a{' '}
-                  {timer.pomodoro.long} min break. Cycles continue automatically while the app is open.
+                  {timer.pomodoro.focus} min focus · {timer.pomodoro.short} min break. Every fourth block
+                  earns a {timer.pomodoro.long} min break. Cycles continue automatically while the app is
+                  open.
                 </p>
               </>
             ) : (
-              <p className="text-muted">Finish to save the time you spent studying.</p>
+              <p className="text-muted">
+                {id ? 'Finish to save your study time.' : 'This timer leaves study totals unchanged.'}
+              </p>
             )}
           </div>
         )}
@@ -487,7 +468,9 @@ export function FocusConsole({ tasks, topics, subjects, nowMinutes, preferredTas
           <DialogTitle className="relative max-w-xl px-6">
             {onBreak ? 'Rest your eyes' : (task?.activity_name ?? 'Focus timer')}
           </DialogTitle>
-          <DialogDescription className="relative">{topic?.name || subject?.name || caption}</DialogDescription>
+          <DialogDescription className="relative">
+            {topic?.name || subject?.name || caption}
+          </DialogDescription>
           {dial}
           {controls}
         </DialogContent>

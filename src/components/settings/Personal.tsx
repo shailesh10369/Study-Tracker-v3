@@ -97,7 +97,7 @@ export function Personal() {
         }
         try {
           busy(true);
-          await save({ ...form, intervals: days });
+          await save({ ...form, weeklyTopics: prefs.weeklyTopics, intervals: days });
           toast({ variant: 'success', title: 'Study preferences saved' });
         } catch {
           toast({ variant: 'error', title: 'Unable to save. Check available device storage.' });

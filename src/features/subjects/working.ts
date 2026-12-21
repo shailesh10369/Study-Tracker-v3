@@ -286,6 +286,7 @@ export function working(item: Formula, values: number[]) {
   const [a, b, c] = values;
   const answer = item.calculate(values);
   if (!answer) return [];
+  if (item.steps) return item.steps(a);
   const show = (n: number) => String(Number(n.toPrecision(10)));
   const [hint, how] = methods[item.label] || [item.explanation, 'Substitute the given values.'];
   let line = '';

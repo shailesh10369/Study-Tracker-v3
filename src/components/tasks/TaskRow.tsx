@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
-import { ChevronDown, Timer } from 'lucide-react';
+import { ChevronDown, Pencil, Timer } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { TaskStatusPicker } from './StatusPicker';
 import { TaskDetails } from './TaskDetails';
@@ -17,6 +17,8 @@ interface TaskRowProps {
   subjects: Subject[];
   topics: Topic[];
   onFocusTimer?: (task: Task) => void;
+  onEdit?: () => void;
+  weeklyTopic?: string;
 }
 
 /**
@@ -32,6 +34,8 @@ export function TaskRow({
   subjects,
   topics,
   onFocusTimer,
+  onEdit,
+  weeklyTopic,
 }: TaskRowProps) {
   const [expanded, setExpanded] = useState(false);
   const subject = task.subject_id ? subjects.find((s) => s.id === task.subject_id) : undefined;
@@ -71,7 +75,7 @@ export function TaskRow({
         )}
       >
         <div className="task-state pt-0.5">
-          <TaskStatusPicker task={task} compact={task.is_break} />
+          <TaskStatusPicker coverRow task={task} compact={task.is_break} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -114,6 +118,9 @@ export function TaskRow({
               </Badge>
             ) : null}
             {task.original_task_id ? <Badge variant="info">Moved</Badge> : null}
+            {!topic && weeklyTopic && (
+              <span className="min-w-0 break-words text-xs text-accent">Weekly focus · {weeklyTopic}</span>
+            )}
             <span className="text-[11px] text-faint">{formatDuration(task.planned_minutes)} planned</span>
             {task.status !== 'partial' && task.status !== 'not_started' && (
               <span className={cn('text-xs font-medium', TASK_STATUS_META[task.status].textClass)}>
@@ -147,7 +154,18 @@ export function TaskRow({
           ) : null}
         </div>
 
-        <div className="relative z-10 flex shrink-0 items-center gap-0.5 pt-0.5">
+        <div className="relative z-10 flex shrink-0 flex-col items-center gap-0.5 pt-0.5 min-[480px]:flex-row">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              title="Edit this day's activity"
+              aria-label={'Edit activity ' + task.activity_name}
+              className="focus-ring grid h-8 w-8 place-items-center rounded-lg text-faint transition-colors hover:bg-accent/10 hover:text-accent active:scale-95"
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+          )}
           {!task.is_break && task.status !== 'rescheduled' && onFocusTimer ? (
             <button
               type="button"

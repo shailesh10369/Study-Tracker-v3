@@ -5,6 +5,9 @@ const check = (kind: string, data: unknown) =>
   validEntry({ user_id: 'a', kind, key: 'main', payload: { id: 'main', ...Object(data) } }, 'a');
 it('protects preferences and notebook shapes before restoring', () => {
   expect(check('preferences', defaults)).toBe(true);
+  expect(check('preferences', { weeklyTopics: { reasoning: Array(7).fill('Puzzles') } })).toBe(true);
+  expect(check('preferences', { weeklyTopics: { reasoning: ['Puzzles'] } })).toBe(false);
+  expect(check('preferences', { weeklyTopics: { reasoning: Array(7).fill('a'.repeat(121)) } })).toBe(false);
   expect(check('preferences', { intervals: '1,2,3' })).toBe(false);
   expect(check('preferences', { image: 'https://example.invalid/pic' })).toBe(false);
   expect(check('vocabulary', { title: 'Test' })).toBe(false);

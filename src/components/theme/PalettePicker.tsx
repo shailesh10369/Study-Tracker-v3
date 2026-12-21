@@ -139,7 +139,7 @@ export function ThemeMenu() {
       open={open}
       onOpenChange={setOpen}
       align="end"
-      className="w-[310px] max-w-[calc(100vw-1.5rem)] p-3"
+      className="max-h-[var(--radix-popover-content-available-height)] w-[310px] max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3"
       ariaLabel="Theme picker"
       trigger={
         <button

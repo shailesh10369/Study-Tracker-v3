@@ -23,16 +23,16 @@
 ## 📖 How to Use
 
 ### 1️⃣ Plan your week
-Open **Study Plan → Weekly**. Duplicate the bank exam template or choose **New template**. Add subjects, study sessions and breaks. Use **Copy day** for days that follow the same routine.
+Open **Study Plan → Weekly**. Duplicate the bank exam template or choose **New template**. Add subjects, study sessions and breaks. Use **Copy day** for days that follow the same routine. Choose **Edit timetable** on the dashboard to change recurring sessions, or use the pencil on a session to change one date. Set a different topic for each weekday under **Weekly topics**.
 
 ### 2️⃣ Start a focus session
-Select the timer icon beside a task. Choose **Pomodoro**, **Countdown** or **Stopwatch**. Tap the clock to pause or resume. When you finish, check your study time against the plan.
+Select the timer icon beside a task. Choose **Pomodoro**, **Countdown** or **Stopwatch**. You can also start a timer without a task. Standalone timers stay on this device and do not add minutes to your study history. Tap the clock to pause or resume. When you finish, check your study time against the plan.
 
 ### 3️⃣ Update your timeline
-Tap a task row to mark it complete. Drag the dotted handle to reorder sessions. If you only finished part of a task, use its status menu to record your progress.
+Tap a task or its status icon to choose how it went. Choose **Completed**, **In progress**, **Slept** or another status. Drag the dotted handle to reorder sessions.
 
 ### 4️⃣ Practise and review
-Open **Games** for a quick maths round or log a mock test. Review the questions you missed, then use **Progress** to decide what to study tomorrow.
+Open **Games** for a quick maths round or log a mock test. Review the questions you missed, then open **Progress** to compare planned and recorded study time by day. Pick **Magic Bento** in the header theme picker for graphite cards and silver highlights.
 
 ---
 
@@ -40,7 +40,7 @@ Open **Games** for a quick maths round or log a mock test. Review the questions 
 
 - 🗓️ **Custom timetables** — Save multiple weekly templates and change a single date without rewriting the whole week.
 - ⏱️ **Focus timer** — Link sessions to tasks and track study time separately from breaks.
-- 🧮 **Maths reference** — Revise tables, squares, cubes, roots, fractions and formulas with worked examples.
+- 🧮 **Maths reference** — Explore divisibility tests, square and cube shortcuts, tables, roots and fractions with worked examples.
 - 🎮 **Maths arcade** — Shoot falling problems in Orbit Guard, race a rival in Neon Rally or try Crystal Rush and Circuit Check.
 - 📊 **Mock tests** — Compare section scores, accuracy and unanswered questions.
 - 📱 **Installable web app** — Revisit a loaded plan offline and sync queued task updates when you reconnect.

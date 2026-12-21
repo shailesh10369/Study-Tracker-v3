@@ -8,7 +8,12 @@ import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/components/ui/useToast';
 import { StatusIcon } from './status-icon';
 import { useTaskActions } from '@/features/tasks/useTaskActions';
-import { PARTIAL_PRESETS, REASON_LABELS, TASK_STATUS_META, TASK_STATUS_ORDER } from '@/features/tasks/statusMeta';
+import {
+  PARTIAL_PRESETS,
+  REASON_LABELS,
+  TASK_STATUS_META,
+  TASK_STATUS_ORDER,
+} from '@/features/tasks/statusMeta';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { addDaysKey, formatDayAndDate, formatTime12h, getTodayKey } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
@@ -17,6 +22,7 @@ import type { MissedReason, Task, TaskPatch, TaskStatus } from '@/types/database
 interface StatusPickerProps {
   task: Task;
   compact?: boolean;
+  coverRow?: boolean;
 }
 
 const EXTRA_STATUSES: TaskStatus[] = ['pending', 'not_done', 'skipped', 'slept', 'distracted'];
@@ -28,7 +34,7 @@ const REASON_VALUES = Object.keys(REASON_LABELS) as MissedReason[];
  * immediately. Partial shows percentage controls. Pending and missed
  * statuses keep the panel open for optional reason or reschedule actions.
  */
-export function TaskStatusPicker({ task, compact = false }: StatusPickerProps) {
+export function TaskStatusPicker({ task, compact = false, coverRow = false }: StatusPickerProps) {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const { updateTask, rescheduleTask, isUpdating } = useTaskActions();
   const { toast } = useToast();
@@ -76,7 +82,9 @@ export function TaskStatusPicker({ task, compact = false }: StatusPickerProps) {
         variant: 'success',
         title,
         description:
-          nextStatus === 'slept' ? 'Reason recorded as sleep. Any earlier partial progress is kept.' : undefined,
+          nextStatus === 'slept'
+            ? 'Reason recorded as sleep. Any earlier partial progress is kept.'
+            : undefined,
         action: {
           label: 'Undo',
           onClick: async () => {
@@ -216,7 +224,10 @@ export function TaskStatusPicker({ task, compact = false }: StatusPickerProps) {
               />
               <span className="min-w-0 flex-1">
                 <span
-                  className={cn('block text-[13px] font-medium leading-4', active ? 'text-ink' : 'text-ink/90')}
+                  className={cn(
+                    'block text-[13px] font-medium leading-4',
+                    active ? 'text-ink' : 'text-ink/90',
+                  )}
                 >
                   {item.label}
                 </span>
@@ -298,7 +309,9 @@ export function TaskStatusPicker({ task, compact = false }: StatusPickerProps) {
             </label>
             <Button
               variant="secondary"
-              disabled={isUpdating || !Number.isInteger(Number(lost)) || Number(lost) < 0 || Number(lost) > 1440}
+              disabled={
+                isUpdating || !Number.isInteger(Number(lost)) || Number(lost) < 0 || Number(lost) > 1440
+              }
               onClick={() => void saveUpdate({ lost_minutes: Number(lost) }, true)}
             >
               Save
@@ -382,22 +395,28 @@ export function TaskStatusPicker({ task, compact = false }: StatusPickerProps) {
     </div>
   );
 
-  const toggle = (
+  const rowTrigger = coverRow && (
     <button
       type="button"
       className="task-hit"
-      aria-pressed={task.status === 'completed'}
-      aria-label={(task.status === 'completed' ? 'Reopen ' : 'Complete ') + task.activity_name}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-label={'Choose status for ' + task.activity_name}
       disabled={isUpdating}
-      onClick={() => void saveUpdate({ status: task.status === 'completed' ? 'not_started' : 'completed' }, true)}
+      onClick={() => openPicker(true)}
     />
   );
   if (isMobile) {
     return (
       <>
-        {toggle}
+        {rowTrigger}
         <span onClick={() => openPicker(true)}>{trigger}</span>
-        <BottomSheet open={open} onOpenChange={openPicker} title="Update status" description={task.activity_name}>
+        <BottomSheet
+          open={open}
+          onOpenChange={openPicker}
+          title="Update status"
+          description={task.activity_name}
+        >
           {body}
         </BottomSheet>
       </>
@@ -406,7 +425,7 @@ export function TaskStatusPicker({ task, compact = false }: StatusPickerProps) {
 
   return (
     <>
-      {toggle}
+      {rowTrigger}
       <AnimatedPopover
         open={open}
         onOpenChange={openPicker}

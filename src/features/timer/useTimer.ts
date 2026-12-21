@@ -21,6 +21,7 @@ import {
   setSyncMeta,
 } from '@/lib/offline';
 import type { TimerMode, TimerPhase, TimerState } from '@/types/database.types';
+import { useStandaloneTimer } from './standalone';
 
 export const DEFAULT_TIMER_SETTINGS = {
   pomodoro_focus_minutes: 25,
@@ -69,7 +70,9 @@ export function useTimer(autoRun = false) {
   }, [userId, queryClient, autoRun]);
   const sync = useSync();
   const { toast } = useToast();
-  const { data: timerState = null, isLoading } = useTimerStateQuery();
+  const { data: studyTimer = null, isLoading } = useTimerStateQuery();
+  const standalone = useStandaloneTimer(userId);
+  const timerState = standalone.state ?? studyTimer;
   const { data: settings } = useSettings();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [autoKey, setAutoKey] = useState<string | null>(null);
@@ -134,10 +137,27 @@ export function useTimer(autoRun = false) {
   stateRef.current = timerState;
   elapsedRef.current = elapsedSeconds;
 
-  const mutation = useMutation<TimerActionResult, unknown, TimerEventArgs>({
+  const mutation = useMutation<
+    TimerActionResult & { standalone?: boolean },
+    unknown,
+    TimerEventArgs & { auto?: boolean }
+  >({
     networkMode: 'always',
-    mutationFn: async (args) => {
+    mutationFn: async ({ auto, ...args }) => {
       const current = stateRef.current;
+      if (standalone.state || (args.action === 'start' && args.phase === 'focus' && !args.taskId)) {
+        if (args.action === 'start' && current && current.status !== 'idle') {
+          throw new AppError('A timer is already active.');
+        }
+        const result = await standalone.apply(args, auto ? pomodoro : undefined);
+        return {
+          standalone: true,
+          queued: false,
+          alreadyApplied: !result,
+          state: result?.next ?? optimisticTimerState(null, {}, userId),
+          seconds: result?.seconds ?? 0,
+        };
+      }
       const opId = args.operationId ?? newOperationId();
       const endedAt = args.at ?? new Date().toISOString();
 
@@ -204,6 +224,7 @@ export function useTimer(autoRun = false) {
       }
     },
     onSuccess: async (result, args) => {
+      if (result.standalone) return;
       queryClient.setQueryData(queryKeys.timer(userId), result.state);
       void cacheSet(userId, 'timer', result.state);
       if (result.queued) return;
@@ -237,6 +258,7 @@ export function useTimer(autoRun = false) {
       try {
         const result = await mutation.mutateAsync({
           action: 'finish',
+          auto,
           operationId: newOperationId(),
           // Postgres keeps microseconds while Date.parse floors the starting
           // timestamp to milliseconds. Let automatic expiry reach the full
@@ -244,6 +266,31 @@ export function useTimer(autoRun = false) {
           at: new Date(Date.now() + (auto ? 1 : 0)).toISOString(),
         });
         if (result.alreadyApplied) return;
+        if (result.standalone) {
+          const title = !auto
+            ? 'Timer stopped'
+            : mode === 'countdown'
+              ? 'Countdown complete'
+              : finishedPhase === 'focus'
+                ? 'Focus block complete'
+                : 'Break finished';
+          const description =
+            result.state.status === 'running'
+              ? { focus: 'Focus', short_break: 'Short break', long_break: 'Long break' }[result.state.phase] +
+                ' started for ' +
+                result.state.target_seconds / 60 +
+                ' min.'
+              : formatClock(result.seconds) + ' elapsed. Study totals are unchanged.';
+          toast({ variant: 'success', title, description });
+          if (
+            auto &&
+            settings?.notifications_enabled &&
+            (finishedPhase === 'focus' ? prefs.timerAlert : prefs.breakAlert)
+          ) {
+            notifyBrowser(title, description, 'standalone-finished');
+          }
+          return;
+        }
         if (result.queued) {
           toast({
             variant: 'info',
@@ -258,7 +305,9 @@ export function useTimer(autoRun = false) {
           toast({
             variant: 'success',
             title: result.seconds ? (auto ? 'Focus block complete' : 'Focus session saved') : 'Timer stopped',
-            description: result.seconds ? `${elapsed} of focused work recorded.` : 'Less than a second elapsed.',
+            description: result.seconds
+              ? `${elapsed} of focused work recorded.`
+              : 'Less than a second elapsed.',
           });
           if (prefs.timerAlert && settings?.notifications_enabled)
             notifyBrowser('Focus session saved', `${elapsed} of focused work recorded.`, 'focus-finished');
@@ -361,7 +410,7 @@ export function useTimer(autoRun = false) {
   }, [timerState]);
 
   const start = useCallback(
-    async (mode: TimerMode, taskId: string, options?: StartTimerOptions) => {
+    async (mode: TimerMode, taskId: string | null, options?: StartTimerOptions) => {
       let targetSeconds = 0;
       if (mode === 'countdown') {
         const minutes = options?.countdownMinutes ?? pomodoro.focus;
@@ -382,7 +431,11 @@ export function useTimer(autoRun = false) {
           taskRef.current = taskId;
         }
       } catch (error) {
-        toast({ variant: 'error', title: 'Timer could not start', description: toAppError(error).userMessage });
+        toast({
+          variant: 'error',
+          title: 'Timer could not start',
+          description: toAppError(error).userMessage,
+        });
       }
     },
     [mutation, pomodoro.focus, toast],
@@ -400,12 +453,15 @@ export function useTimer(autoRun = false) {
     try {
       await mutation.mutateAsync({ action: 'resume' });
     } catch (error) {
-      toast({ variant: 'error', title: 'Timer could not resume', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Timer could not resume',
+        description: toAppError(error).userMessage,
+      });
     }
   }, [mutation, toast]);
 
   const reset = useCallback(async () => {
-    if (!window.confirm('Reset this timer and discard the elapsed time?')) return;
     try {
       await mutation.mutateAsync({ action: 'reset' });
       autoFinishRef.current = null;
@@ -421,7 +477,8 @@ export function useTimer(autoRun = false) {
 
   return {
     state: timerState,
-    isLoading,
+    isLoading: !standalone.state && isLoading,
+    isStandalone: !!standalone.state,
     elapsedSeconds,
     remainingSeconds,
     displaySeconds,
