@@ -66,7 +66,7 @@ Preview defaults to [port 4173](http://127.0.0.1:4173). The Windows launcher bui
 
 ## Configuration and deployment
 
-Local builds default to **local mode**. The [hosted Cloudflare version](https://study-tracker-v3.mu9234517.workers.dev/) connects to Supabase. Leave the Supabase fields absent for a local profile. To use an account, first follow [supabase/README.md](supabase/README.md), then copy `.env.example` to `.env.local` and replace its example values. Restart development or rebuild production after any change.
+Local builds default to **local mode**. The [Cloudflare Pages site](https://studytrackerapp.pages.dev/) connects to Supabase. Leave the Supabase fields absent for a local profile. To use an account, first follow [supabase/README.md](supabase/README.md), then copy `.env.example` to `.env.local` and replace its example values. Restart development or rebuild production after any change.
 
 | Name | Meaning |
 | --- | --- |
@@ -77,7 +77,11 @@ Local builds default to **local mode**. The [hosted Cloudflare version](https://
 
 Vite embeds frontend values in the bundle. Keep service roles, secret API keys, database passwords and connection strings outside this app. Treat local storage, private backups and any screenshots of real results as personal data.
 
-### Static hosting
+### Cloudflare Pages
+
+For the production site, supply the public Supabase values in `.env.cloudflare.local`. Run `npm run build:cloudflare`, then `npx wrangler pages deploy dist-cloudflare --project-name=studytrackerapp --branch=main`. This project uses Direct Upload, so pushing to GitHub alone does not publish a build. For a separate deployment, follow the [setup instructions](README.md) with your own project name.
+
+### Other static hosting
 
 1. Rehearse the database upgrade separately if using cloud mode. Configure authentication site and redirect URLs for the exact public origin and base path, including the login and recovery routes.
 2. Set the public build variables, run the checks above and build in a clean folder. For subpath hosting in PowerShell, set `$env:VITE_BASE_PATH = '/repo-name/'` before the build.

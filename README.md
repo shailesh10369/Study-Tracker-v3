@@ -6,7 +6,7 @@
 
 ## 🚀 Live Demo
 
-🔗 **[Click here to view live website](https://study-tracker-v3.mu9234517.workers.dev/)**
+🔗 **[Open Study Tracker](https://studytrackerapp.pages.dev/)**
 
 <p align="center">
   <img alt="React" src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react" />
@@ -77,12 +77,11 @@ Open [Study Tracker on localhost](http://127.0.0.1:3000). For a production build
 
 1. Create a separate Supabase project and follow the [database setup guide](supabase/README.md).
 2. Copy `.env.example` to `.env.cloudflare.local`. Enter your project URL and publishable key. Keep service keys and database passwords out of frontend builds.
-3. Sign in to your Cloudflare account and run the following commands from the repository root. Check the Worker name in the dry run before publishing.
+3. Create a Cloudflare Pages Direct Upload project with `main` as the production branch. Replace `your-project-name` with your own project name and run these commands from the repository root.
 
 ```bash
 npm run build:cloudflare
-npx cf@1.1.0 deploy dist-cloudflare --dry-run
-npx cf@1.1.0 deploy dist-cloudflare
+npx wrangler pages deploy dist-cloudflare --project-name=your-project-name --branch=main
 ```
 
 4. In Supabase **Authentication → URL Configuration**, set your production site URL and allow the exact `/api/confirm/`, `/#/login` and `/#/reset-password` URLs on that domain. See [authentication email setup](supabase/templates/README.md) for the optional branded templates.
