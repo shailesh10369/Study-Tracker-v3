@@ -13,7 +13,13 @@ import './fractions.css';
 
 // Only pass validated numbers or the converter's formatted results to KaTeX.
 function tex(value: string) {
-  const [n, d] = value.trim().replace('≈ ', '').replace('−', '-').replace(',', '.').replace('%', '\\%').split('/');
+  const [n, d] = value
+    .trim()
+    .replace('≈ ', '')
+    .replace('−', '-')
+    .replace(',', '.')
+    .replace('%', '\\%')
+    .split('/');
   return d ? '\\dfrac{' + n + '}{' + d + '}' : n;
 }
 function relation(value: string) {
@@ -23,7 +29,12 @@ const MathText = memo(function MathText({ value }: { value: string }) {
   return (
     <span
       className="math-expression"
-      dangerouslySetInnerHTML={{ __html: katex.renderToString(value, { trust: false, throwOnError: false }) }}
+      dangerouslySetInnerHTML={{
+        __html: katex.renderToString(value, {
+          trust: false,
+          throwOnError: false,
+        }),
+      }}
     />
   );
 });
@@ -51,6 +62,7 @@ const formulas = [
   'Subtract the decrease as a fraction of the starting value.',
   'Divide the change by the starting value, then multiply by 100.',
 ];
+const multiples = ['2/3', '3/4', '2/5', '3/5', '4/5', '5/6', '3/8', '5/8', '7/8', '3/10', '7/10', '9/10'];
 export default function FractionTools() {
   const [page, go] = useState(0);
   const [detail, toggle] = useState(false);
@@ -140,7 +152,9 @@ export default function FractionTools() {
                 <summary>How it works</summary>
                 <p>{formulas[index]}</p>
                 {ratio && (
-                  <MathText value={tex(ratio.simple) + ' ' + relation(ratio.decimal) + ' ' + tex(ratio.decimal)} />
+                  <MathText
+                    value={tex(ratio.simple) + ' ' + relation(ratio.decimal) + ' ' + tex(ratio.decimal)}
+                  />
                 )}
               </details>
             )}
@@ -195,6 +209,42 @@ export default function FractionTools() {
           {recall ? 'Show all' : 'Test yourself'}
         </button>
       </div>
+      {!recall && !query && !family && (
+        <section aria-label="Handy multiples">
+          <h3 className="mb-2 text-sm font-semibold">Handy multiples</h3>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(118px,1fr))] gap-2">
+            {multiples.map((fraction) => {
+              const [a, b] = fraction.split('/');
+              const exact = (+a * 100) / +b;
+              const rounded = Number(exact.toFixed(2));
+              return (
+                <button
+                  key={fraction}
+                  type="button"
+                  aria-pressed={index === 0 && left === a && right === b}
+                  className="focus-ring flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2/40 px-2 py-3 text-sm tabular-nums transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent/10"
+                  onClick={(event) => {
+                    setIndex(0);
+                    setLeft(a);
+                    setRight(b);
+                    const card = event.currentTarget
+                      .closest('.fraction-lab')
+                      ?.querySelector('.conversion-card');
+                    if (card && card.getBoundingClientRect().top < 75)
+                      card.scrollIntoView({ block: 'center' });
+                  }}
+                >
+                  <MathText value={tex(fraction)} />
+                  <span className="font-semibold text-accent">
+                    {exact === rounded ? '' : '≈'}
+                    {rounded}%
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <div className="fraction-pager">
         <span>
           <strong className="text-ink mr-2">Fraction equivalents</strong>
@@ -231,13 +281,17 @@ export default function FractionTools() {
                 aria-pressed={recall ? visible : index === 0 && left === num && right === den}
                 onClick={(event) => {
                   if (recall) {
-                    reveal((prev) => (visible ? prev.filter((x) => x !== r.fraction) : [...prev, r.fraction]));
+                    reveal((prev) =>
+                      visible ? prev.filter((x) => x !== r.fraction) : [...prev, r.fraction],
+                    );
                     return;
                   }
                   setIndex(0);
                   setLeft(num);
                   setRight(den);
-                  const card = event.currentTarget.closest('.fraction-lab')?.querySelector('.conversion-card');
+                  const card = event.currentTarget
+                    .closest('.fraction-lab')
+                    ?.querySelector('.conversion-card');
                   if (card && card.getBoundingClientRect().top < 80) card.scrollIntoView({ block: 'center' });
                 }}
               >
@@ -249,7 +303,8 @@ export default function FractionTools() {
                 {detail && visible && (
                   <small>
                     <span>
-                      Decimal <MathText value={(r.decimal.startsWith('≈') ? '\\approx ' : '') + tex(r.decimal)} />
+                      Decimal{' '}
+                      <MathText value={(r.decimal.startsWith('≈') ? '\\approx ' : '') + tex(r.decimal)} />
                     </span>
                     <span>
                       Reciprocal <MathText value={tex(r.reciprocal)} />
@@ -263,7 +318,9 @@ export default function FractionTools() {
       ) : (
         <p className="p-6 text-center text-muted">No matching conversions.</p>
       )}
-      {!!rows.length && !recall && <p className="text-xs text-muted">≈ means rounded to six decimal places.</p>}
+      {!!rows.length && !recall && (
+        <p className="text-xs text-muted">≈ means rounded to six decimal places.</p>
+      )}
     </div>
   );
 }

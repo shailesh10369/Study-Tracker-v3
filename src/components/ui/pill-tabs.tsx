@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { useGlide } from './useGlide';
 import { cn } from '@/lib/utils';
 
 export interface PillTabOption<T extends string> {
@@ -27,8 +27,11 @@ export function PillTabs<T extends string>({
   size = 'md',
   ariaLabel = 'Tabs',
 }: PillTabsProps<T>) {
+  const glide = useGlide<HTMLDivElement>(value);
   return (
     <div
+      ref={glide}
+      data-glide-group={layoutId}
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
@@ -49,16 +52,18 @@ export function PillTabs<T extends string>({
               const i = options.findIndex((o) => o.value === option.value);
               const n = options.length;
               const next = (
-                { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 } as Record<
-                  string,
-                  number
-                >
+                {
+                  ArrowRight: (i + 1) % n,
+                  ArrowLeft: (i - 1 + n) % n,
+                  Home: 0,
+                  End: n - 1,
+                } as Record<string, number>
               )[event.key];
               if (next === undefined) return;
               event.preventDefault();
               onChange(options[next].value);
               const target = event.currentTarget.parentElement?.children[next] as HTMLButtonElement;
-              target?.focus();
+              target?.focus({ preventScroll: true });
             }}
             data-glide="pill"
             onClick={() => onChange(option.value)}
@@ -68,13 +73,6 @@ export function PillTabs<T extends string>({
               active ? 'text-ink' : 'text-muted hover:text-ink',
             )}
           >
-            {active ? (
-              <motion.span
-                layoutId={layoutId}
-                className="absolute inset-0 rounded-lg border border-line bg-surface shadow-sm"
-                transition={{ type: 'spring', stiffness: 330, damping: 24, mass: 0.8 }}
-              />
-            ) : null}
             <span className="relative z-10">{option.label}</span>
             {option.count !== undefined ? (
               <span

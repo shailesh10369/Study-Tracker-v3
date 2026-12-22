@@ -55,6 +55,10 @@ await page.route('https://bankprep.invalid/**', async (route) => {
   if (method === 'OPTIONS') return route.fulfill({ status: 204 });
   requests.push(api);
   switch (api) {
+    case 'recover':
+      assert.equal(route.request().postDataJSON().email, user.email);
+      assert.equal(url.searchParams.get('redirect_to'), 'http://127.0.0.1:3984/#/reset-password');
+      return send({});
     case 'signup':
       return send({ ...user, identities: [] });
     case 'delete-account': {
@@ -165,10 +169,10 @@ try {
       ]),
     );
   }, user_id);
-  await page.screenshot({ path: 'docs/screenshots/login.png' });
+  if (process.env.UPDATE_SCREENSHOTS) await page.screenshot({ path: 'docs/screenshots/login.png' });
   await page.goto('http://127.0.0.1:3984/#/reset-password');
   await page.getByText('This reset link cannot be used').waitFor();
-  await page.screenshot({ path: 'docs/screenshots/reset-password-invalid.png' });
+  if (process.env.UPDATE_SCREENSHOTS) await page.screenshot({ path: 'docs/screenshots/reset-password-invalid.png' });
   await page.goto('http://127.0.0.1:3984/#/login');
   await page.locator('#email').waitFor();
   await click('Sign in');
@@ -183,7 +187,10 @@ try {
     .waitFor();
   // Dev mode has no service worker. Preload the lazy route before disabling HTTP.
   await click('Settings');
-  await page.getByRole('tab', { name: 'Study & alerts' }).waitFor();
+  await page.getByRole('tab', { name: 'Account' }).click();
+  await click('Send reset link');
+  await page.getByRole('button', { name: 'Link sent' }).waitFor();
+  assert.equal(requests.filter(r=>r==='recover').length, 1);
   await page.keyboard.press('Escape');
   await context.setOffline(true);
   await page.getByRole('button', { name: /Change status for Local practice/ }).click();

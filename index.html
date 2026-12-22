@@ -25,7 +25,7 @@
             : pref === 'dark';
           document.documentElement.classList.toggle('dark', dark);
           document.documentElement.classList.toggle('light', !dark);
-          var palettes = ['midnight', 'ocean', 'forest', 'violet', 'ember', 'rose', 'mono', 'bento'];
+          var palettes = ['midnight', 'ocean', 'forest', 'violet', 'ember', 'rose', 'mono', 'bento', 'live'];
           var palette = localStorage.getItem('bankprep.theme.palette');
           document.documentElement.dataset.palette = palettes.indexOf(palette) >= 0 ? palette : 'midnight';
         } catch (e) {}

@@ -42,31 +42,162 @@ html[data-palette='bento'] .summit {
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-card-light]:not(.hairline-top)::before {
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: rgb(var(--accent));
-    opacity: 0;
-    z-index: 2;
-  }
   html:not([data-motion='Reduced'], [data-motion='Off']) [data-card-light]::after {
     content: '';
     position: absolute;
-    inset: -1px;
+    inset: 0;
     border-radius: inherit;
     pointer-events: none;
     z-index: 2;
-    background: rgb(var(--accent) / 8%);
+    background: radial-gradient(
+      circle at var(--spot-x) var(--spot-y),
+      rgb(var(--accent) / 7%),
+      transparent 200px
+    );
     box-shadow: inset 0 0 0 1px rgb(var(--accent) / 80%);
-    mask-image: radial-gradient(260px circle at var(--spot-x) var(--spot-y), #000, transparent);
+    mask-image: radial-gradient(320px circle at var(--spot-x) var(--spot-y), #000 5%, transparent);
     opacity: 0;
     transition: opacity 420ms ease;
   }
   html:not([data-motion='Reduced'], [data-motion='Off']) [data-card-light][data-lit]::after {
     opacity: 1;
     transition-duration: 210ms;
+  }
+}
+
+html.dark[data-palette='live'] {
+  --bg: 8 15 35;
+  --surface: 16 28 52;
+  --surface-2: 24 40 66;
+  --surface-3: 35 53 86;
+  --line: 50 71 105;
+  --accent: 96 236 211;
+  --accent-strong: 145 250 221;
+  --on-accent: 6 31 38;
+  --ink: 239 251 255;
+  --muted: 171 194 222;
+  --faint: 146 170 206;
+}
+html.light[data-palette='live'] {
+  --bg: 238 246 255;
+  --surface: 255 255 255;
+  --surface-2: 236 244 251;
+  --surface-3: 220 232 246;
+  --line: 194 212 234;
+  --accent: 0 105 95;
+  --accent-strong: 0 86 80;
+  --on-accent: 255 255 255;
+  --ink: 18 36 60;
+  --muted: 70 95 120;
+  --faint: 80 101 124;
+}
+html[data-palette='live'] #root {
+  isolation: isolate;
+}
+.live-aurora {
+  position: fixed;
+  inset: 0 0 auto;
+  height: min(82dvh, 800px);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 65% 0%, #7161fc33, transparent 65%),
+    radial-gradient(ellipse at 20% 15%, #2adbc426, transparent 55%);
+  mask-image: linear-gradient(black 55%, transparent);
+}
+html[data-palette='live'] .surface-card {
+  background-color: rgb(var(--surface) / 0.91);
+}
+html[data-palette='live'] .study-brand {
+  filter: drop-shadow(0 2px 12px rgb(var(--accent) / 0.32));
+}
+html[data-motion='Off'] .live-aurora canvas,
+html[data-motion='Reduced'] .live-aurora canvas {
+  display: none;
+}
+.welcome-name {
+  vertical-align: bottom;
+  animation: greet-in 0.55s ease-out both;
+}
+@keyframes greet-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.22em);
+  }
+}
+html[data-palette='bento']
+  :is(.lab-control, .field, button[data-finish='secondary'], .picker-trigger, .lab-tab) {
+  border: 1px solid color-mix(in srgb, rgb(var(--ink)) 23%, rgb(var(--surface)));
+}
+html[data-palette='bento'] :is(button[data-finish='default'], .lab-action) {
+  color: rgb(var(--on-accent));
+  background-color: rgb(var(--accent));
+}
+html[data-palette='bento']
+  :is(.lab-control, .lab-tab, button[data-finish='secondary']):is(
+    :hover,
+    [aria-pressed='true'],
+    :focus-visible
+  ) {
+  border-color: rgb(var(--accent) / 0.72);
+  box-shadow: 0 0 14px rgb(var(--accent) / 0.12);
+  color: rgb(var(--ink));
+}
+html .magic-bento__card {
+  outline: 1px solid rgb(var(--ink) / 0.16);
+  outline-offset: -1px;
+  transition: outline-color 0.35s;
+}
+html .magic-bento__card:is(:hover, :focus-within) {
+  outline-color: rgb(var(--accent) / 0.54);
+}
+html .recharts-default-tooltip :is(.recharts-tooltip-item, .recharts-tooltip-label) {
+  color: rgb(var(--ink)) !important;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='Reduced'], [data-motion='Off']) button[data-track] {
+    position: relative;
+  }
+  button[data-track]::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: radial-gradient(
+      65px circle at var(--track-x) var(--track-y),
+      rgb(var(--accent)),
+      transparent
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: tracked-in 0.24s ease-out;
+  }
+  @keyframes tracked-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+html[data-palette='live']:not([data-motion='Off'], [data-motion='Reduced']) .live-aurora::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 38% 70% at 35% 0%, #5be9cc2b, transparent);
+  animation: live-sky 14s ease-in-out infinite alternate;
+}
+@keyframes live-sky {
+  to {
+    transform: translate3d(30%, -5%, 0) scale(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-name {
+    animation: none;
   }
 }

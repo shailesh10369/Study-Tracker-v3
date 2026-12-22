@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useSearchParams } from 'react-router-dom';
 import { isValidDateKey } from '@/lib/date-utils';
 import { DayPlanner } from '@/components/study-plan/DayPlanner';
@@ -49,22 +49,19 @@ export default function StudyPlan() {
         />
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={tab}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4, transition: { duration: 0.1 } }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {(tab === 'today' || tab === 'calendar') && <DayPlanner calendar={tab === 'calendar'} />}
-          {tab === 'timetable' ? (
-            <TimetableManager initialDate={isValidDateKey(date) ? date : undefined} />
-          ) : null}
-          {tab === 'subjects' ? <SubjectsPanel /> : null}
-          {tab === 'pending' ? <PendingRevisionPanel /> : null}
-        </motion.div>
-      </AnimatePresence>
+      <motion.div
+        key={tab}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {(tab === 'today' || tab === 'calendar') && <DayPlanner calendar={tab === 'calendar'} />}
+        {tab === 'timetable' ? (
+          <TimetableManager initialDate={isValidDateKey(date) ? date : undefined} />
+        ) : null}
+        {tab === 'subjects' ? <SubjectsPanel /> : null}
+        {tab === 'pending' ? <PendingRevisionPanel /> : null}
+      </motion.div>
     </div>
   );
 }

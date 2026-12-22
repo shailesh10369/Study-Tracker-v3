@@ -86,6 +86,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.15 } }}
                 transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.7 }}
                 className="pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-surface-2/95 p-3.5 shadow-floating backdrop-blur-xl"
+                data-notice={variant}
                 role="status"
               >
                 <div className={`mt-0.5 shrink-0 ${style.className}`}>

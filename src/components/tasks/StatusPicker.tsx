@@ -1,8 +1,7 @@
 import { Picker } from '@/components/ui/Picker';
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, Check, LoaderCircle } from 'lucide-react';
-import { AnimatedPopover } from '@/components/ui/animated-popover';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/components/ui/useToast';
@@ -14,7 +13,6 @@ import {
   TASK_STATUS_META,
   TASK_STATUS_ORDER,
 } from '@/features/tasks/statusMeta';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { addDaysKey, formatDayAndDate, formatTime12h, getTodayKey } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
 import type { MissedReason, Task, TaskPatch, TaskStatus } from '@/types/database.types';
@@ -25,17 +23,10 @@ interface StatusPickerProps {
   coverRow?: boolean;
 }
 
-const EXTRA_STATUSES: TaskStatus[] = ['pending', 'not_done', 'skipped', 'slept', 'distracted'];
 const REASON_VALUES = Object.keys(REASON_LABELS) as MissedReason[];
 
-/**
- * Two-click status picker. Desktop uses a compact animated popover; mobile
- * opens a spring-animated bottom sheet. Selecting a normal status saves
- * immediately. Partial shows percentage controls. Pending and missed
- * statuses keep the panel open for optional reason or reschedule actions.
- */
+// Save a complete choice immediately. Reopen the task to adjust optional details.
 export function TaskStatusPicker({ task, compact = false, coverRow = false }: StatusPickerProps) {
-  const isMobile = useMediaQuery('(max-width: 767px)');
   const { updateTask, rescheduleTask, isUpdating } = useTaskActions();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -59,7 +50,7 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
     setOpen(next);
   };
 
-  const saveUpdate = async (patch: TaskPatch, closeAfter: boolean, announce = true) => {
+  const saveUpdate = async (patch: TaskPatch) => {
     const previous: TaskPatch = {
       status: task.status,
       completion_percentage: task.completion_percentage,
@@ -68,8 +59,7 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
     };
     try {
       const result = await updateTask({ task, patch });
-      if (closeAfter) setOpen(false);
-      if (!announce) return result;
+      setOpen(false);
 
       const nextStatus = patch.status ?? task.status;
       const title =
@@ -89,7 +79,10 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
           label: 'Undo',
           onClick: async () => {
             try {
-              const undone = await updateTask({ task: result.task, patch: previous });
+              const undone = await updateTask({
+                task: result.task,
+                patch: previous,
+              });
               if (!undone.queued) toast({ variant: 'success', title: 'Status restored' });
             } catch {
               // The mutation hook already shows a clear error toast.
@@ -117,29 +110,31 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
       return;
     }
     setPartialOpen(false);
-    await saveUpdate({ status }, !EXTRA_STATUSES.includes(status));
+    await saveUpdate({ status });
   };
 
   const savePartial = async (value: number) => {
     const percent = Math.max(1, Math.min(99, Math.round(value)));
-    const result = await saveUpdate({ status: 'partial', completion_percentage: percent }, true);
+    const result = await saveUpdate({
+      status: 'partial',
+      completion_percentage: percent,
+    });
     if (result && !result.queued) {
       setPartialOpen(false);
     }
   };
 
   const saveReason = async (reason: MissedReason) => {
-    if (task.missed_reason === reason) return;
-    try {
-      await updateTask({ task, patch: { missed_reason: reason } });
-    } catch {
-      // error toast is handled by the mutation hook
-    }
+    if (task.missed_reason === reason) return setOpen(false);
+    await saveUpdate({ missed_reason: reason });
   };
 
   const moveTo = async (date: string) => {
     if (!date || date < earliest) {
-      toast({ variant: 'warning', title: 'Choose a date from today onwards, after the original date.' });
+      toast({
+        variant: 'warning',
+        title: 'Choose a date from today onwards, after the original date.',
+      });
       return;
     }
     try {
@@ -187,14 +182,7 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
 
   const body = (
     <div>
-      {!isMobile ? (
-        <div className="px-2.5 pb-2 pt-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-faint">Task status</p>
-          <p className="mt-0.5 truncate text-[13px] font-medium text-ink">{task.activity_name}</p>
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-2 gap-1">
+      <div className="grid grid-cols-2 gap-2">
         {TASK_STATUS_ORDER.map((status) => {
           const item = TASK_STATUS_META[status];
           const active = moving
@@ -211,7 +199,9 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
               onClick={() => void handleStatusClick(status)}
               className={cn(
                 'focus-ring flex min-h-12 w-full items-center gap-2 rounded-xl px-2 py-2 text-left transition-colors duration-150 disabled:opacity-60',
-                active ? 'bg-accent/10' : 'hover:bg-surface-3/70',
+                active
+                  ? 'border border-accent/45 bg-accent/10'
+                  : 'border border-line bg-surface-2/50 hover:border-accent/45 hover:bg-surface-3/70',
               )}
             >
               <StatusIcon
@@ -312,7 +302,7 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
               disabled={
                 isUpdating || !Number.isInteger(Number(lost)) || Number(lost) < 0 || Number(lost) > 1440
               }
-              onClick={() => void saveUpdate({ lost_minutes: Number(lost) }, true)}
+              onClick={() => void saveUpdate({ lost_minutes: Number(lost) })}
             >
               Save
             </Button>
@@ -370,6 +360,7 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
               return (
                 <button
                   key={reason}
+                  aria-label={'Reason: ' + REASON_LABELS[reason]}
                   type="button"
                   disabled={isUpdating}
                   onClick={() => void saveReason(reason)}
@@ -391,7 +382,9 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
         </div>
       ) : null}
 
-      <p className="px-2 pb-1 pt-2 text-[10.5px] text-faint">Status changes save automatically.</p>
+      <p className="px-2 pb-1 pt-2 text-[10.5px] text-faint">
+        Changes save automatically. Reopen this task to edit details.
+      </p>
     </div>
   );
 
@@ -406,37 +399,19 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
       onClick={() => openPicker(true)}
     />
   );
-  if (isMobile) {
-    return (
-      <>
-        {rowTrigger}
-        <span onClick={() => openPicker(true)}>{trigger}</span>
-        <BottomSheet
-          open={open}
-          onOpenChange={openPicker}
-          title="Update status"
-          description={task.activity_name}
-        >
-          {body}
-        </BottomSheet>
-      </>
-    );
-  }
-
   return (
-    <>
+    <Dialog open={open} onOpenChange={openPicker}>
       {rowTrigger}
-      <AnimatedPopover
-        open={open}
-        onOpenChange={openPicker}
-        trigger={trigger}
-        align="start"
-        side="bottom"
-        sideOffset={6}
-        className="w-[336px] max-h-[min(74dvh,620px)] overflow-y-auto p-2"
-      >
-        {body}
-      </AnimatedPopover>
-    </>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {open && (
+        <DialogContent className="task-dialog max-w-md gap-3 p-4 sm:p-5">
+          <div className="pr-8">
+            <DialogTitle>Update status</DialogTitle>
+            <DialogDescription className="mt-1 break-words">{task.activity_name}</DialogDescription>
+          </div>
+          {body}
+        </DialogContent>
+      )}
+    </Dialog>
   );
 }

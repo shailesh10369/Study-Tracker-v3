@@ -1,3 +1,5 @@
+import GradientText from '@/components/ui/GradientText';
+import { useTheme } from '@/features/theme/useTheme';
 import { Picker } from '@/components/ui/Picker';
 import { ChevronLeft, ChevronRight, Flame, Clock3 } from 'lucide-react';
 import { useProfile, useStudyStreak } from '@/hooks/useStudyData';
@@ -15,12 +17,37 @@ export function DayHeader({
   const { data } = useProfile();
   const { data: streak } = useStudyStreak();
   const today = dateKey === getTodayKey();
+  const { resolved } = useTheme();
   const name = data?.display_name?.trim().split(' ')[0];
   return (
     <div className="day-head">
       <div className="min-w-0">
         <h1 className="truncate text-[clamp(1.3rem,2.3vw,1.8rem)] font-semibold leading-tight tracking-[-.035em]">
-          {today ? getGreeting() + (name ? ', ' + name : '') : (relativeDayLabel(dateKey) ?? 'Study schedule')}
+          {today ? (
+            <>
+              {getGreeting()}
+              {name && (
+                <>
+                  ,{' '}
+                  <GradientText
+                    className="welcome-name"
+                    colors={
+                      resolved === 'dark'
+                        ? ['#86dfff', '#c6baff', '#67f0d5']
+                        : ['#005ca1', '#7542c4', '#006b68']
+                    }
+                    animationSpeed={4}
+                    glow={0.15}
+                    followPointer
+                  >
+                    {name}
+                  </GradientText>
+                </>
+              )}
+            </>
+          ) : (
+            (relativeDayLabel(dateKey) ?? 'Study schedule')
+          )}
         </h1>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
           <span>{formatLongDate(dateKey)}</span>

@@ -243,10 +243,34 @@ body :is(button[data-finish='default'], .lab-action):not(.busy-progress)::after 
 body button:enabled:active:not(.lab-grid button) {
   scale: 0.96;
 }
-body [data-glide='pill'][aria-selected='true'] span:first-child {
+[data-glide-group] {
+  position: relative;
+  isolation: isolate;
+}
+[data-glide-group]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  width: var(--pill-width, 0);
+  height: var(--pill-height, 0);
+  transform: translate3d(var(--pill-left, 0), var(--pill-top, 0), 0);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.32s;
+  border-radius: 9px;
+  border: 1px solid transparent;
   background: linear-gradient(115deg, rgb(var(--accent) / 0.26), rgb(var(--accent) / 0.11));
   border-color: rgb(var(--accent) / 0.45);
   box-shadow: 0 2px 10px rgb(var(--accent) / 0.13);
+}
+body [data-glide-group] > button:enabled:is(:active, [aria-pressed='true'], [aria-selected='true']) {
+  background: transparent;
+  scale: 1;
+  translate: none;
+  box-shadow: none;
 }
 body .squash-switch:active span {
   width: 24px;
@@ -711,4 +735,8 @@ body .squash-switch[data-state='checked']:active span {
     justify-content: center;
     padding: 5px;
   }
+}
+
+body:has(.task-dialog) [data-notice='success'] {
+  visibility: hidden;
 }

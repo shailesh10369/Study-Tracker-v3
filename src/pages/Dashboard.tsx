@@ -2,7 +2,15 @@ import { StudyNext } from '@/components/dashboard/StudyNext';
 import { formatDuration } from '@/lib/date-utils';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpenText, CalendarDays, CalendarPlus, ChevronRight, Coffee, RefreshCw, TriangleAlert } from 'lucide-react';
+import {
+  BookOpenText,
+  CalendarDays,
+  CalendarPlus,
+  ChevronRight,
+  Coffee,
+  RefreshCw,
+  TriangleAlert,
+} from 'lucide-react';
 import { DayHeader } from '@/components/dashboard/DayHeader';
 import { DashboardOverview } from '@/components/dashboard/DashboardOverview';
 import { FocusTimerPanel } from '@/components/dashboard/FocusTimerPanel';
@@ -152,13 +160,16 @@ export default function Dashboard() {
           gap={12}
           radius={16}
           textAutoHide={false}
-          enableStars={palette !== 'bento'}
+          enableStars={palette === 'live'}
+          clickEffect={false}
           particleCount={7}
           glowColor={palette === 'bento' ? undefined : resolved === 'dark' ? '#73c9ff' : '#485ee5'}
           disableAnimations={prefs.motion !== 'Full'}
           items={sections.map((section) => {
             const ids = subjects.filter((s) => section.dbSlugs.includes(s.slug)).map((s) => s.id);
-            const sectionTasks = tasks.filter((t) => t.subject_id && ids.includes(t.subject_id) && !t.is_break);
+            const sectionTasks = tasks.filter(
+              (t) => t.subject_id && ids.includes(t.subject_id) && !t.is_break,
+            );
             const sectionTopics = topics.filter((t) => ids.includes(t.subject_id));
             const done = sectionTopics.filter((t) => t.status === 'completed').length;
             const Icon = section.icon;
@@ -188,14 +199,21 @@ export default function Dashboard() {
                   }
                   className="subject-link"
                 >
-                  <span style={{ color: section.color, background: section.color + '1c' }}>
+                  <span
+                    style={{
+                      color: section.color,
+                      background: section.color + '1c',
+                    }}
+                  >
                     <Icon size={20} />
                   </span>
                   <ChevronRight size={15} />
                   <strong className="truncate">
                     {section.slug === 'maths-calculation' ? 'Maths + Calc' : section.navLabel}
                   </strong>
-                  <small className={cn(planned && count === sectionTasks.length ? 'text-success' : 'text-muted')}>
+                  <small
+                    className={cn(planned && count === sectionTasks.length ? 'text-success' : 'text-muted')}
+                  >
                     {planned
                       ? formatDuration(planned) + (count === sectionTasks.length ? ' ✓' : '')
                       : 'No session'}{' '}
@@ -264,7 +282,13 @@ export default function Dashboard() {
                 }
                 action={
                   isRestDay ? undefined : (
-                    <Link to="/study-plan" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                    <Link
+                      to="/study-plan"
+                      className={buttonVariants({
+                        variant: 'secondary',
+                        size: 'sm',
+                      })}
+                    >
                       <CalendarPlus className="h-3.5 w-3.5" /> Open Study Plan
                     </Link>
                   )
@@ -287,7 +311,11 @@ export default function Dashboard() {
 
         <div className="min-w-0 lg:col-span-5 xl:col-span-4">
           <div className="xl:sticky xl:top-20">
-            <FocusTimerPanel tasks={tasks} onTaskChange={setPreferredTimerTaskId} preferredTaskId={preferredTimerTaskId} />
+            <FocusTimerPanel
+              tasks={tasks}
+              onTaskChange={setPreferredTimerTaskId}
+              preferredTaskId={preferredTimerTaskId}
+            />
             {isToday && (
               <StudyNext current={currentNext.current} next={currentNext.next} actual={stats.actualMinutes} />
             )}

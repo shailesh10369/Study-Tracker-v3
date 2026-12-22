@@ -1,3 +1,4 @@
+import { useGlide } from '@/components/ui/useGlide';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { BookOpen, ChartNoAxesCombined, Grid3X3, Zap } from 'lucide-react';
@@ -32,8 +33,13 @@ const tabs = [
 const icons = [Grid3X3, null, null, null, null, null, BookOpen, Zap, ChartNoAxesCombined];
 
 export function CalculationSheet({ id, initial = 'Tables' }: { id: string; initial?: string }) {
-  const [tab, setTab] = useState(() => tabs.find((t) => t.toLowerCase() === initial.toLowerCase()) ?? 'Tables');
-  const [setup, configure] = useState(() => ({ key: 0, config: initialConfig(id) }));
+  const [tab, setTab] = useState(
+    () => tabs.find((t) => t.toLowerCase() === initial.toLowerCase()) ?? 'Tables',
+  );
+  const [setup, configure] = useState(() => ({
+    key: 0,
+    config: initialConfig(id),
+  }));
   const [active, setActive] = useState(false);
   const [rows, setRows] = useState(() => readRounds(id));
   const [target, setTarget] = useState(() => defaults(id).target);
@@ -52,11 +58,16 @@ export function CalculationSheet({ id, initial = 'Tables' }: { id: string; initi
     };
   }, [id]);
   function open(values: Partial<DrillConfig>) {
-    if (!active) configure({ key: setup.key + 1, config: { ...initialConfig(id), ...values } });
+    if (!active)
+      configure({
+        key: setup.key + 1,
+        config: { ...initialConfig(id), ...values },
+      });
     setTab('Speed drill');
   }
   const visible = tab === 'Speed drill';
   const last = rows[0];
+  const glide = useGlide<HTMLElement>(tab);
   return (
     <section aria-label="Calculation sheet" className="math-lab surface-card">
       <header className="lab-hero">
@@ -65,7 +76,13 @@ export function CalculationSheet({ id, initial = 'Tables' }: { id: string; initi
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Calculation sheet</h2>
           <p className="mt-1 text-sm text-muted">
             {last
-              ? 'Last drill · ' + last.mode + ' · ' + last.right + ' correct · ' + accuracy(last) + ' accuracy'
+              ? 'Last drill · ' +
+                last.mode +
+                ' · ' +
+                last.right +
+                ' correct · ' +
+                accuracy(last) +
+                ' accuracy'
               : 'Reference tables, shortcuts and timed practice'}
           </p>
         </div>
@@ -85,7 +102,7 @@ export function CalculationSheet({ id, initial = 'Tables' }: { id: string; initi
           )
         )}
       </header>
-      <nav className="math-tabs" aria-label="Calculation tools">
+      <nav ref={glide} data-glide-group="math" className="math-tabs" aria-label="Calculation tools">
         {tabs.map((t, i) => {
           const Icon = icons[i];
           return (
@@ -102,13 +119,6 @@ export function CalculationSheet({ id, initial = 'Tables' }: { id: string; initi
                 setTab(tabs[next]);
               }}
             >
-              {tab === t && (
-                <motion.span
-                  layoutId={'math-tab-' + id}
-                  transition={{ duration: 0.2 }}
-                  className="absolute inset-0 rounded-lg bg-accent/10"
-                />
-              )}
               {Icon && <Icon size={15} />}
               <span className="relative">{t}</span>
             </button>

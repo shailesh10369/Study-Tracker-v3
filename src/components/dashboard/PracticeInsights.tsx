@@ -18,7 +18,13 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
-const tooltipStyle = { background: 'rgb(var(--surface))', border: '1px solid rgb(var(--line))', borderRadius: 12 };
+const tooltipStyle = {
+  color: 'rgb(var(--ink))',
+  boxShadow: '0 6px 18px #0002',
+  background: 'rgb(var(--surface))',
+  border: '1px solid rgb(var(--line))',
+  borderRadius: 12,
+};
 export function PracticeInsights({
   tasks,
   start,
@@ -45,7 +51,10 @@ export function PracticeInsights({
   );
   const suggestions = [recurringMiss(tasks), paceSuggestion(filteredRounds)].filter(Boolean);
   const attempted = p.right + p.wrong;
-  const series = p.trend.map((t) => ({ ...t, label: formatShortDate(getTodayKey(new Date(t.at))) }));
+  const series = p.trend.map((t) => ({
+    ...t,
+    label: formatShortDate(getTodayKey(new Date(t.at))),
+  }));
   const mockCount = mocks.reduce((n, m) => n + m.sections.reduce((a, s) => a + s.attempted_questions, 0), 0);
   const colors = ['#6b9aff', '#43cdae', '#cf92ff', '#f5b66f', '#e5728a', '#44bdec', '#abb8d2'];
   return (
@@ -73,8 +82,17 @@ export function PracticeInsights({
             <ResponsiveContainer width="100%" height={160}>
               <BarChart data={p.hours}>
                 <XAxis dataKey="hour" fontSize={10} stroke="rgb(var(--muted))" />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="minutes" fill="rgb(var(--accent))" radius={[6, 6, 0, 0]} />
+                <Tooltip
+                  isAnimationActive={false}
+                  itemStyle={{ color: 'rgb(var(--ink))' }}
+                  contentStyle={tooltipStyle}
+                />
+                <Bar
+                  isAnimationActive={false}
+                  dataKey="minutes"
+                  fill="rgb(var(--accent))"
+                  radius={[6, 6, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -86,12 +104,24 @@ export function PracticeInsights({
           {subjects.length ? (
             <div className="flex flex-wrap items-center gap-3">
               <PieChart width={150} height={150}>
-                <Pie data={subjects} dataKey="actual" nameKey="name" innerRadius={48} outerRadius={72}>
+                <Pie
+                  isAnimationActive={false}
+                  data={subjects}
+                  dataKey="actual"
+                  nameKey="name"
+                  innerRadius={48}
+                  outerRadius={72}
+                >
                   {subjects.map((s, i) => (
                     <Cell key={s.name} stroke="none" fill={colors[i % colors.length]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip
+                  formatter={(value) => formatDuration(Number(value))}
+                  isAnimationActive={false}
+                  itemStyle={{ color: 'rgb(var(--ink))' }}
+                  contentStyle={tooltipStyle}
+                />
               </PieChart>
               <div>
                 {subjects.map((s, i) => (
@@ -123,9 +153,13 @@ export function PracticeInsights({
               <LineChart data={series}>
                 <XAxis dataKey="label" fontSize={11} stroke="rgb(var(--muted))" />
                 <YAxis width={30} fontSize={11} stroke="rgb(var(--muted))" />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Line dataKey="accuracy" stroke="rgb(var(--success))" />
-                <Line dataKey="speed" stroke="rgb(var(--accent))" />
+                <Tooltip
+                  isAnimationActive={false}
+                  itemStyle={{ color: 'rgb(var(--ink))' }}
+                  contentStyle={tooltipStyle}
+                />
+                <Line isAnimationActive={false} dataKey="accuracy" stroke="rgb(var(--success))" />
+                <Line isAnimationActive={false} dataKey="speed" stroke="rgb(var(--accent))" />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -154,14 +188,14 @@ export function PracticeInsights({
       <details className="text-xs leading-relaxed text-muted">
         <summary>How these numbers work</summary>
         <p>
-          Each non-break session contributes its recorded fraction to completion. A productive day has progress or
-          logged study time. Study time uses task totals, without adding drills, practice minutes or timer history
-          again. The hourly chart groups actual minutes by planned start. Misses are explicit missed statuses after
-          the block ends. Lost time is entered separately. Practice, mock and drill attempts are separate to avoid
-          counting activity twice. Your task entries report {p.manual} questions. Accuracy excludes skips. Pace
-          comparisons require at least eight answers in each group and exclude responses over two minutes. Schedule
-          suggestions require three days and at least two misses. The streak and 12-week heatmap span periods
-          outside the filter.
+          Each non-break session contributes its recorded fraction to completion. A productive day has
+          progress or logged study time. Study time uses task totals, without adding drills, practice minutes
+          or timer history again. The hourly chart groups actual minutes by planned start. Misses are explicit
+          missed statuses after the block ends. Lost time is entered separately. Practice, mock and drill
+          attempts are separate to avoid counting activity twice. Your task entries report {p.manual}{' '}
+          questions. Accuracy excludes skips. Pace comparisons require at least eight answers in each group
+          and exclude responses over two minutes. Schedule suggestions require three days and at least two
+          misses. The streak and 12-week heatmap span periods outside the filter.
         </p>
       </details>
     </section>

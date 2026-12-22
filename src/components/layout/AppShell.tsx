@@ -1,7 +1,7 @@
 import { Workspace } from '@/features/records/Workspace';
 import { TimerRunner } from '@/components/timer/TimerRunner';
 import { QuickJump } from './QuickJump';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,7 +22,9 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { NavLink } from 'react-router-dom';
 import { NAV_ITEMS } from './navItems';
 const SettingsDialog = lazy(() =>
-  import('@/components/settings/SettingsDialog').then((m) => ({ default: m.SettingsDialog })),
+  import('@/components/settings/SettingsDialog').then((m) => ({
+    default: m.SettingsDialog,
+  })),
 );
 import { ReminderRunner } from '@/features/notifications/ReminderRunner';
 import { requireSupabase, supabaseConfig } from '@/lib/supabase';
@@ -61,23 +63,40 @@ function useRealtimeStudySync() {
       .channel(`bankprep-sync-${userId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'tasks', filter: `user_id=eq.${userId}` },
+        {
+          event: '*',
+          schema: 'public',
+          table: 'tasks',
+          filter: `user_id=eq.${userId}`,
+        },
         () => {
           void queryClient.invalidateQueries({ queryKey: ['day', userId] });
-          void queryClient.invalidateQueries({ queryKey: ['task-range', userId] });
+          void queryClient.invalidateQueries({
+            queryKey: ['task-range', userId],
+          });
           void queryClient.invalidateQueries({ queryKey: ['streak', userId] });
         },
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'timer_state', filter: `user_id=eq.${userId}` },
+        {
+          event: '*',
+          schema: 'public',
+          table: 'timer_state',
+          filter: `user_id=eq.${userId}`,
+        },
         () => {
           void queryClient.invalidateQueries({ queryKey: ['timer', userId] });
         },
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'mock_tests', filter: `user_id=eq.${userId}` },
+        {
+          event: '*',
+          schema: 'public',
+          table: 'mock_tests',
+          filter: `user_id=eq.${userId}`,
+        },
         () => {
           void queryClient.invalidateQueries({ queryKey: ['mocks', userId] });
         },
@@ -103,6 +122,31 @@ export function AppShell() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   useRealtimeStudySync();
+  useEffect(() => {
+    // Load a section on intent, without blocking the first dashboard paint.
+    const loaded = new Set<string>();
+    const warm = (e: Event) => {
+      const href = (e.target instanceof Element && e.target.closest('a')?.hash) || '';
+      const section = href.split('/')[1]?.split('?')[0];
+      const loaders: Record<string, () => Promise<unknown>> = {
+        progress: () => import('@/pages/Progress'),
+        games: () => import('@/pages/Games'),
+        subjects: () => import('@/pages/SubjectPage'),
+        timer: () => import('@/pages/Timer'),
+        'study-plan': () => import('@/pages/StudyPlan'),
+        mocks: () => import('@/pages/MockTests'),
+      };
+      if (loaded.has(section) || !Object.hasOwn(loaders, section)) return;
+      loaded.add(section);
+      void loaders[section]().catch(() => loaded.delete(section));
+    };
+    document.addEventListener('pointerover', warm, { passive: true });
+    document.addEventListener('focusin', warm);
+    return () => {
+      document.removeEventListener('pointerover', warm);
+      document.removeEventListener('focusin', warm);
+    };
+  }, []);
 
   const toggleCollapsed = () => {
     setCollapsed((value) => {
@@ -125,10 +169,19 @@ export function AppShell() {
         <motion.div
           initial={false}
           animate={{ width: collapsed ? 76 : 248 }}
-          transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.8 }}
+          transition={{
+            type: 'spring',
+            stiffness: 380,
+            damping: 36,
+            mass: 0.8,
+          }}
           className="sticky top-0 z-40 hidden h-dvh shrink-0 md:block"
         >
-          <Sidebar collapsed={collapsed} onToggle={toggleCollapsed} onOpenSettings={() => setSettingsOpen(true)} />
+          <Sidebar
+            collapsed={collapsed}
+            onToggle={toggleCollapsed}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
         </motion.div>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -162,27 +215,24 @@ export function AppShell() {
           </header>
 
           <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-28 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:pt-6 md:pb-10">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4, transition: { duration: 0.1 } }}
-                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0.45, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Suspense
+                fallback={
+                  <div
+                    className="h-48 animate-pulse rounded-xl bg-surface"
+                    role="status"
+                    aria-label="Loading page"
+                  />
+                }
               >
-                <Suspense
-                  fallback={
-                    <div
-                      className="h-48 animate-pulse rounded-xl bg-surface"
-                      role="status"
-                      aria-label="Loading page"
-                    />
-                  }
-                >
-                  <Outlet />
-                </Suspense>
-              </motion.div>
-            </AnimatePresence>
+                <Outlet />
+              </Suspense>
+            </motion.div>
           </main>
         </div>
 

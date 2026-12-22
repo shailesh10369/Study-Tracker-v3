@@ -40,7 +40,11 @@ const TABS: { value: SettingsTab; label: string }[] = [
   { value: 'migration', label: 'Migration' },
 ];
 
-const THEME_OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
+const THEME_OPTIONS: {
+  value: ThemePreference;
+  label: string;
+  icon: LucideIcon;
+}[] = [
   { value: 'dark', label: 'Dark', icon: Moon },
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'system', label: 'System', icon: Monitor },
@@ -73,7 +77,11 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       await signOut();
       onOpenChange(false);
     } catch (error) {
-      toast({ variant: 'error', title: 'Could not sign out', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Could not sign out',
+        description: toAppError(error).userMessage,
+      });
     } finally {
       setSigningOut(false);
     }
@@ -89,7 +97,9 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={tab === 'timetable' ? '!max-w-6xl settings-frame' : '!max-w-4xl settings-frame'}>
+      <DialogContent
+        className={tab === 'timetable' ? '!max-w-6xl settings-frame' : '!max-w-4xl settings-frame'}
+      >
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>Manage your profile, study goals, display and backups.</DialogDescription>
@@ -167,10 +177,31 @@ function AccountPanel({
     setDisplayName(profile?.display_name ?? '');
   }, [profile?.display_name]);
 
+  const { requestPasswordReset } = useAuth();
+  const [resetState, setResetState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  async function sendReset() {
+    if (!email || resetState !== 'idle') return;
+    setResetState('sending');
+    try {
+      await requestPasswordReset(email);
+      setResetState('sent');
+    } catch (error) {
+      setResetState('idle');
+      toast({
+        variant: 'error',
+        title: 'Could not send reset link',
+        description: toAppError(error).userMessage,
+      });
+    }
+  }
+
   const saveName = async (event: FormEvent) => {
     event.preventDefault();
     if (displayName.trim().length > 60) {
-      toast({ variant: 'warning', title: 'Keep your name under 60 characters.' });
+      toast({
+        variant: 'warning',
+        title: 'Keep your name under 60 characters.',
+      });
       return;
     }
     setSaving(true);
@@ -179,7 +210,11 @@ function AccountPanel({
       queryClient.setQueryData<Profile | null>(queryKeys.profile(userId), updated);
       toast({ variant: 'success', title: 'Name updated' });
     } catch (error) {
-      toast({ variant: 'error', title: 'Could not update your name', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Could not update your name',
+        description: toAppError(error).userMessage,
+      });
     } finally {
       setSaving(false);
     }
@@ -208,14 +243,35 @@ function AccountPanel({
             Save name
           </Button>
         </form>
+        {supabaseConfig.configured && email && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <div className="min-w-0 flex-1 basis-44">
+              <h3 className="text-sm font-semibold">Forgot password?</h3>
+              <p role="status" className="mt-1 break-words text-xs text-muted">
+                {resetState === 'sent'
+                  ? 'Check your inbox and spam folder for the reset link.'
+                  : 'Send a password reset link to ' + email + '.'}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              loading={resetState === 'sending'}
+              disabled={resetState !== 'idle'}
+              onClick={sendReset}
+            >
+              {resetState === 'sent' ? 'Link sent' : 'Send reset link'}
+            </Button>
+          </div>
+        )}
       </section>
 
       {supabaseConfig.configured && (
         <section className="rounded-2xl border border-line bg-surface-2/30 p-4">
           <h3 className="text-[13px] font-semibold text-ink">Sign out</h3>
           <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-            Signing out removes the saved login from this browser. Your study data stays in Supabase and comes back
-            when you sign in again.
+            Signing out removes the saved login from this browser. Your study data stays in Supabase and comes
+            back when you sign in again.
           </p>
           {confirmSignOut ? (
             <div className="mt-3 rounded-xl border border-warning/30 bg-warning/[0.07] p-3">
@@ -223,8 +279,8 @@ function AccountPanel({
                 {queued} {pluralize(queued, 'change')} {queued === 1 ? 'has' : 'have'} not synced yet.
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                Queued changes stay on this device and sync only after you sign in again as the same user in this
-                browser. Sync them first if you are signing out on a shared device.
+                Queued changes stay on this device and sync only after you sign in again as the same user in
+                this browser. Sync them first if you are signing out on a shared device.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" onClick={onCancelSignOut} disabled={signingOut}>
@@ -260,13 +316,55 @@ type NumericKey =
   | 'default_analysis_minutes'
   | 'notify_before_minutes';
 
-const NUMBER_FIELDS: { key: NumericKey; label: string; hint: string; min: number; max: number }[] = [
-  { key: 'pomodoro_focus_minutes', label: 'Pomodoro focus', hint: '5–90 minutes', min: 5, max: 90 },
-  { key: 'pomodoro_short_break_minutes', label: 'Short break', hint: '1–30 minutes', min: 1, max: 30 },
-  { key: 'pomodoro_long_break_minutes', label: 'Long break', hint: '5–60 minutes', min: 5, max: 60 },
-  { key: 'default_mock_duration_minutes', label: 'Mock duration', hint: '10–300 minutes', min: 10, max: 300 },
-  { key: 'default_analysis_minutes', label: 'Mock analysis', hint: '10–300 minutes', min: 10, max: 300 },
-  { key: 'notify_before_minutes', label: 'Remind before activity', hint: '1–60 minutes', min: 1, max: 60 },
+const NUMBER_FIELDS: {
+  key: NumericKey;
+  label: string;
+  hint: string;
+  min: number;
+  max: number;
+}[] = [
+  {
+    key: 'pomodoro_focus_minutes',
+    label: 'Pomodoro focus',
+    hint: '5–90 minutes',
+    min: 5,
+    max: 90,
+  },
+  {
+    key: 'pomodoro_short_break_minutes',
+    label: 'Short break',
+    hint: '1–30 minutes',
+    min: 1,
+    max: 30,
+  },
+  {
+    key: 'pomodoro_long_break_minutes',
+    label: 'Long break',
+    hint: '5–60 minutes',
+    min: 5,
+    max: 60,
+  },
+  {
+    key: 'default_mock_duration_minutes',
+    label: 'Mock duration',
+    hint: '10–300 minutes',
+    min: 10,
+    max: 300,
+  },
+  {
+    key: 'default_analysis_minutes',
+    label: 'Mock analysis',
+    hint: '10–300 minutes',
+    min: 10,
+    max: 300,
+  },
+  {
+    key: 'notify_before_minutes',
+    label: 'Remind before activity',
+    hint: '1–60 minutes',
+    min: 1,
+    max: 60,
+  },
 ];
 
 function PreferencesPanel() {
@@ -287,7 +385,9 @@ function PreferencesPanel() {
   });
   const [weekStartsOn, setWeekStartsOn] = useState('1');
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-  const [permission, setPermission] = useState<NotificationPermissionState>(() => getNotificationPermission());
+  const [permission, setPermission] = useState<NotificationPermissionState>(() =>
+    getNotificationPermission(),
+  );
   const [initializedFor, setInitializedFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -318,7 +418,10 @@ function PreferencesPanel() {
       return;
     }
     if (current === 'unsupported') {
-      toast({ variant: 'warning', title: 'This browser does not support notifications.' });
+      toast({
+        variant: 'warning',
+        title: 'This browser does not support notifications.',
+      });
       return;
     }
     if (current === 'denied') {
@@ -379,7 +482,11 @@ function PreferencesPanel() {
       setInitializedFor(updated.updated_at);
       toast({ variant: 'success', title: 'Preferences saved' });
     } catch (error) {
-      toast({ variant: 'error', title: 'Could not save preferences', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Could not save preferences',
+        description: toAppError(error).userMessage,
+      });
     } finally {
       setSaving(false);
     }
@@ -455,7 +562,12 @@ function PreferencesPanel() {
                   min={field.min}
                   max={field.max}
                   value={values[field.key]}
-                  onChange={(event) => setValues((prev) => ({ ...prev, [field.key]: event.target.value }))}
+                  onChange={(event) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      [field.key]: event.target.value,
+                    }))
+                  }
                   className="field pr-10 font-mono tabular-nums"
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-faint">
@@ -492,8 +604,8 @@ function PreferencesPanel() {
               Reminders
             </h3>
             <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-              In-app reminders appear while Study Tracker is open. Browser notifications are optional and only work
-              while the browser is running. No push service or paid messaging service is used.
+              In-app reminders appear while Study Tracker is open. Browser notifications are optional and only
+              work while the browser is running. No push service or paid messaging service is used.
             </p>
           </div>
           <Switch
@@ -513,7 +625,12 @@ function PreferencesPanel() {
                 min={1}
                 max={60}
                 value={values.notify_before_minutes}
-                onChange={(event) => setValues((prev) => ({ ...prev, notify_before_minutes: event.target.value }))}
+                onChange={(event) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    notify_before_minutes: event.target.value,
+                  }))
+                }
                 className="field pr-10 font-mono tabular-nums"
               />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-faint">

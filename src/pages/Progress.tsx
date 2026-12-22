@@ -1,3 +1,4 @@
+import ActivityRibbon from '@/components/ui/ActivityRibbon';
 import { Picker } from '@/components/ui/Picker';
 import MagicBento from '@/components/ui/MagicBento';
 import { useTheme } from '@/features/theme/useTheme';
@@ -9,8 +10,6 @@ import { RoundSummary } from '@/components/subjects/RoundSummary';
 import { useMemo, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -126,7 +125,6 @@ export default function Progress() {
   const minDate = addDaysKey(today, -180);
   const heatStart = addDaysKey(today, -83);
 
-  const [heatDate, setHeatDate] = useState('');
   const [period, setPeriod] = useState<PeriodTab>('seven');
   const [customStart, setCustomStart] = useState(() => addDaysKey(getTodayKey(), -13));
   const [customEnd, setCustomEnd] = useState(() => getTodayKey());
@@ -144,7 +142,11 @@ export default function Progress() {
     }
     if (period === 'seven' || period === 'thirty') {
       const start = addDaysKey(today, period === 'seven' ? -6 : -29);
-      return { start, end: today, label: formatShortDate(start) + ' – ' + formatShortDate(today) };
+      return {
+        start,
+        end: today,
+        label: formatShortDate(start) + ' – ' + formatShortDate(today),
+      };
     }
     if (period === 'previous') {
       const last = addDaysKey(getMonthRange(today).start, -1);
@@ -184,7 +186,8 @@ export default function Progress() {
     () => allMocks.filter((m) => m.test_date >= range.start && m.test_date <= range.end),
     [allMocks, range],
   );
-  const dataStart = range.start < heatStart ? range.start : heatStart;
+  const firstNeeded = getWeekRange(range.start, weekStartsOn).start;
+  const dataStart = firstNeeded < heatStart ? firstNeeded : heatStart;
   const { data: tasks = [], isLoading, isError, error, refetch } = useTasksRange(dataStart, today);
 
   const restDates = useMemo(
@@ -280,17 +283,24 @@ export default function Progress() {
   const completionData = useMemo(
     () =>
       series.map((point) => ({
-        date: formatShortDate(point.date),
-        completion: round1(point.completionPct),
-        tipTitle: formatDayAndDate(point.date),
-        tipLines: [
-          `Completion ${round1(point.completionPct)}%`,
-          `Actual ${formatDuration(point.actualMinutes)} · Planned ${formatDuration(point.plannedMinutes)}`,
-          point.isRestDay ? 'Planned rest day' : point.studied ? 'Recorded study' : 'No recorded study',
-        ],
+        label: formatShortDate(point.date),
+        value: round1(point.completionPct),
+        detail:
+          formatDayAndDate(point.date) +
+          ' · ' +
+          (point.isRestDay
+            ? 'Rest day'
+            : formatDuration(point.actualMinutes) +
+              ' recorded / ' +
+              formatDuration(point.plannedMinutes) +
+              ' planned'),
       })),
     [series],
   );
+
+  const week = getWeekRange(range.end, weekStartsOn);
+  const weekDays = dateKeyRange(week.start, week.end);
+  const weekPoints = buildDailySeries(weekDays, tasks, today, isRestDay, nowMinutes);
 
   const timeData = useMemo(
     () =>
@@ -334,7 +344,12 @@ export default function Progress() {
       for (const section of mock.sections) {
         if (section.correct_answers + section.incorrect_answers <= 0) continue;
         const name = section.name.trim() || 'Unnamed section';
-        const current = map.get(name) ?? { name, correct: 0, incorrect: 0, attempts: 0 };
+        const current = map.get(name) ?? {
+          name,
+          correct: 0,
+          incorrect: 0,
+          attempts: 0,
+        };
         current.correct += section.correct_answers;
         current.incorrect += section.incorrect_answers;
         current.attempts += section.attempted_questions;
@@ -356,19 +371,6 @@ export default function Progress() {
       })
       .sort((a, b) => b.accuracy - a.accuracy);
   }, [mocks]);
-
-  const heatCells = useMemo(() => {
-    const startPad = (getDayOfWeek(heatStart) + 6) % 7;
-    const cells: (DailySeriesPoint | null)[] = [
-      ...Array.from({ length: startPad }, () => null),
-      ...heatSeries,
-    ];
-    while (cells.length % 7 !== 0) cells.push(null);
-    return cells;
-  }, [heatStart, heatSeries]);
-  const hoverDay = heatSeries.find((p) => p.date === (heatDate || today));
-  const heatPlannedDays = heatSeries.filter((p) => p.academicCount > 0).length;
-  const heatStudiedDays = heatSeries.filter((p) => p.academicCount > 0 && p.studied).length;
 
   const insights = useMemo(() => {
     if (totals.academic === 0) {
@@ -432,7 +434,11 @@ export default function Progress() {
 
   const todaySummary = useMemo(() => {
     if (period !== 'today') return null;
-    return calculateDayStats(rangeTasks, { nowMinutes, relation: 'today', isRestDay: isRestDay(today) });
+    return calculateDayStats(rangeTasks, {
+      nowMinutes,
+      relation: 'today',
+      isRestDay: isRestDay(today),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, rangeTasks, nowMinutes, today, restDates]);
 
@@ -604,6 +610,8 @@ export default function Progress() {
 
       <MagicBento
         className="report-stats"
+        clickEffect={false}
+        intro={false}
         theme={resolved}
         columns={4}
         rowHeight={146}
@@ -634,91 +642,73 @@ export default function Progress() {
                 )}
               </strong>
               <p className="mb-3 mt-0.5 text-xs text-muted">{kpi.caption}</p>
-              <div className="mt-auto flex h-1.5 gap-[3px]" aria-hidden="true">
-                {Array.from({ length: 24 }, (_, i) => (
-                  <i key={i} className="relative flex-1 overflow-hidden rounded-sm bg-surface-3">
-                    <i
-                      className={cn(
-                        'absolute inset-y-0 left-0 bg-current transition-[width] duration-500',
-                        kpi.color,
-                      )}
-                      style={{ width: Math.max(0, Math.min(100, kpi.fill * 24 - i * 100)) + '%' }}
-                    />
-                  </i>
-                ))}
-              </div>
+              <ProgressBar
+                className={cn('mt-auto', kpi.color)}
+                value={kpi.fill}
+                indicatorClassName="bg-current"
+              />
             </div>
           ),
         }))}
       />
+      <section aria-label="Day by day" className="surface-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Day by day</h2>
+          <span className="text-xs text-muted">
+            {formatShortDate(week.start)} – {formatShortDate(week.end)}
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-7 gap-1">
+          {weekDays.map((date) => {
+            const point = weekPoints.find((p) => p.date === date);
+            const future = date > today;
+            const percent = Math.round(point?.completionPct ?? 0);
+            const value = future ? '' : point?.isRestDay ? 'Rest' : percent + '%';
+            const info = formatDayAndDate(date) + ' · ' + (value || 'Upcoming');
+            return (
+              <div
+                key={date}
+                className="flex flex-col items-center gap-2 text-xs"
+                title={info}
+                aria-label={info}
+                role="img"
+              >
+                <strong className="h-4 tabular-nums">{value}</strong>
+                <div
+                  className={cn(
+                    'relative h-24 sm:h-32 w-4/5 max-w-12 rounded-lg overflow-hidden',
+                    future ? 'border border-dashed border-line' : 'bg-surface-3/80',
+                  )}
+                >
+                  {!future && (
+                    <span
+                      className="absolute inset-x-0 bottom-0 rounded-md bg-[#8b9cff] transition-[height] duration-500"
+                      style={{ height: percent + '%' }}
+                    />
+                  )}
+                </div>
+                <span className={date === today ? 'font-bold text-accent' : 'text-muted'}>
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][getDayOfWeek(date)]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
       {/* Daily completion + study time */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <section
           className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7"
           aria-label="Daily completion chart"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Daily completion</h2>
-              <p className="mt-0.5 text-[11.5px] text-muted">Based on saved statuses, excluding breaks.</p>
-            </div>
-            <Badge variant="accent">{range.label}</Badge>
-          </div>
-          <div className="mt-4 h-[230px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                accessibilityLayer
-                syncId="report"
-                data={completionData}
-                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="progressCompletionFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity={0.38} />
-                    <stop offset="100%" stopColor="rgb(var(--accent))" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={18}
-                  interval="preserveStartEnd"
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  ticks={[0, 25, 50, 75, 100]}
-                  tick={AXIS_TICK}
-                  tickFormatter={(value: number) => `${value}%`}
-                  tickLine={false}
-                  axisLine={false}
-                  width={46}
-                />
-                <Tooltip
-                  content={<ChartTooltip />}
-                  cursor={{ stroke: 'rgb(var(--accent))', strokeOpacity: 0.3, strokeWidth: 1 }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="completion"
-                  stroke="rgb(var(--accent))"
-                  strokeWidth={2.6}
-                  fill="url(#progressCompletionFill)"
-                  dot={{ r: series.length > 14 ? 0 : 3, fill: 'rgb(var(--accent))', strokeWidth: 0 }}
-                  activeDot={{
-                    r: 4.5,
-                    fill: 'rgb(var(--accent))',
-                    stroke: 'rgb(var(--surface))',
-                    strokeWidth: 2,
-                  }}
-                  isAnimationActive={!reduceMotion}
-                  animationDuration={750}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <ActivityRibbon
+            key={range.start + range.end}
+            data={completionData}
+            width={1200}
+            height={164}
+            formatValue={formatCompletion}
+            color={resolved === 'dark' ? '#a99aff' : '#654ad6'}
+          />
         </section>
 
         <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5" aria-label="Study time chart">
@@ -766,7 +756,7 @@ export default function Progress() {
                   radius={[5, 5, 1, 1]}
                   maxBarSize={30}
                   isAnimationActive={!reduceMotion}
-                  animationDuration={650}
+                  animationDuration={300}
                 />
                 <Bar
                   dataKey="planned"
@@ -774,7 +764,7 @@ export default function Progress() {
                   radius={[5, 5, 1, 1]}
                   maxBarSize={30}
                   isAnimationActive={!reduceMotion}
-                  animationDuration={650}
+                  animationDuration={300}
                 />
               </BarChart>
             </ResponsiveContainer>
@@ -831,7 +821,11 @@ export default function Progress() {
                   />
                   <Tooltip
                     content={<ChartTooltip />}
-                    cursor={{ stroke: 'rgb(var(--accent))', strokeOpacity: 0.3, strokeWidth: 1 }}
+                    cursor={{
+                      stroke: 'rgb(var(--accent))',
+                      strokeOpacity: 0.3,
+                      strokeWidth: 1,
+                    }}
                   />
                   <Line
                     type="monotone"
@@ -874,7 +868,12 @@ export default function Progress() {
               description="Add correct and incorrect answers to mock sections to compare them here."
             />
           ) : (
-            <div className="mt-4 w-full" style={{ height: Math.max(170, sectionAccuracy.length * 38 + 30) }}>
+            <div
+              className="mt-4 w-full"
+              style={{
+                height: Math.max(170, sectionAccuracy.length * 38 + 30),
+              }}
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={sectionAccuracy}
@@ -905,7 +904,7 @@ export default function Progress() {
                     radius={[0, 4, 4, 0]}
                     maxBarSize={18}
                     isAnimationActive={!reduceMotion}
-                    animationDuration={750}
+                    animationDuration={300}
                   >
                     {sectionAccuracy.map((entry) => (
                       <Cell
@@ -929,85 +928,7 @@ export default function Progress() {
 
       {/* Heatmap + subject time */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section
-          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7"
-          aria-label="Study consistency heatmap"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Consistency heatmap</h2>
-              <p className="mt-0.5 text-[11.5px] text-muted">
-                Last 12 weeks. Darker green means higher recorded completion on that day.
-              </p>
-            </div>
-            <Badge variant="success">
-              {heatStudiedDays} of {heatPlannedDays} planned days studied
-            </Badge>
-          </div>
-          <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
-            <div className="grid shrink-0 grid-rows-7 gap-1 pr-1 text-[9px] leading-none text-faint">
-              {WEEKDAY_ROWS.map((label, index) => (
-                <span key={index} className="flex h-3.5 items-center">
-                  {label}
-                </span>
-              ))}
-            </div>
-            <div
-              className="grid min-w-0 flex-1 auto-cols-fr grid-flow-col grid-rows-7 gap-1"
-              role="group"
-              aria-label="Daily study heatmap for the last 12 weeks"
-            >
-              {heatCells.map((point, index) =>
-                point ? (
-                  <button
-                    type="button"
-                    onFocus={() => setHeatDate(point.date)}
-                    onClick={() => setHeatDate(point.date)}
-                    onMouseEnter={() => setHeatDate(point.date)}
-                    aria-label={formatDayAndDate(point.date) + ' · ' + formatDuration(point.actualMinutes)}
-                    key={point.date}
-                    title={`${formatDayAndDate(point.date)} · ${point.isRestDay ? 'Rest day' : `${round1(point.completionPct)}% completion · ${formatDuration(point.actualMinutes)} actual`}`}
-                    className={cn(
-                      'h-3.5 w-full rounded-[4px] transition-colors hover:ring-1 hover:ring-accent',
-                      heatColor(point),
-                      heatDate === point.date && 'ring-1 ring-accent',
-                    )}
-                  />
-                ) : (
-                  <div key={`empty-${index}`} className="h-3.5" aria-hidden="true" />
-                ),
-              )}
-            </div>
-          </div>
-          {hoverDay && (
-            <p className="mt-3 text-xs text-muted" aria-live="polite">
-              {formatDayAndDate(hoverDay.date)} ·{' '}
-              {hoverDay.isRestDay
-                ? 'Rest day'
-                : Math.round(hoverDay.completionPct) +
-                  '% complete · ' +
-                  formatDuration(hoverDay.actualMinutes) +
-                  ' recorded'}
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10.5px] text-faint">
-            <span className="inline-flex items-center gap-1.5">
-              Less
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-surface-2/80" />
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-success/25" />
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-success/45" />
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-success/70" />
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-success" />
-              More
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] border border-line bg-surface-2" /> Rest day
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-surface-3" /> Planned, no study recorded
-            </span>
-          </div>
-        </section>
+        <Heatmap heatSeries={heatSeries} heatStart={heatStart} today={today} />
 
         <section
           className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5"
@@ -1085,7 +1006,10 @@ export default function Progress() {
               {TASK_STATUS_ORDER.filter((status) => statusCounts[status] > 0).map((status) => (
                 <span
                   key={status}
-                  style={{ flex: statusCounts[status], background: TASK_STATUS_META[status].hex }}
+                  style={{
+                    flex: statusCounts[status],
+                    background: TASK_STATUS_META[status].hex,
+                  }}
                   title={TASK_STATUS_META[status].label + ' · ' + statusCounts[status]}
                 />
               ))}
@@ -1175,5 +1099,111 @@ export default function Progress() {
         </section>
       </div>
     </div>
+  );
+}
+
+function formatCompletion(value: number) {
+  return value + '%';
+}
+function Heatmap({
+  heatSeries,
+  heatStart,
+  today,
+}: {
+  heatSeries: DailySeriesPoint[];
+  heatStart: string;
+  today: string;
+}) {
+  const [heatDate, setHeatDate] = useState('');
+  const heatCells = useMemo(() => {
+    const startPad = (getDayOfWeek(heatStart) + 6) % 7;
+    const cells: (DailySeriesPoint | null)[] = [
+      ...Array.from({ length: startPad }, () => null),
+      ...heatSeries,
+    ];
+    while (cells.length % 7 !== 0) cells.push(null);
+    return cells;
+  }, [heatStart, heatSeries]);
+  const hoverDay = heatSeries.find((p) => p.date === (heatDate || today));
+  const heatPlannedDays = heatSeries.filter((p) => p.academicCount > 0).length;
+  const heatStudiedDays = heatSeries.filter((p) => p.academicCount > 0 && p.studied).length;
+
+  return (
+    <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7" aria-label="Study consistency heatmap">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Consistency heatmap</h2>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            Last 12 weeks. Brighter green means higher recorded completion on that day.
+          </p>
+        </div>
+        <Badge variant="success">
+          {heatStudiedDays} of {heatPlannedDays} planned days studied
+        </Badge>
+      </div>
+      <div className="mx-auto mt-4 flex max-w-[440px] gap-1.5 p-1">
+        <div className="grid shrink-0 grid-rows-[repeat(7,1fr)] gap-1 pr-1 text-[9px] leading-none text-faint">
+          {WEEKDAY_ROWS.map((label, index) => (
+            <span key={index} className="flex items-center">
+              {label}
+            </span>
+          ))}
+        </div>
+        <div
+          className="grid min-w-0 flex-1 auto-cols-fr grid-flow-col grid-rows-[repeat(7,auto)] gap-1"
+          role="group"
+          aria-label="Daily study heatmap for the last 12 weeks"
+        >
+          {heatCells.map((point, index) =>
+            point ? (
+              <button
+                type="button"
+                onFocus={() => setHeatDate(point.date)}
+                onClick={() => setHeatDate(point.date)}
+                onMouseEnter={() => setHeatDate(point.date)}
+                aria-label={formatDayAndDate(point.date) + ' · ' + formatDuration(point.actualMinutes)}
+                key={point.date}
+                title={`${formatDayAndDate(point.date)} · ${point.isRestDay ? 'Rest day' : `${round1(point.completionPct)}% completion · ${formatDuration(point.actualMinutes)} actual`}`}
+                className={cn(
+                  'aspect-square w-full min-w-0 rounded-[4px] transition-colors hover:ring-1 hover:ring-accent',
+                  heatColor(point),
+                  heatDate === point.date && 'ring-1 ring-accent',
+                )}
+              />
+            ) : (
+              <div key={`empty-${index}`} className="aspect-square" aria-hidden="true" />
+            ),
+          )}
+        </div>
+      </div>
+      {hoverDay && (
+        <p className="mt-3 text-xs text-muted" aria-live="polite">
+          {formatDayAndDate(hoverDay.date)} ·{' '}
+          {hoverDay.isRestDay
+            ? 'Rest day'
+            : Math.round(hoverDay.completionPct) +
+              '% complete · ' +
+              formatDuration(hoverDay.actualMinutes) +
+              ' recorded'}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10.5px] text-faint">
+        <span className="inline-flex items-center gap-1.5">
+          Less
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-surface-2/80" />
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-success/25" />
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-success/45" />
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-success/70" />
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-success" />
+          More
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-line bg-surface-2" /> Rest day
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-surface-3" /> Planned, no study recorded
+        </span>
+      </div>
+    </section>
   );
 }

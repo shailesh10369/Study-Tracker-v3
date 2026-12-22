@@ -91,7 +91,7 @@ function Score({ row, rows }: { row: Round; rows: Round[] }) {
         </ProgressRing>
         <div className="min-w-0 space-y-2">
           <h3 className="font-semibold text-lg">
-            {row.mode} · {total ? total + ' questions' : 'No answers yet'}
+            {row.mode} · {total ? total + (total === 1 ? ' question' : ' questions') : 'No answers yet'}
           </h3>
           <p className="text-sm text-muted">
             {row.elapsed}s · Best streak {row.streak}
@@ -117,8 +117,8 @@ function Score({ row, rows }: { row: Round; rows: Round[] }) {
           ['Correct', row.right],
           ['Incorrect', row.wrong],
           ['Skipped', row.skipped],
-          ['Avg. response', avg === null ? '—' : avg + 's'],
-          ['Attempts/min', perMinute],
+          ['Avg. time', avg === null ? '—' : avg + 's'],
+          ['Per minute', perMinute],
         ].map(([name, n]) => (
           <div key={name}>
             {name}
@@ -127,7 +127,10 @@ function Score({ row, rows }: { row: Round; rows: Round[] }) {
         ))}
       </div>
       {total > 0 && (
-        <div className="flex overflow-hidden rounded-full h-2" aria-label="Correct, incorrect and skipped shares">
+        <div
+          className="flex overflow-hidden rounded-full h-2"
+          aria-label="Correct, incorrect and skipped shares"
+        >
           {[row.right, row.wrong, row.skipped].map((n, i) => (
             <motion.div
               key={i}
@@ -138,6 +141,17 @@ function Score({ row, rows }: { row: Round; rows: Round[] }) {
             />
           ))}
         </div>
+      )}
+      {total > 0 && (
+        <p className="text-sm text-muted">
+          {row.wrong + row.skipped > 0
+            ? 'Review ' +
+              (row.wrong + row.skipped) +
+              ' missed or skipped ' +
+              (row.wrong + row.skipped === 1 ? 'answer' : 'answers') +
+              ' below.'
+            : 'Every answer was correct.'}
+        </p>
       )}
       <Review row={row} />
     </div>
@@ -157,8 +171,14 @@ export function Results({ row, rows, id, saved, start, reset }: ResultsProps) {
   );
   const [failed, fail] = useState(false);
   return (
-    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-      <h3 className="lab-label">Round complete</h3>
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="round-results space-y-4"
+    >
+      <h3 className="lab-label" role="status">
+        Round complete
+      </h3>
       {row.gameResult && (
         <section className="victory-panel">
           <Trophy size={48} />
@@ -167,17 +187,13 @@ export function Results({ row, rows, id, saved, start, reset }: ResultsProps) {
               {row.config?.game} · {row.mode}
             </small>
             <h2>{row.gameResult}</h2>
-            <p>100 per correct answer · 25 per extra hit in your best streak</p>
-            {row.missed.length > 0 ? (
-              <p>
-                Next up · Retry {row.missed.length} missed {row.missed.length === 1 ? 'question' : 'questions'}{' '}
-                below.
-              </p>
-            ) : row.right > 0 ? (
-              <p>Perfect round · Try the next difficulty.</p>
-            ) : null}
+            <p>
+              {row.right} correct · {row.wrong} wrong · {row.skipped} skipped
+            </p>
           </div>
-          <strong>{points(row.right, row.streak)} pts</strong>
+          <strong title="100 per correct answer and 25 per extra hit in the best streak">
+            {points(row.right, row.streak)} pts
+          </strong>
         </section>
       )}
       {row.answers?.length ? (
@@ -191,7 +207,7 @@ export function Results({ row, rows, id, saved, start, reset }: ResultsProps) {
       {!saved && (
         <p className="text-sm text-danger">This round could not be saved. Check browser storage space.</p>
       )}
-      <div className="flex gap-2 flex-wrap">
+      <div className="round-actions flex gap-2 flex-wrap">
         <button className="lab-action" onClick={() => start()}>
           <RotateCcw size={15} /> Repeat round
         </button>
@@ -207,7 +223,9 @@ export function Results({ row, rows, id, saved, start, reset }: ResultsProps) {
           className="lab-control"
           aria-pressed={favourite === true}
           onClick={() => {
-            const saved = persistPreferences(id, { favourite: favourite ? undefined : row.config });
+            const saved = persistPreferences(id, {
+              favourite: favourite ? undefined : row.config,
+            });
             fail(!saved);
             if (saved) setFavourite(!favourite);
           }}
@@ -226,7 +244,12 @@ function Analysis({ rows }: { rows: Round[] }) {
   for (const r of rows)
     for (const a of r.answers ?? []) {
       const key = a.category ?? r.mode;
-      const metric = categories.get(key) ?? { right: 0, wrong: 0, skipped: 0, ms: 0 };
+      const metric = categories.get(key) ?? {
+        right: 0,
+        wrong: 0,
+        skipped: 0,
+        ms: 0,
+      };
       if (a.outcome === 'skipped') metric.skipped++;
       else {
         metric.ms += a.ms;
@@ -313,7 +336,9 @@ export function History({ rows, open }: { rows: Round[]; open: (c: Partial<Drill
   if (!rows.length)
     return (
       <div className="lab-stage">
-        <p className="text-sm text-muted">Finish a speed drill to see your accuracy, speed and review schedule.</p>
+        <p className="text-sm text-muted">
+          Finish a speed drill to see your accuracy, speed and review schedule.
+        </p>
         <button className="lab-action" onClick={() => open({})}>
           Open speed drill <ArrowUpRight size={15} />
         </button>
@@ -349,7 +374,9 @@ export function History({ rows, open }: { rows: Round[]; open: (c: Partial<Drill
             style={{ height: Math.max(4, parseInt(accuracy(r)) || 0) + '%' }}
             initial={{ scaleY: 0 }}
             animate={{ scaleY: 1 }}
-            title={formatTimestampKolkata(new Date(r.at).toISOString()) + ' · ' + r.mode + ' · ' + accuracy(r)}
+            title={
+              formatTimestampKolkata(new Date(r.at).toISOString()) + ' · ' + r.mode + ' · ' + accuracy(r)
+            }
           />
         ))}
       </div>

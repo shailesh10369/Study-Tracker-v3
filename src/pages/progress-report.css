@@ -28,3 +28,17 @@
     font-size: 11px;
   }
 }
+
+@media (max-width: 760px) {
+  [data-glide-group='progress-period-pill'] {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  [data-glide-group='progress-period-pill'] button {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}

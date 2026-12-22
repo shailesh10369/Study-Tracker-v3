@@ -1,5 +1,163 @@
-.drill-run .drill-pad button:last-child {
-  grid-column: span 3;
+.drill-run .drill-pad button.pad-submit {
+  grid-column: span 2;
+  justify-content: center;
+}
+.drill-run .drill-pad button {
+  touch-action: manipulation;
+}
+.drill-run .drill-pad button:nth-child(4n) {
+  color: rgb(var(--accent));
+}
+.drill-run .drill-form:has(input[readonly]) button[type='submit'],
+.drill-run .drill-form:has(input[readonly]) button:not([type]) {
+  display: none;
+}
+.drill-run .drill-form:has(input[readonly]) {
+  grid-template-columns: minmax(0, 1fr) auto 42px;
+}
+.drill-run input[readonly] {
+  caret-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.round-results .drill-metrics > div:nth-child(2) strong {
+  color: rgb(var(--success));
+}
+.round-results .drill-metrics > div:nth-child(3) strong {
+  color: rgb(var(--danger));
+}
+.round-results .drill-metrics > div:nth-child(4) strong {
+  color: rgb(var(--warning));
+}
+.round-results .round-actions {
+  border-top: 1px solid rgb(var(--line));
+  padding-top: 14px;
+}
+.game-setup .lab-control[aria-pressed='true'] {
+  border-color: rgb(var(--accent) / 0.7);
+  box-shadow: inset 0 0 14px rgb(var(--accent) / 0.1);
+}
+.game-setup .game-tile .tile-text {
+  flex: 1;
+  min-width: 0;
+}
+.game-setup .game-tile[aria-pressed='true'] .tile-text svg:last-child {
+  display: block;
+  flex-shrink: 0;
+}
+.game-setup .game-tile {
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    background-color 0.25s;
+}
+.game-setup .game-tile .tile-text {
+  transition:
+    color 0.25s,
+    background-color 0.25s;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .game-setup [aria-label='Skip shortcut'] {
+    display: none;
+  }
+  .game-setup .math-toolbar {
+    gap: 4px;
+  }
+  .game-setup .math-toolbar button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .game-setup .drill-layout {
+    gap: 12px;
+  }
+  .game-setup .drill-layout fieldset {
+    min-width: 0;
+  }
+  .game-setup .mode-choices,
+  .round-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .game-setup .mode-choices button:nth-child(3),
+  .round-actions button:first-child:nth-last-child(odd) {
+    grid-column: 1/-1;
+  }
+  .game-setup .limit-choices {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .game-setup .limit-choices button:first-child {
+    grid-column: span 2;
+  }
+  .game-setup :is(.mode-choices, .limit-choices) button.lab-control,
+  .round-actions button:is(.lab-control, .lab-action) {
+    font-size: 0.8rem;
+    white-space: normal;
+    min-height: 42px;
+    justify-content: center;
+    padding: 6px;
+    line-height: 1.25;
+  }
+  .game-setup .lab-stage .lab-action {
+    min-height: 46px;
+    width: 100%;
+    justify-content: center;
+  }
+  .round-results .victory-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .round-results .victory-panel svg {
+    width: 30px;
+  }
+  .round-results .victory-panel strong {
+    grid-column: 2;
+    margin: 0;
+  }
+  .round-results .drill-metrics > div {
+    min-width: 0;
+    overflow-wrap: normal;
+    line-height: 1.35;
+  }
+  .revision-frame .drill-run .drill-pad .pad-submit {
+    min-height: 40px;
+    height: clamp(40px, 6dvh, 52px);
+    padding: 0;
+  }
+}
+@media (max-width: 600px) {
+  .game-setup .arcade-picker {
+    gap: 8px;
+  }
+  .game-setup .arcade-picker .game-tile:first-child .tile-text {
+    padding: 10px 14px;
+    justify-content: flex-start;
+  }
+  .game-setup .game-tile .tile-text {
+    min-height: 36px;
+    justify-content: center;
+    font-size: 0.81rem;
+  }
+  .game-setup .game-tile .tile-text svg:last-child {
+    margin-left: 3px;
+  }
+  .game-setup .game-tile:first-child .tile-text svg:last-child {
+    margin-left: auto;
+  }
+  .game-setup .game-tile .scene {
+    height: clamp(60px, 18vw, 80px);
+  }
+  .game-setup .drill-layout > div:first-child > div:first-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .game-setup .drill-label {
+    min-width: 0;
+  }
+  .game-setup .drill-label .lab-control {
+    font-size: 0.78rem;
+    padding-left: 8px;
+  }
 }
 
 .revision-frame[aria-label='speed drill'] {
@@ -211,5 +369,64 @@
   }
   .tap-arena > .robot {
     display: none;
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .game-setup .game-tile .tile-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .game-setup .game-tile {
+    position: relative;
+  }
+  .game-setup .game-tile[aria-pressed='true'] .tile-text svg:last-child {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    color: white;
+    background: #124aa6;
+    border-radius: 50%;
+  }
+  .round-results .lab-label {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 0.75rem;
+  }
+  .round-results .victory-panel {
+    clear: both;
+    grid-template-columns: auto 1fr;
+    gap: 5px 10px;
+    padding: 14px;
+  }
+  .round-results .victory-panel h2 {
+    font-size: 1.22rem;
+  }
+  .round-results .victory-panel p {
+    font-size: 0.76rem;
+  }
+  .round-results .drill-score {
+    display: grid;
+    grid-template-columns: 94px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .round-results .drill-score > div:first-child {
+    scale: 0.78;
+    transform-origin: left;
+  }
+  .round-results .drill-score h3 {
+    font-size: 0.96rem;
+    line-height: 1.3;
+  }
+  .round-results .drill-score p {
+    font-size: 0.76rem;
+    line-height: 1.4;
+  }
+  .round-results .round-actions button {
+    overflow-wrap: anywhere;
   }
 }

@@ -1,4 +1,14 @@
-export const PALETTE_IDS = ['midnight', 'ocean', 'forest', 'violet', 'ember', 'rose', 'mono', 'bento'] as const;
+export const PALETTE_IDS = [
+  'midnight',
+  'ocean',
+  'forest',
+  'violet',
+  'ember',
+  'rose',
+  'mono',
+  'bento',
+  'live',
+] as const;
 
 export type PaletteId = (typeof PALETTE_IDS)[number];
 
@@ -41,6 +51,29 @@ export const PALETTES: PaletteDefinition[] = [
         accent: '#225ed5',
         ink: '#17233a',
         muted: '#52627b',
+      },
+    },
+  },
+  {
+    id: 'live',
+    label: 'Live Aurora',
+    tagline: 'Moving lights and reactive edges',
+    previews: {
+      dark: {
+        bg: '#080f23',
+        surface: '#101c34',
+        line: '#324769',
+        accent: '#60ecd3',
+        ink: '#effbff',
+        muted: '#abc2de',
+      },
+      light: {
+        bg: '#eef6ff',
+        surface: '#ffffff',
+        line: '#c2d4ea',
+        accent: '#00695f',
+        ink: '#12243c',
+        muted: '#465f78',
       },
     },
   },
@@ -221,6 +254,7 @@ const PALETTE_HEX: Record<PaletteId, Record<ThemeMode, string>> = {
   ember: { dark: '#0F0906', light: '#FFF8F0' },
   rose: { dark: '#12080F', light: '#FFF5F9' },
   mono: { dark: '#080808', light: '#F7F7F8' },
+  live: { dark: '#080f23', light: '#eef6ff' },
   bento: { dark: '#0b0a0d', light: '#f4f3f7' },
 };
 

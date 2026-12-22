@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { TapArena } from './PlayArt';
 import { gameRules, gameEnd } from '@/features/subjects/arcade';
 import { ArcadePicker, Arena } from './Arcade';
@@ -50,7 +51,13 @@ type Props = {
   onSave: () => void;
   visible: boolean;
 };
-type Score = { right: number; wrong: number; skipped: number; streak: number; best: number };
+type Score = {
+  right: number;
+  wrong: number;
+  skipped: number;
+  streak: number;
+  best: number;
+};
 const empty = { right: 0, wrong: 0, skipped: 0, streak: 0, best: 0 };
 const limits = [
   ['Untimed', 0, 0],
@@ -74,7 +81,13 @@ function challenge(c: DrillConfig, key: DrillConfig['challenge']): DrillConfig {
   };
   switch (key) {
     case 'Daily challenge':
-      return { ...common, seconds: 600, mode: 'Mixed', level: 'Intermediate', selected: undefined };
+      return {
+        ...common,
+        seconds: 600,
+        mode: 'Mixed',
+        level: 'Intermediate',
+        selected: undefined,
+      };
     case 'Accuracy challenge':
       return { ...common, count: 20 };
     case 'Mistake revision':
@@ -126,7 +139,7 @@ function Settings({
     (c.mode === 'Weak questions' && !facts.length);
   const patch = (values: Partial<DrillConfig>) => change({ ...c, ...values });
   return (
-    <div className="space-y-4">
+    <div className="game-setup space-y-4">
       <div className="math-toolbar">
         <h3 className="text-base font-semibold mr-auto">
           {c.game && c.game !== 'Classic' ? 'Choose your game' : 'Speed drill'}
@@ -183,7 +196,12 @@ function Settings({
                 className="lab-control"
                 aria-label="Difficulty"
                 value={c.level}
-                onChange={(e) => patch({ level: e.target.value as DrillConfig['level'], selected: undefined })}
+                onChange={(e) =>
+                  patch({
+                    level: e.target.value as DrillConfig['level'],
+                    selected: undefined,
+                  })
+                }
                 disabled={adaptive || daily}
               >
                 {levels.map((l) => (
@@ -246,7 +264,7 @@ function Settings({
           )}
           <fieldset>
             <legend className="drill-label mb-2">Practice mode</legend>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="mode-choices flex flex-wrap gap-1.5">
               {challenges.map((name) => (
                 <button
                   key={name}
@@ -263,7 +281,7 @@ function Settings({
           {c.challenge === 'Practice' && (
             <fieldset>
               <legend className="drill-label mb-2">Limit</legend>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="limit-choices flex flex-wrap gap-1.5">
                 {limits.map(([label, seconds, count]) => (
                   <button
                     className="lab-control"
@@ -309,8 +327,14 @@ function Settings({
             onPointerMove={(e) => {
               if (e.pointerType !== 'mouse') return;
               const box = e.currentTarget.getBoundingClientRect();
-              e.currentTarget.style.setProperty('--pull-x', (e.clientX - box.left - box.width / 2) * 0.11 + 'px');
-              e.currentTarget.style.setProperty('--pull-y', (e.clientY - box.top - box.height / 2) * 0.22 + 'px');
+              e.currentTarget.style.setProperty(
+                '--pull-x',
+                (e.clientX - box.left - box.width / 2) * 0.11 + 'px',
+              );
+              e.currentTarget.style.setProperty(
+                '--pull-y',
+                (e.clientY - box.top - box.height / 2) * 0.22 + 'px',
+              );
             }}
             onPointerLeave={(e) => {
               e.currentTarget.style.removeProperty('--pull-x');
@@ -326,7 +350,10 @@ function Settings({
             Start full screen
           </button>
           {previous && (
-            <button className="text-sm text-accent py-1" onClick={() => start(previous.missed.map(toQuestion))}>
+            <button
+              className="text-sm text-accent py-1"
+              onClick={() => start(previous.missed.map(toQuestion))}
+            >
               Retry last missed set ({previous.missed.length})
             </button>
           )}
@@ -356,7 +383,9 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
   const [result, setResult] = useState<Round>();
   const [saved, setSaved] = useState(true);
   const [prefs, setPrefs] = useState(() => readPreferences(id));
-  const showPad = prefs.keypad ?? window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const touchDevice = useMediaQuery('(pointer: coarse), (max-width: 760px)');
+  const showPad = prefs.keypad ?? touchDevice;
+  const padOnly = touchDevice && showPad;
   const [invalid, setInvalid] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const expand = useRef<() => void>(null);
@@ -460,7 +489,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
     const entered = skip ? '' : (choice?.entered ?? field.value.trim());
     if (!choice && !skip && parseAnswer(entered) === null) {
       setInvalid(true);
-      field.focus();
+      if (!padOnly) field.focus();
       return;
     }
     setInvalid(false);
@@ -488,7 +517,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
       return;
     }
     field.value = '';
-    if (!tap) field.focus({ preventScroll: true });
+    if (!tap && !padOnly) field.focus({ preventScroll: true });
     asked.current = now;
     setAge(0);
     setQ(
@@ -529,7 +558,8 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
   useEffect(() => {
     if (!running || !visible || paused !== null) return;
     const el = input.current;
-    if (!tap) el?.focus({ preventScroll: true });
+    if (padOnly) el?.blur();
+    else if (!tap) el?.focus({ preventScroll: true });
     // Launch buttons sit below setup. When setup collapses, the old scroll
     // offset can leave the question behind the sticky header.
     const frame = arenaRef.current?.closest<HTMLElement>('.revision-frame');
@@ -545,14 +575,19 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
       cancelAnimationFrame(raf);
       document.removeEventListener('fullscreenchange', align);
     };
-  }, [running, visible, paused, tap]);
+  }, [running, visible, paused, tap, padOnly]);
   useEffect(() => {
     if (!running) return;
     if (seconds && elapsed >= seconds) {
       finish();
       return;
     }
-    if (paused === null && rules.arcade && age >= rules.fall && Date.now() - asked.current >= rules.fall * 1000) {
+    if (
+      paused === null &&
+      rules.arcade &&
+      age >= rules.fall &&
+      Date.now() - asked.current >= rules.fall * 1000
+    ) {
       answer(true);
       return;
     }
@@ -573,7 +608,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
     if (!field) return;
     field.value = key === '⌫' ? field.value.slice(0, -1) : (field.value + key).slice(0, 24);
     setInvalid(false);
-    field.focus({ preventScroll: true });
+    if (!padOnly) field.focus({ preventScroll: true });
   }
   const progress = seconds ? 1 - elapsed / seconds : goal ? count / goal : 0;
   return (
@@ -705,6 +740,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
               <input
                 ref={input}
                 className="lab-control"
+                readOnly={padOnly}
                 inputMode={showPad ? 'none' : 'decimal'}
                 maxLength={24}
                 aria-label="Answer"
@@ -713,7 +749,10 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
                 enterKeyHint="done"
                 onChange={() => setInvalid(false)}
                 onKeyDown={(e) => {
-                  if (shortcut && e.key === shortcut) {
+                  if (padOnly && (/^[0-9./-]$/.test(e.key) || e.key === 'Backspace')) {
+                    e.preventDefault();
+                    keypad(e.key === 'Backspace' ? '⌫' : e.key);
+                  } else if (shortcut && e.key === shortcut) {
                     e.preventDefault();
                     answer(true);
                   }
@@ -735,7 +774,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
                   const keypad = !showPad;
                   setPrefs({ ...prefs, keypad });
                   persistPreferences(id, { keypad });
-                  input.current?.focus({ preventScroll: true });
+                  if (keypad) input.current?.blur();
                 }}
               >
                 <Grid2X2 size={16} />
@@ -758,6 +797,9 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
                     {key === '⌫' ? <Delete size={17} /> : key}
                   </button>
                 ))}
+                <button type="button" className="lab-action pad-submit" onClick={() => answer()}>
+                  {rules.arcade ? 'Fire' : rules.race ? 'Boost' : 'Check'} <Check size={16} />
+                </button>
               </div>
             )}
             {last ? (
