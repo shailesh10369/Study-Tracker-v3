@@ -1,3 +1,4 @@
+import { WaterLevel } from '@/components/ui/WaterLevel';
 import ActivityRibbon from '@/components/ui/ActivityRibbon';
 import { Picker } from '@/components/ui/Picker';
 import MagicBento from '@/components/ui/MagicBento';
@@ -285,6 +286,11 @@ export default function Progress() {
       series.map((point) => ({
         label: formatShortDate(point.date),
         value: round1(point.completionPct),
+        badge: point.isRestDay
+          ? 'Rest day'
+          : point.academicCount
+            ? point.completedCount + '/' + point.academicCount + ' sessions done'
+            : 'No sessions',
         detail:
           formatDayAndDate(point.date) +
           ' · ' +
@@ -651,67 +657,64 @@ export default function Progress() {
           ),
         }))}
       />
-      <section aria-label="Day by day" className="surface-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Day by day</h2>
-          <span className="text-xs text-muted">
-            {formatShortDate(week.start)} – {formatShortDate(week.end)}
-          </span>
-        </div>
-        <div className="mt-3 grid grid-cols-7 gap-1">
-          {weekDays.map((date) => {
-            const point = weekPoints.find((p) => p.date === date);
-            const future = date > today;
-            const percent = Math.round(point?.completionPct ?? 0);
-            const value = future ? '' : point?.isRestDay ? 'Rest' : percent + '%';
-            const info = formatDayAndDate(date) + ' · ' + (value || 'Upcoming');
-            return (
-              <div
-                key={date}
-                className="flex flex-col items-center gap-2 text-xs"
-                title={info}
-                aria-label={info}
-                role="img"
-              >
-                <strong className="h-4 tabular-nums">{value}</strong>
-                <div
-                  className={cn(
-                    'relative h-24 sm:h-32 w-4/5 max-w-12 rounded-lg overflow-hidden',
-                    future ? 'border border-dashed border-line' : 'bg-surface-3/80',
-                  )}
-                >
-                  {!future && (
-                    <span
-                      className="absolute inset-x-0 bottom-0 rounded-md bg-[#8b9cff] transition-[height] duration-500"
-                      style={{ height: percent + '%' }}
-                    />
-                  )}
-                </div>
-                <span className={date === today ? 'font-bold text-accent' : 'text-muted'}>
-                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][getDayOfWeek(date)]}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      {/* Daily completion + study time */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section
-          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7"
+          aria-label="Day by day"
+          className="surface-card min-w-0 p-4 lg:col-span-5 2xl:col-span-4 flex flex-col justify-center"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Day by day</h2>
+            <span className="text-xs text-muted">
+              {formatShortDate(week.start)} – {formatShortDate(week.end)}
+            </span>
+          </div>
+          <div className="mt-5 grid grid-cols-7 gap-1">
+            {weekDays.map((date) => {
+              const point = weekPoints.find((p) => p.date === date);
+              const future = date > today;
+              const percent = Math.round(point?.completionPct ?? 0);
+              const value = future ? '' : point?.isRestDay ? 'Rest' : percent + '%';
+              const info = formatDayAndDate(date) + ' · ' + (value || 'Upcoming');
+              return (
+                <div
+                  key={date}
+                  className="flex flex-col items-center gap-2 text-xs"
+                  title={info}
+                  aria-label={info}
+                  role="img"
+                >
+                  <strong className="h-4 tabular-nums">{value}</strong>
+                  <div
+                    className={cn(
+                      'relative h-24 lg:h-32 w-full max-w-10 rounded-xl overflow-hidden',
+                      future ? 'border border-dashed border-line' : 'bg-surface-3/80',
+                    )}
+                  >
+                    {!future && <WaterLevel level={percent} />}
+                  </div>
+                  <span className={date === today ? 'font-bold text-accent' : 'text-muted'}>
+                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][getDayOfWeek(date)]}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        <section
+          className="surface-card min-w-0 p-4 sm:p-5 lg:col-span-7 2xl:col-span-8 lg:order-first"
           aria-label="Daily completion chart"
         >
           <ActivityRibbon
             key={range.start + range.end}
             data={completionData}
             width={1200}
-            height={164}
+            height={120}
             formatValue={formatCompletion}
             color={resolved === 'dark' ? '#a99aff' : '#654ad6'}
           />
         </section>
 
-        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5" aria-label="Study time chart">
+        <section className="surface-card min-w-0 p-4 sm:p-5 lg:col-span-12" aria-label="Study time chart">
           <div>
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Study time</h2>
             <p className="mt-0.5 text-[11.5px] text-muted">
@@ -723,7 +726,7 @@ export default function Progress() {
               </span>
             </p>
           </div>
-          <div className="mt-4 h-[230px] w-full">
+          <div className="mt-4 h-[180px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 accessibilityLayer

@@ -29,12 +29,55 @@ async function test(width, height) {
     const hit = page.locator('.task-hit').first();
     await hit.waitFor({ timeout: 45000 });
     if (await btn('Dismiss').isVisible()) await click('Dismiss');
+    const dial = page.getByRole('slider', { name: 'Daily completion preview' });
+    await dial.waitFor();
+    const bounds = await dial.boundingBox();
+    const initial = await dial.getAttribute('aria-valuenow');
+    const dx = bounds.x + bounds.width / 2,
+      dy = bounds.y + bounds.height / 2;
+    await page.mouse.move(dx, dy - bounds.height * 0.38);
+    await page.mouse.down();
+    await page.mouse.move(dx + bounds.width * 0.38, dy, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForFunction(
+      (initial) => document.querySelector('.dial [role=slider]')?.getAttribute('aria-valuenow') !== initial,
+      initial,
+    );
+    await page.mouse.move(4, 4);
+    await page.waitForFunction(
+      (initial) => document.querySelector('.dial [role=slider]')?.getAttribute('aria-valuenow') === initial,
+      initial,
+    );
+    console.log('Dial restored', width);
     const modal = page.getByRole('dialog', { name: 'Update status' });
     if (width === 1366) {
+      await page.locator('.magic-rings canvas').waitFor({ state: 'attached' });
+      await page.locator('.summit-actions canvas').first().waitFor({ state: 'attached' });
+      await page.mouse.move(258, 110);
+      const pointer = page.locator('.study-pointer:not([hidden])');
+      await pointer.waitFor({ state: 'attached' });
+      assert.equal(await pointer.evaluate(el => getComputedStyle(el, '::before').width), '26px');
+      const edge = async (delta) =>
+        page.locator('main').evaluate((main, delta) => {
+          main.dispatchEvent(new WheelEvent('wheel', { deltaY: delta }));
+          return main.getAnimations().some((a) => a.effect.getKeyframes().some((f) => f.translate));
+        }, delta);
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      assert.ok(await edge(-90), 'top bounce');
+      await page.waitForTimeout(560);
+      await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+      assert.ok(await edge(90), 'bottom bounce');
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.locator('.magic-rings').waitFor({ state: 'detached' });
+      assert.equal(await edge(-90), false);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      console.log('Cursor, edge spring and reduced motion passed');
+
       await page.getByRole('button', { name: /Open theme picker/ }).click();
       await page.getByText('Live Aurora', { exact: true }).first().click();
       await page.keyboard.press('Escape');
-      await page.locator('.live-aurora canvas').waitFor({ state: 'attached' });
+      await page.locator('.live-aurora canvas').nth(1).waitFor({ state: 'attached' });
       await page.mouse.move(680, 310);
       await shot('live');
       await page.getByRole('button', { name: /Open theme picker/ }).click();
@@ -65,6 +108,9 @@ async function test(width, height) {
     await chart.scrollIntoViewIfNeeded();
     await chart.hover();
     await shot('ribbon');
+    assert.equal(await page.locator('[aria-label="Day by day"] [role=img]').count(), 7);
+    assert.ok((await page.locator('.water-meter').count()) >= 1);
+    assert.ok(!/\bpp\b/.test(await page.locator('[aria-label="Daily completion chart"]').innerText()));
     for (const name of ['Today', 'Last 7 days', 'Custom']) {
       await page.getByRole('tab', { name, exact: true }).click();
       await chart.waitFor();
@@ -89,6 +135,13 @@ async function test(width, height) {
     console.log('Fractions passed', width);
     await page.goto(base + 'games');
     await btn('Orbit guard').waitFor();
+    const track = page.locator('.games-intro .racing-track');
+    await track.locator('canvas').waitFor({ state: 'attached', timeout: 20000 });
+    await track.hover({ position: { x: 100, y: 98 } });
+    await page.mouse.down();
+    await page.waitForSelector('.games-intro [data-boost=true]');
+    await page.mouse.up();
+    await page.waitForSelector('.games-intro [data-boost=false]');
     await shot('games');
     await fit();
     for (const game of ['Orbit guard', 'Neon rally', 'Classic', 'Crystal rush', 'Circuit check']) {

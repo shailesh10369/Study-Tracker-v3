@@ -1,7 +1,8 @@
+import TimeWheel from './TimeWheel';
 import { forwardRef, useRef, useState, type InputHTMLAttributes } from 'react';
 import { DayPicker } from 'react-day-picker';
 import 'react-day-picker/style.css';
-import { CalendarDays, Clock3, ChevronUp, ChevronDown } from 'lucide-react';
+import { CalendarDays, Clock3 } from 'lucide-react';
 import './picker.css';
 import { getTodayKey, isValidDateKey } from '@/lib/date-utils';
 import { AnimatedPopover } from './animated-popover';
@@ -84,7 +85,9 @@ export const Picker = forwardRef<
             type="button"
             className="picker-trigger"
             disabled={props.disabled}
-            aria-label={showDate ? 'Choose ' + props['aria-label'] : time ? 'Open time picker' : 'Open calendar'}
+            aria-label={
+              showDate ? 'Choose ' + props['aria-label'] : time ? 'Open time picker' : 'Open calendar'
+            }
           >
             {showDate &&
               props.value &&
@@ -111,59 +114,59 @@ export const Picker = forwardRef<
             <div className="time-editor">
               <div className="time-caption">
                 <Clock3 size={16} />
-                24-hour time
+                Choose time
                 <strong>
                   {validTime ? (+hour % 12 || 12) + ':' + pad(+minute) + (+hour >= 12 ? ' PM' : ' AM') : '—'}
                 </strong>
               </div>
-              <div className="clock-editor">
-                {['Hour', 'Minute'].map((field, i) => {
-                  const unit = i ? 1 : 60;
-                  return (
-                    <div key={field}>
-                      <button
-                        type="button"
-                        aria-label={'Increase ' + field.toLowerCase()}
-                        onClick={() => shift(unit)}
-                      >
-                        <ChevronUp size={20} />
-                      </button>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        aria-label={field}
-                        maxLength={2}
-                        placeholder={i ? 'MM' : 'HH'}
-                        value={(i ? minute : hour) ?? ''}
-                        onFocus={(e) => e.currentTarget.select()}
-                        onKeyDown={(e) => {
-                          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                            e.preventDefault();
-                            shift(e.key === 'ArrowUp' ? unit : -unit);
-                          }
-                        }}
-                        onPaste={(e) => {
-                          const pasted = e.clipboardData.getData('text').trim();
-                          if (/^\d{1,2}:\d{2}$/.test(pasted)) {
-                            e.preventDefault();
-                            update(pasted);
-                          }
-                        }}
-                        onChange={(e) => {
-                          const n = e.target.value.replace(/\D/g, '');
-                          update(i ? hour + ':' + n : n + ':' + minute);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        aria-label={'Decrease ' + field.toLowerCase()}
-                        onClick={() => shift(-unit)}
-                      >
-                        <ChevronDown size={20} />
-                      </button>
-                    </div>
-                  );
-                })}
+              <TimeWheel
+                value={validTime ? pad(+hour) + ':' + pad(+minute) : '00:00'}
+                onChange={update}
+                rowHeight={32}
+                visibleRows={5}
+                fontSize={16}
+                surfaceColor="rgb(var(--surface-2))"
+                selectionColor="rgb(var(--accent)/.18)"
+                inkColor="rgb(var(--ink))"
+                className="mx-auto justify-center"
+              />
+              <div className="manual-time">
+                <span>Type in 24h</span>
+                <div className="clock-editor">
+                  {['Hour', 'Minute'].map((field, i) => {
+                    const unit = i ? 1 : 60;
+                    return (
+                      <div key={field}>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          aria-label={field}
+                          maxLength={2}
+                          placeholder={i ? 'MM' : 'HH'}
+                          value={(i ? minute : hour) ?? ''}
+                          onFocus={(e) => e.currentTarget.select()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              shift(e.key === 'ArrowUp' ? unit : -unit);
+                            }
+                          }}
+                          onPaste={(e) => {
+                            const pasted = e.clipboardData.getData('text').trim();
+                            if (/^\d{1,2}:\d{2}$/.test(pasted)) {
+                              e.preventDefault();
+                              update(pasted);
+                            }
+                          }}
+                          onChange={(e) => {
+                            const n = e.target.value.replace(/\D/g, '');
+                            update(i ? hour + ':' + n : n + ':' + minute);
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
               <div className="quick-minutes">
                 {[-15, 15, 30].map((n) => (
@@ -200,7 +203,9 @@ export const Picker = forwardRef<
                 selected={date(node.current?.value ?? '')}
                 weekStartsOn={1}
                 disabled={[...(min ? [{ before: min }] : []), ...(max ? [{ after: max }] : [])]}
-                onSelect={(_, d) => commit(d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()))}
+                onSelect={(_, d) =>
+                  commit(d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()))
+                }
               />
               <div className="flex justify-between border-t border-line pt-2 mt-1">
                 <button

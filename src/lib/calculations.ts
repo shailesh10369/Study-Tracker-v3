@@ -71,7 +71,8 @@ export function calculateDayStats(
   let futureCount = 0;
 
   for (const task of tasks) {
-    const ended = relation === 'past' || (relation === 'today' && timeToMinutes(task.scheduled_end) <= nowMinutes);
+    const ended =
+      relation === 'past' || (relation === 'today' && timeToMinutes(task.scheduled_end) <= nowMinutes);
     const isFuture =
       relation === 'future' || (relation === 'today' && timeToMinutes(task.scheduled_start) > nowMinutes);
 
@@ -131,7 +132,9 @@ export interface CurrentNext {
 }
 
 export function getCurrentAndNext(tasks: Task[], nowMinutes: number): CurrentNext {
-  const sorted = [...tasks].sort((a, b) => timeToMinutes(a.scheduled_start) - timeToMinutes(b.scheduled_start));
+  const sorted = [...tasks].sort(
+    (a, b) => timeToMinutes(a.scheduled_start) - timeToMinutes(b.scheduled_start),
+  );
   if (sorted.length === 0) {
     return { phase: 'rest', current: null, next: null, minutesLeftCurrent: null, minutesUntilNext: null };
   }
@@ -172,7 +175,9 @@ export function getCurrentAndNext(tasks: Task[], nowMinutes: number): CurrentNex
 export function pickTimerTask(tasks: Task[], nowMinutes: number): Task | null {
   const academic = tasks.filter((t) => !t.is_break);
   if (academic.length === 0) return null;
-  const sorted = [...academic].sort((a, b) => timeToMinutes(a.scheduled_start) - timeToMinutes(b.scheduled_start));
+  const sorted = [...academic].sort(
+    (a, b) => timeToMinutes(a.scheduled_start) - timeToMinutes(b.scheduled_start),
+  );
   const current = sorted.find(
     (t) => nowMinutes >= timeToMinutes(t.scheduled_start) && nowMinutes < timeToMinutes(t.scheduled_end),
   );
@@ -296,7 +301,8 @@ export function getSectionMetrics(section: MockSection): SectionMetrics {
   const secondsPerQuestion =
     section.time_minutes != null && attempted > 0 ? (Number(section.time_minutes) * 60) / attempted : null;
   const incorrectSharePct = attempted > 0 ? (section.incorrect_answers / attempted) * 100 : null;
-  const unattemptedSharePct = section.total_questions > 0 ? (unattempted / section.total_questions) * 100 : null;
+  const unattemptedSharePct =
+    section.total_questions > 0 ? (unattempted / section.total_questions) * 100 : null;
   return {
     section,
     attempted,
@@ -450,6 +456,7 @@ export function buildMockInsights(comparison: MockComparison | null): string[] {
 // Range analytics
 // ---------------------------------------------------------------------------
 export interface DailySeriesPoint {
+  completedCount: number;
   date: string;
   completionPct: number;
   actualMinutes: number;
@@ -488,6 +495,7 @@ export function buildDailySeries(
       actualMinutes: stats.actualMinutes,
       plannedMinutes: stats.plannedMinutes,
       academicCount: stats.academicCount,
+      completedCount: stats.completedCount,
       studied: stats.studied,
       isRestDay: isRestDayFn(date) && stats.academicCount === 0,
       isFuture,

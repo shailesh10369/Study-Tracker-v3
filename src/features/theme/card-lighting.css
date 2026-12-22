@@ -91,22 +91,32 @@ html.light[data-palette='live'] {
   --muted: 70 95 120;
   --faint: 80 101 124;
 }
-html[data-palette='live'] #root {
+#root {
   isolation: isolate;
 }
-.live-aurora {
+.sky-layer {
   position: fixed;
-  inset: 0 0 auto;
-  height: min(82dvh, 800px);
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+.magic-rings {
+  opacity: 0.56;
+  background: radial-gradient(ellipse at center, #5c43ec12, transparent 65%);
+}
+.light .magic-rings {
+  opacity: 0.28;
+}
+.live-aurora {
   z-index: -1;
   pointer-events: none;
   background:
     radial-gradient(ellipse at 65% 0%, #7161fc33, transparent 65%),
     radial-gradient(ellipse at 20% 15%, #2adbc426, transparent 55%);
-  mask-image: linear-gradient(black 55%, transparent);
 }
 html[data-palette='live'] .surface-card {
-  background-color: rgb(var(--surface) / 0.91);
+  background-color: rgb(var(--surface) / 0.82);
 }
 html[data-palette='live'] .study-brand {
   filter: drop-shadow(0 2px 12px rgb(var(--accent) / 0.32));
@@ -200,4 +210,93 @@ html[data-palette='live']:not([data-motion='Off'], [data-motion='Reduced']) .liv
   .welcome-name {
     animation: none;
   }
+}
+
+.sky-layer:not(:has(canvas)),
+.magic-rings:has(canvas[data-unavailable]) {
+  background: repeating-radial-gradient(
+    ellipse closest-side,
+    #806aff00 0 12%,
+    #7e6bff70 12.5%,
+    #806aff00 14% 19%
+  );
+  animation: ring-drift 8s infinite alternate ease-in-out;
+}
+@keyframes ring-drift {
+  to {
+    transform: scale(1.15) translateX(3%);
+  }
+}
+.live-aurora:has(canvas[data-unavailable])::after {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(#90daff 1px, transparent 2px) 0 0 / 89px 113px,
+    radial-gradient(#aaa1fd 1px, transparent 2px) 0 0 / 157px 177px;
+  animation: live-sky 25s ease-in-out infinite alternate;
+}
+.study-pointer {
+  display: none;
+}
+@media (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='Off'], [data-motion='Reduced']) body {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26'%3E%3Cpath d='M2 2 L20 15 L12 16 L7 23 Z' fill='%232979df' stroke='white' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E")
+        2 2,
+      auto;
+  }
+  html:not([data-motion='Off'], [data-motion='Reduced']) .study-pointer:not([hidden]) {
+    display: block;
+    position: fixed;
+    pointer-events: none;
+    top: 0;
+    left: 0;
+    z-index: 2147483646;
+    transition: transform 90ms ease-out;
+  }
+  .study-pointer::before {
+    content: '';
+    position: absolute;
+    inset: -13px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgb(var(--accent) / 0.5);
+    box-shadow: 0 0 10px rgb(var(--accent) / 0.14);
+    transition:
+      transform 0.26s,
+      opacity 0.26s;
+  }
+  .study-pointer.pointing::before {
+    transform: scale(1.35);
+    opacity: 0.66;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='Off'], [data-motion='Reduced']) [data-glide-group]::before {
+    transition:
+      transform 0.49s cubic-bezier(0.19, 1, 0.3, 1),
+      width 0.42s cubic-bezier(0.19, 1, 0.3, 1),
+      height 0.32s ease;
+  }
+  html:not([data-motion='Off'], [data-motion='Reduced'])
+    :is(
+      .summit-actions > *,
+      button.lab-control,
+      button.lab-tab,
+      button[data-glide],
+      button[data-finish],
+      .picker-trigger
+    ) {
+    transition-duration: 0.34s;
+    transition-timing-function: cubic-bezier(0.22, 0.86, 0.28, 1);
+  }
+  html:not([data-motion='Off'], [data-motion='Reduced']) [data-glide-group] button:hover {
+    background-color: rgb(var(--accent) / 0.08);
+  }
+}
+html:is([data-motion='Off'], [data-motion='Reduced'])
+  :is(.water-fill, .water-fill::after, .water-fill::before, .retro-road, .game-run *) {
+  animation: none !important;
 }

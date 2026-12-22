@@ -22,7 +22,7 @@ export function Robot() {
   return (
     <svg aria-hidden className="robot" viewBox="0 0 180 140">
       <path d="M90 34V11" stroke="#aeedfa" strokeWidth="6" />
-      <circle cx="90" cy="10" r="8" fill="#ffec74" />
+      <circle className="beacon" cx="90" cy="10" r="8" fill="#ffec74" />
       <rect x="8" y="53" width="164" height="42" rx="14" fill="#5866d6" />
       <rect x="22" y="28" width="136" height="91" rx="32" fill="#8cbfff" />
       <rect x="22" y="23" width="136" height="88" rx="30" fill="#defaff" />
@@ -32,7 +32,13 @@ export function Robot() {
         <rect x="111" y="50" width="15" height="26" rx="7" />
       </g>
       <path d="M78 79 Q90 92 102 79" stroke="#5effd7" strokeWidth="5" fill="none" strokeLinecap="round" />
-      <path d="M58 129 H122" stroke="#49e6ff" strokeWidth="7" strokeLinecap="round" />
+      <path
+        className="hover-engine"
+        d="M58 129 H122"
+        stroke="#49e6ff"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -70,7 +76,8 @@ type Props = {
 export function TapArena({ q, circuit, active, choose, skip, right, best, streak, last }: Props) {
   const [{ values, correct, proposal }] = useState(() => choicesFor(q));
   function decide(i: number) {
-    if (circuit) choose((i === 0 ? 'Accepted ' : 'Rejected ') + proposal, (i === 0) === (proposal === correct));
+    if (circuit)
+      choose((i === 0 ? 'Accepted ' : 'Rejected ') + proposal, (i === 0) === (proposal === correct));
     else choose(String(values[i]), values[i] === correct);
   }
   useEffect(() => {

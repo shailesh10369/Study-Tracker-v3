@@ -1,3 +1,4 @@
+import { useSectionGestures } from './useSectionGestures';
 import { Workspace } from '@/features/records/Workspace';
 import { TimerRunner } from '@/components/timer/TimerRunner';
 import { QuickJump } from './QuickJump';
@@ -112,6 +113,7 @@ function useRealtimeStudySync() {
 export function AppShell() {
   const { user } = useAuth();
   const location = useLocation();
+  const gestures = useSectionGestures();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   useEffect(() => {
     const change = () => setCollapsed(initialCollapsed());
@@ -214,7 +216,10 @@ export function AppShell() {
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-28 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:pt-6 md:pb-10">
+          <main
+            ref={gestures}
+            className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-28 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:pt-6 md:pb-10"
+          >
             <motion.div
               key={location.pathname}
               initial={{ opacity: 0.45, y: 6 }}

@@ -1,5 +1,6 @@
+import { RacingTrack } from './RacingTrack';
 import { Scenery, Robot, Crystal } from './PlayArt';
-import { useRef, type CSSProperties } from 'react';
+import { useId, useRef, type CSSProperties } from 'react';
 import { motion, useSpring } from 'motion/react';
 import { Gem, Bot, CheckCircle2, Heart, Orbit, Flag, Zap } from 'lucide-react';
 import { points, games, type Game } from '@/features/subjects/arcade';
@@ -7,35 +8,75 @@ import type { Question, Answer } from '@/features/subjects/drill';
 import './arcade.css';
 
 function Rocket() {
+  const fuselage = useId();
   return (
     <svg aria-hidden="true" className="ship" viewBox="0 0 120 112">
+      <defs>
+        <linearGradient id={fuselage}>
+          <stop stopColor="#67b3ff" />
+          <stop offset=".3" stopColor="#ecfbff" />
+          <stop offset=".5" stopColor="#aaccff" />
+          <stop offset=".56" stopColor="white" />
+          <stop offset="1" stopColor="#337ac6" />
+        </linearGradient>
+      </defs>
       <path fill="#254078" d="M18 75 29 29 36 49 51 58 60 2 70 58 87 46 92 29 104 75 76 88 44 88Z" />
-      <path fill="#d5f7ff" d="M4 88 14 60 41 45 60 6 79 45 106 60 116 88 76 74 70 89 50 89 44 74Z" />
+      <path
+        fill={'url(#' + fuselage + ')'}
+        d="M4 88 14 60 41 45 60 6 79 45 106 60 116 88 76 74 70 89 50 89 44 74Z"
+      />
       <path fill="#5daaff" d="M4 88 41 49 49 61 21 82 35 66ZM116 88 79 49 71 61 99 82 85 66Z" />
       <path fill="#182651" d="M44 67 60 12 76 67 65 80 55 80Z" />
       <path fill="#42eefe" d="M51 56 60 29 69 56 60 63Z" />
       <path fill="#fff" d="M55 52 60 32 60 54Z" />
       <path fill="#387aec" d="M32 73h15l-4 13H32zM73 73h15v13H77z" />
+      <path d="m14 75 22-14m70 14L84 61M54 74l6 4 6-4" fill="none" stroke="#0f5fbb" strokeWidth="2" />
+      <path d="M31 78h12m34 0h12M51 84h18" stroke="#0f1441" strokeWidth="4" />
       <path className="thruster" fill="#7bfbff" d="M33 87h9l-5 17ZM78 87h9l-4 17ZM52 89h16l-8 23Z" />
     </svg>
   );
 }
 function Car({ rival = false }: { rival?: boolean }) {
+  const id = useId();
   return (
     <svg aria-hidden="true" viewBox="0 0 152 80" className={rival ? 'rival-car' : 'player-car'}>
-      <path fill="#0c0926" d="M7 49h25v30H7zm113 0h25v30h-25Z" />
-      <path fill="currentColor" d="m5 43 15-10L36 9 53 5h46l17 4 16 24 15 10-4 26H9Z" />
-      <path fill="#151b47" d="m27 34 15-21h68l15 21Z" />
-      <path fill="#976def" d="m33 30 11-15h64Z" />
-      <path fill="#fff" opacity=".8" d="M4 36h144v5H4Z" />
-      <path fill="#160f32" d="M10 46h132l-5 17H15Z" />
-      <path stroke="#ff407b" strokeWidth="6" d="M16 51h40m40 0h40" />
-      <path stroke="#fff" strokeWidth="2" d="M16 51h40m40 0h40M66 56h20" />
-      <path className="thruster" stroke="#78faff" strokeWidth="4" d="M30 70h23m46 0h23" />
+      <defs>
+        <linearGradient id={id} x2="0" y2="1">
+          <stop stopColor="#f1fcff" />
+          <stop offset=".13" stopColor="currentColor" />
+          <stop offset=".34" stopColor="#231944" />
+          <stop offset=".57" stopColor="currentColor" />
+          <stop offset=".62" stopColor="#c9ebff" />
+          <stop offset=".7" stopColor="currentColor" />
+          <stop offset="1" stopColor="#10112b" />
+        </linearGradient>
+        <linearGradient id={id + 'glass'} x1="0" y1="1" x2=".6" y2="0">
+          <stop stopColor="#626bc8" />
+          <stop offset=".5" stopColor="#1a123d" />
+          <stop offset=".54" stopColor="#563075" />
+          <stop offset="1" stopColor="#110f2b" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="76" cy="72" rx="74" ry="7" fill="#040319" opacity=".9" />
+      <path d="M6 49h27v29H7zm113 0h27l-1 29h-26Z" fill="#080718" />
+      <path
+        fill={'url(#' + id + ')'}
+        stroke="currentColor"
+        d="m4 44 3-10 15-6L36 11Q40 5 76 5t40 6l14 17 15 6 3 10-5 23-28 4H37L9 67Z"
+      />
+      <path fill={'url(#' + id + 'glass)'} stroke="#8397ea" d="M27 31 42 11Q76 7 110 11l15 20Z" />
+      <path d="m36 29 21-16h10L46 29Z" fill="#d8deff" opacity=".26" />
+      <path stroke="#21193c" strokeWidth="4" d="M30 32v10m92-10v10M5 30h142" />
+      <path stroke="#dcffff" strokeWidth="1.5" d="M4 29h144M8 38h19m98 0h19" />
+      <path fill="#100d25" d="m9 44 134 0-6 14-31 2-11 9H57L46 60l-31-2Z" />
+      <path fill="none" stroke="#ff144d" strokeWidth="7" d="m15 49 33 2 5 4m46 0 5-4 33-2" />
+      <path fill="none" stroke="#ffddd6" strokeWidth="2" d="m15 49 33 2 5 4m46 0 5-4 33-2" />
+      <path stroke="#acb4df" strokeWidth="3" d="M68 56h16M60 64v8m8-8v8m16-8v8m8-8v8" />
+      <path className="thruster" stroke="#78faff" strokeWidth="4" d="M27 66h18m62 0h18" />
     </svg>
   );
 }
-function World({ game }: { game: Game }) {
+function World({ game, score }: { game: Game; score?: number }) {
   if (game === 'Crystal rush' || game === 'Circuit check')
     return (
       <div className={'tile-graphic ' + (game === 'Crystal rush' ? 'cavern' : 'circuit')}>
@@ -126,6 +167,7 @@ function World({ game }: { game: Game }) {
           d="M400 186v154"
         />
       </svg>
+      {score !== undefined && <RacingTrack score={score} />}
       <Car rival />
       <Car />
     </>
@@ -170,7 +212,8 @@ function GameTile({
           return;
         const now = e.timeStamp,
           dt = now - previous.current.t;
-        if (dt > 0 && dt < 100) tilt.set(Math.max(-7, Math.min(7, ((e.clientX - previous.current.x) * 4) / dt)));
+        if (dt > 0 && dt < 100)
+          tilt.set(Math.max(-7, Math.min(7, ((e.clientX - previous.current.x) * 4) / dt)));
         previous.current = { x: e.clientX, t: now };
       }}
       onPointerLeave={() => tilt.set(0)}
@@ -241,12 +284,16 @@ export function Arena({
   const race = game === 'Neon rally';
   const player = Math.min(1, right / target);
   const rival = deadline ? Math.min(1, elapsed / deadline) : 0;
-  const hitAt = Math.min(1, (last?.ms ?? 0) / (1000 * Math.max(6, 12 - Math.floor(Math.max(0, right - 1) / 3))));
+  const hitAt = Math.min(
+    1,
+    (last?.ms ?? 0) / (1000 * Math.max(6, 12 - Math.floor(Math.max(0, right - 1) / 3))),
+  );
   const correct = last?.outcome === 'correct';
   const position = Math.min(1, age / Math.max(1, fall));
   return (
     <div
       className="scene playfield"
+      data-hit={correct}
       data-game={game}
       style={
         {
@@ -258,7 +305,7 @@ export function Arena({
         } as CSSProperties
       }
     >
-      <World game={game} />
+      <World game={game} score={right} />
       <Scenery race={race} />
       {correct && (
         <div key={'shock' + count} className="blast" aria-hidden="true">

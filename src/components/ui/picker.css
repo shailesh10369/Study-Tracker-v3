@@ -40,6 +40,14 @@
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
+.manual-time {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: rgb(var(--muted));
+}
 .clock-editor {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -52,7 +60,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -55%);
-  font-size: 30px;
+  font-size: 20px;
   color: rgb(var(--muted));
 }
 .clock-editor > div {
@@ -68,7 +76,7 @@
   box-shadow: 0 0 0 3px rgb(var(--accent) / 0.13);
 }
 .clock-editor input {
-  font-size: 34px !important;
+  font-size: 20px !important;
   min-width: 0;
   width: 100%;
   padding: 3px 0;
@@ -80,12 +88,7 @@
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
-.clock-editor button {
-  display: grid;
-  place-content: center;
-  color: rgb(var(--muted));
-  height: 32px;
-}
+
 .quick-minutes button {
   flex: 1;
   font-size: 12px;
@@ -93,7 +96,7 @@
   border: 1px solid rgb(var(--line));
   border-radius: 9px;
 }
-.clock-editor button:hover,
+
 .quick-minutes button:hover {
   color: rgb(var(--accent));
   background: rgb(var(--accent) / 0.1);

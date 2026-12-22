@@ -4,7 +4,8 @@ import type { DayStats, CurrentNext } from '@/lib/calculations';
 import { formatDuration, formatTime12h } from '@/lib/date-utils';
 import type { Task } from '@/types/database.types';
 import { useTimer } from '@/features/timer/useTimer';
-import { ProgressRing, AnimatedNumber } from '@/components/ui/progress';
+import CometDial from '@/components/ui/CometDial';
+import StarBorder from '@/components/ui/StarBorder';
 import { usePreferences } from '@/features/records/usePreferences';
 import { useAuth } from '@/features/auth/useAuth';
 
@@ -36,7 +37,8 @@ export function DashboardOverview({
   const task = active ?? current ?? upcoming;
   const pending = tasks.some(
     (t) =>
-      !t.is_break && ['partial', 'pending', 'not_done', 'slept', 'distracted', 'in_progress'].includes(t.status),
+      !t.is_break &&
+      ['partial', 'pending', 'not_done', 'slept', 'distracted', 'in_progress'].includes(t.status),
   );
   const finished = stats.hasAcademic && stats.completedCount === stats.academicCount;
   const label = active
@@ -59,7 +61,12 @@ export function DashboardOverview({
             : 'No sessions scheduled'
           : 'Study overview'));
   const canStart =
-    today && task && !task.is_break && !finished && task.status !== 'completed' && task.status !== 'rescheduled';
+    today &&
+    task &&
+    !task.is_break &&
+    !finished &&
+    task.status !== 'completed' &&
+    task.status !== 'rescheduled';
   const showMock = today && task?.activity_name.toLowerCase().includes('mock');
   const goal = today && stats.actualMinutes >= prefs.goal;
   const next =
@@ -76,21 +83,13 @@ export function DashboardOverview({
       <div className="summit" aria-hidden="true" />
       <div className="alpine-main">
         <div className="dial">
-          <ProgressRing
+          <CometDial
             value={stats.completionPct}
-            size={148}
-            strokeWidth={9}
-            trackClassName="stroke-[#385079]"
-            indicatorClassName="stroke-[#77c1ff]"
-          >
-            <div className="text-center">
-              <strong className="block text-[36px] font-semibold tracking-[-.05em]">
-                <AnimatedNumber value={stats.completionPct} />
-                <span className="text-2xl">%</span>
-              </strong>
-              <span className="block text-xs font-medium text-blue-100">Day complete</span>
-            </div>
-          </ProgressRing>
+            label="Daily completion preview"
+            size={164}
+            accent="#82dfff"
+            thickness={6}
+          />
         </div>
         <div className="alpine-copy">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-blue-100">
@@ -119,27 +118,45 @@ export function DashboardOverview({
           </p>
           <div className="summit-actions">
             {!timer.isIdle ? (
-              <button onClick={() => onOpenTimer(active ?? undefined)}>
+              <StarBorder
+                radius={11}
+                hover="lap"
+                color="#fff"
+                trailColor="#83f6ff"
+                onClick={() => onOpenTimer(active ?? undefined)}
+              >
                 <Timer size={16} />
                 Continue studying
-              </button>
+              </StarBorder>
             ) : canStart ? (
-              <button
+              <StarBorder
+                radius={11}
+                hover="lap"
+                color="#fff"
+                trailColor="#83f6ff"
                 disabled={timer.isBusy}
-                onClick={() => void timer.start('countdown', task.id, { countdownMinutes: task.planned_minutes })}
+                onClick={() =>
+                  void timer.start('countdown', task.id, { countdownMinutes: task.planned_minutes })
+                }
               >
                 <Play size={14} fill="currentColor" />
                 Start session
-              </button>
+              </StarBorder>
             ) : pending ? (
               <Link to="/study-plan?tab=pending">
                 Review pending <ArrowRight size={15} />
               </Link>
             ) : null}
-            <Link to={showMock ? '/mocks' : '/subjects/maths-calculation?tool=Speed+drill'}>
+            <StarBorder
+              as={Link}
+              hover="lap"
+              radius={10}
+              color="#b2eeff"
+              to={showMock ? '/mocks' : '/subjects/maths-calculation?tool=Speed+drill'}
+            >
               <Zap size={15} />
               {showMock ? 'Open mocks' : 'Speed drill'}
-            </Link>
+            </StarBorder>
           </div>
         </div>
       </div>

@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useTheme } from './useTheme';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useSceneMotion } from '@/hooks/useSceneMotion';
 import './card-lighting.css';
+const MagicRings = lazy(() => import('@/components/ui/MagicRings'));
+const Particles = lazy(() => import('@/components/ui/Particles'));
 const Aurora = lazy(() => import('@/components/ui/Aurora'));
 
 // Magic Bento's moving rim and spotlight, shared by cards outside its grid.
@@ -27,9 +29,14 @@ const cards = [
 
 export function CardLighting() {
   const { palette, resolved } = useTheme();
-  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const motion = useSceneMotion();
   useEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const cursor = document.createElement('span');
+    cursor.className = 'study-pointer';
+    cursor.hidden = true;
+    cursor.setAttribute('aria-hidden', 'true');
+    document.body.append(cursor);
     let active: HTMLElement | null = null;
     let control: HTMLElement | null = null;
     let x = 0,
@@ -42,6 +49,7 @@ export function CardLighting() {
       if (pending) cancelAnimationFrame(pending);
       pending = 0;
       pointer = null;
+      cursor.hidden = true;
       control?.removeAttribute('data-track');
       control = null;
       active?.removeAttribute('data-lit');
@@ -59,6 +67,13 @@ export function CardLighting() {
         return;
       }
       const { target, clientX, clientY } = pointer;
+      cursor.hidden = false;
+      cursor.style.transform = 'translate3d(' + clientX + 'px,' + clientY + 'px,0)';
+      cursor.classList.toggle(
+        'pointing',
+        target instanceof Element && !!target.closest('button,a,[role=tab]'),
+      );
+
       const card = target instanceof Element ? target.closest<HTMLElement>(cards) : null;
       const button =
         target instanceof Element
@@ -97,7 +112,10 @@ export function CardLighting() {
     }
 
     function move(event: PointerEvent) {
-      if (event.pointerType === 'touch' || event.buttons) return;
+      if (event.pointerType !== 'mouse' || event.buttons) {
+        clear();
+        return;
+      }
       pointer = event;
       if (!pending) pending = requestAnimationFrame(light);
     }
@@ -107,15 +125,37 @@ export function CardLighting() {
     window.addEventListener('scroll', clear, true);
     return () => {
       clear();
+      cursor.remove();
       document.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('pointerleave', clear);
       window.removeEventListener('blur', clear);
       window.removeEventListener('scroll', clear, true);
     };
   }, []);
-  if (palette !== 'live' || reduced) return null;
+  if (!motion) return null;
+  const light = resolved === 'light';
+  if (palette !== 'live')
+    return (
+      <div className="sky-layer magic-rings" aria-hidden="true">
+        <Suspense fallback={null}>
+          <MagicRings
+            theme={resolved}
+            color="#7859ff"
+            colorTwo="#359dff"
+            motion="breathe"
+            ringCount={7}
+            maxDevicePixelRatio={0.65}
+            lineThickness={2}
+            followMouse
+            mouseInfluence={0.12}
+            speed={0.6}
+            intro={false}
+          />
+        </Suspense>
+      </div>
+    );
   return (
-    <div className="live-aurora" aria-hidden="true">
+    <div className="sky-layer live-aurora" aria-hidden="true">
       <Suspense fallback={null}>
         <Aurora
           colorStops={['#36e6c6', '#5962ff', '#975bea']}
@@ -123,9 +163,22 @@ export function CardLighting() {
           speed={0.48}
           mouseInteraction
           lightMode={resolved === 'light'}
-          opacity={resolved === 'light' ? 0.27 : 0.48}
-          dpr={0.7}
+          opacity={light ? 0.45 : 0.82}
+          dpr={0.55}
         />
+        <div className="absolute inset-0">
+          <Particles
+            particleCount={280}
+            shape="sparkle"
+            particleColors={light ? ['#6249d3', '#1568b4'] : ['#87eaff', '#c5adff', '#ffffff']}
+            particleBaseSize={185}
+            speed={0.22}
+            pixelRatio={0.85}
+            moveParticlesOnHover
+            twinkle={0.65}
+            lightMode={light}
+          />
+        </div>
       </Suspense>
     </div>
   );

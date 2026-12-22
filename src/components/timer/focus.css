@@ -339,3 +339,24 @@ body .focus-actions button:enabled:hover {
     width: 42px;
   }
 }
+
+.timer-spiral {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: radial-gradient(ellipse closest-side, transparent 18%, #0006 48%, black 99%);
+}
+.timer-spiral:has(canvas[data-unavailable])::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(#6badff88, transparent 1deg 40deg);
+  animation: spiral-turn 28s linear infinite;
+}
+@keyframes spiral-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

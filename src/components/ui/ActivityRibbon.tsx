@@ -11,7 +11,7 @@ import {
   type PointerEvent,
 } from 'react';
 
-export type ActivityPoint = { label: string; value: number; detail?: string };
+export type ActivityPoint = { label: string; value: number; detail?: string; badge?: string };
 export interface ActivityRibbonProps {
   data: ActivityPoint[];
   label?: string;
@@ -25,7 +25,7 @@ export interface ActivityRibbonProps {
   height?: number;
   strokeWidth?: number;
   showGrid?: boolean;
-  showDelta?: boolean;
+
   rounded?: boolean;
   showRange?: boolean;
   className?: string;
@@ -215,7 +215,7 @@ export default function ActivityRibbon({
   strokeWidth = 2.25,
   rounded = true,
   showGrid = true,
-  showDelta = true,
+
   showRange = true,
   className = '',
 }: ActivityRibbonProps) {
@@ -304,8 +304,6 @@ export default function ActivityRibbon({
   };
   const value = formatValue(current.value);
 
-  const prev = data[selected - 1]?.value;
-  const delta = prev != null ? current.value - prev : null;
   const scale = [graphic.top, graphic.top / 2, 0];
   const labels = [...new Set([0, Math.floor(n / 2), n - 1])];
   return (
@@ -336,28 +334,9 @@ export default function ActivityRibbon({
           </svg>
           {label}
         </span>
-        {showDelta && delta !== null && (
-          <span
-            className="inline-flex items-center gap-[5px] font-medium py-[3px] px-[8px] rounded-[8px] text-[12px] leading-[16px] tracking-[-.01em] text-[color:rgb(var(--danger))] bg-[color-mix(in_srgb,currentColor_10%,transparent)] data-[up=true]:text-[color:rgb(var(--success))]"
-            data-up={delta >= 0}
-            title={`${delta.toFixed(1)} percentage points from the previous day`}
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.65"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              style={{ transform: delta < 0 ? 'scaleY(-1)' : undefined }}
-            >
-              <path d={delta === 0 ? 'M2 8h12' : 'M1.5 11.5 6 7l3 3 5.5-6M10 4h4.5v4.5'} />
-            </svg>
-            {delta > 0 ? '+' : ''}
-            {Number(delta.toFixed(1))} pp
+        {current.badge && (
+          <span className="text-right font-medium text-xs py-1 px-2 rounded-lg text-accent bg-accent/10">
+            {current.badge}
           </span>
         )}
       </div>

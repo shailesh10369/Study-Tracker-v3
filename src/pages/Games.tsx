@@ -1,3 +1,4 @@
+import { RacingTrack } from '@/components/subjects/RacingTrack';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Gamepad2, History } from 'lucide-react';
@@ -13,11 +14,13 @@ export default function Games() {
     <section className="games-page math-lab">
       {!playing && (
         <div className="games-intro flex items-center gap-3 flex-wrap">
+          <RacingTrack />
           <div className="flex-1">
             <p className="inline-flex items-center gap-2 text-accent">
               <Gamepad2 size={18} /> MATHS ARCADE
             </p>
             <h2>Games</h2>
+            <span className="boost-hint">Move to steer · Hold to boost</span>
           </div>
           <Link className="lab-control" to="/subjects/maths-calculation?tool=History">
             <History size={16} /> History

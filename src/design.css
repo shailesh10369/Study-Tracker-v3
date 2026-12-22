@@ -184,24 +184,9 @@ details[open] > :not(summary) {
   place-items: center;
   filter: drop-shadow(0 0 17px #669fff30);
 }
-.dial:before {
-  position: absolute;
-  inset: -8px;
-  content: '';
-  border-radius: 50%;
-  background: repeating-conic-gradient(#a6d2ff70 0deg 0.68deg, transparent 0.8deg 6deg);
-  mask: radial-gradient(closest-side, transparent 95%, #000 96%);
-}
-.dial:after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: calc(50% - 5px);
-  width: 10px;
-  height: 10px;
-  background: #b4e2ff;
-  box-shadow: 0 0 16px #6db7ff;
-  border-radius: 50%;
+.dial .comet-dial__figure {
+  font-weight: 650;
+  font-size: 1.26em;
 }
 .alpine-copy {
   max-width: 51%;
@@ -402,7 +387,6 @@ html:is([data-motion='Off'], [data-motion='Reduced']) *::after {
     display: flex;
     scroll-snap-type: x proximity;
     overflow: auto;
-
   }
   .subject-link {
     flex: 0 0 152px;
@@ -636,4 +620,3 @@ html:is([data-motion='Off'], [data-motion='Reduced']) *::after {
 [data-glide='pill']:active > span:last-child {
   transform: scale(0.94);
 }
-

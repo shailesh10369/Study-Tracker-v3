@@ -1,3 +1,6 @@
+import { lazy, Suspense } from 'react';
+import { useSceneMotion } from '@/hooks/useSceneMotion';
+import { useTheme } from '@/features/theme/useTheme';
 import { useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -144,6 +147,28 @@ function Dial({
   );
 }
 
+const Spiral = lazy(() => import('@/components/ui/LineSpiral'));
+function AmbientSpiral() {
+  const motion = useSceneMotion();
+  const { resolved } = useTheme();
+  return motion ? (
+    <div aria-hidden="true" className="timer-spiral">
+      <Suspense fallback={<Contours />}>
+        <Spiral
+          colors={['#b6eaff', '#638bfd', '#8664ff']}
+          lightMode={resolved === 'light'}
+          dpr={0.85}
+          mouseInteraction
+          clickBurst
+          speed={0.6}
+          intro={false}
+        />
+      </Suspense>
+    </div>
+  ) : (
+    <Contours />
+  );
+}
 function Contours() {
   return (
     <svg aria-hidden className="clock-contours" viewBox="0 0 800 400" preserveAspectRatio="none">
@@ -269,7 +294,7 @@ export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredT
   return (
     <section className="focus-stage surface-card grid min-w-0 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(18rem,35%)]">
       <div className={cn('bp-console', ambient && 'bp-ambient')}>
-        {ambient && <Contours />}
+        {ambient && !full && <AmbientSpiral />}
         <div className="relative flex items-center justify-between gap-2">
           <div className="flex rounded-xl border border-line bg-surface/75 p-1">
             {styles.map(({ value, Icon }) => (
@@ -464,7 +489,7 @@ export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredT
             ambient && 'bp-ambient',
           )}
         >
-          {ambient && <Contours />}
+          {ambient && <AmbientSpiral />}
           <DialogTitle className="relative max-w-xl px-6">
             {onBreak ? 'Rest your eyes' : (task?.activity_name ?? 'Focus timer')}
           </DialogTitle>
