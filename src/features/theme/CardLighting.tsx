@@ -1,3 +1,4 @@
+import { prioritizeInput } from '@/lib/sceneBudget';
 import { lazy, Suspense, useEffect } from 'react';
 import { useTheme } from './useTheme';
 import { useSceneMotion } from '@/hooks/useSceneMotion';
@@ -74,7 +75,9 @@ export function CardLighting() {
         target instanceof Element && !!target.closest('button,a,[role=tab]'),
       );
 
-      const card = target instanceof Element ? target.closest<HTMLElement>(cards) : null;
+      const chart = target instanceof Element && !!target.closest('.ribbon-plot,.recharts-wrapper');
+      if (chart) prioritizeInput();
+      const card = !chart && target instanceof Element ? target.closest<HTMLElement>(cards) : null;
       const button =
         target instanceof Element
           ? target.closest<HTMLElement>(
@@ -112,7 +115,7 @@ export function CardLighting() {
     }
 
     function move(event: PointerEvent) {
-      if (event.pointerType !== 'mouse' || event.buttons) {
+      if (event.pointerType !== 'mouse') {
         clear();
         return;
       }
@@ -122,14 +125,18 @@ export function CardLighting() {
     document.addEventListener('pointermove', move, { passive: true });
     document.documentElement.addEventListener('pointerleave', clear);
     window.addEventListener('blur', clear);
-    window.addEventListener('scroll', clear, true);
+    const scroll = () => {
+      prioritizeInput();
+      if (active || control) clear();
+    };
+    window.addEventListener('scroll', scroll, true);
     return () => {
       clear();
       cursor.remove();
       document.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('pointerleave', clear);
       window.removeEventListener('blur', clear);
-      window.removeEventListener('scroll', clear, true);
+      window.removeEventListener('scroll', scroll, true);
     };
   }, []);
   if (!motion) return null;
@@ -144,7 +151,7 @@ export function CardLighting() {
             colorTwo="#359dff"
             motion="breathe"
             ringCount={7}
-            maxDevicePixelRatio={0.65}
+            maxDevicePixelRatio={0.52}
             lineThickness={2}
             followMouse
             mouseInfluence={0.12}
@@ -158,22 +165,22 @@ export function CardLighting() {
     <div className="sky-layer live-aurora" aria-hidden="true">
       <Suspense fallback={null}>
         <Aurora
-          colorStops={['#36e6c6', '#5962ff', '#975bea']}
-          layers={2}
+          colorStops={['#164872', '#26879B', '#43529F']}
+          layers={1}
           speed={0.48}
           mouseInteraction
           lightMode={resolved === 'light'}
-          opacity={light ? 0.45 : 0.82}
-          dpr={0.55}
+          opacity={light ? 0.25 : 0.54}
+          dpr={0.42}
         />
         <div className="absolute inset-0">
           <Particles
-            particleCount={280}
+            particleCount={145}
             shape="sparkle"
             particleColors={light ? ['#6249d3', '#1568b4'] : ['#87eaff', '#c5adff', '#ffffff']}
             particleBaseSize={185}
             speed={0.22}
-            pixelRatio={0.85}
+            pixelRatio={0.65}
             moveParticlesOnHover
             twinkle={0.65}
             lightMode={light}

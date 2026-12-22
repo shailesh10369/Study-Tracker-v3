@@ -5,7 +5,10 @@ const methods: Record<string, string[]> = {
     'Divide the difference by the original, then multiply by 100.',
   ],
   'Part of a number': ['Convert the percentage to a fraction of 100.', 'Multiply this fraction by the base.'],
-  'Fraction to percentage': ['Divide the numerator by the denominator.', 'Multiply by 100 for the percentage.'],
+  'Fraction to percentage': [
+    'Divide the numerator by the denominator.',
+    'Multiply by 100 for the percentage.',
+  ],
   'Successive changes': [
     'Add the two signed changes.',
     'Add their product divided by 100 to include the effect on the new base.',
@@ -20,13 +23,19 @@ const methods: Record<string, string[]> = {
   ],
   Proportion: ['Multiply the second and third terms.', 'Divide by the first term to isolate d.'],
   'Mean proportional': ['Multiply the two values.', 'Take the positive square root.'],
-  'First share in a ratio': ['Add the weights and divide the total by that sum.', 'Multiply by the first weight.'],
+  'First share in a ratio': [
+    'Add the weights and divide the total by that sum.',
+    'Multiply by the first weight.',
+  ],
   'Inverse proportion': [
     'Multiply the original number of workers by the original time.',
     'Divide the work by the new number of workers.',
   ],
   'Arithmetic mean': ['Add all observations once.', 'Divide their sum by the number of observations.'],
-  'First n natural numbers': ['Add the first number (1) to the last number.', 'Divide by two for the midpoint.'],
+  'First n natural numbers': [
+    'Add the first number (1) to the last number.',
+    'Divide by two for the midpoint.',
+  ],
   'New mean after adding x': [
     'Multiply the old mean by the old count and add the new observation.',
     'Divide by the old count plus one.',
@@ -46,12 +55,18 @@ const methods: Record<string, string[]> = {
     'Multiply SP by 100 and divide by this percentage.',
   ],
   'Equal selling prices': ['Square the common rate.', 'Divide by 100 to obtain the overall loss percentage.'],
-  'Discount percentage': ['Subtract SP from MP to find the amount saved.', 'Divide by MP and multiply by 100.'],
+  'Discount percentage': [
+    'Subtract SP from MP to find the amount saved.',
+    'Divide by MP and multiply by 100.',
+  ],
   'Selling price after d% discount': [
     'Subtract the discount percentage from 100.',
     'Multiply MP by this remaining percentage divided by 100.',
   ],
-  'Successive discounts': ['Add the two rates.', 'Subtract their product divided by 100 to remove the overlap.'],
+  'Successive discounts': [
+    'Add the two rates.',
+    'Subtract their product divided by 100 to remove the overlap.',
+  ],
   'Original marked price': [
     'Subtract the discount from 100.',
     'Multiply SP by 100 and divide by the remaining percentage.',
@@ -73,7 +88,10 @@ const methods: Record<string, string[]> = {
     'Add one to the annual rate divided by 100.',
     'Raise this multiplier to the number of years and multiply by principal.',
   ],
-  'Compound interest': ['Find the compound amount with the annual multiplier.', 'Subtract the initial principal.'],
+  'Compound interest': [
+    'Find the compound amount with the annual multiplier.',
+    'Subtract the initial principal.',
+  ],
   'Half-yearly amount': [
     'Halve the annual rate and double the number of periods.',
     'Compound the original amount for that many half-years.',
@@ -113,7 +131,10 @@ const methods: Record<string, string[]> = {
     'Identify the faster and slower objects.',
     'Subtract the lower speed from the higher speed.',
   ],
-  'Relative speed • opposite directions': ['Match the speed units.', 'Add both speeds since each closes the gap.'],
+  'Relative speed • opposite directions': [
+    'Match the speed units.',
+    'Add both speeds since each closes the gap.',
+  ],
   'Equal distance average speed': [
     'Multiply both speeds and double the product.',
     'Divide by the sum of the speeds.',
@@ -124,7 +145,10 @@ const methods: Record<string, string[]> = {
   ],
   'Train crossing a platform': ['Add train length and platform length.', 'Divide by the train speed.'],
   'Trains passing head-on': ['Add train lengths to find the total distance.', 'Divide by the sum of speeds.'],
-  'Overtaking another train': ['Add the lengths of both trains.', 'Divide by the difference in their speeds.'],
+  'Overtaking another train': [
+    'Add the lengths of both trains.',
+    'Divide by the difference in their speeds.',
+  ],
   'Downstream and upstream': [
     'Add the current to boat speed for the downstream result.',
     'Subtract it for the upstream result.',
@@ -189,8 +213,14 @@ const methods: Record<string, string[]> = {
     'Divide the first number by the second and keep the remainder.',
     'Repeat with divisor and remainder until the remainder is zero.',
   ],
-  'Common multiples up to a limit': ['Find the least common multiple.', 'Divide the limit by it and round down.'],
-  'Square of a sum': ['Square both terms and add the squares.', 'Add twice the product of the original terms.'],
+  'Common multiples up to a limit': [
+    'Find the least common multiple.',
+    'Divide the limit by it and round down.',
+  ],
+  'Square of a sum': [
+    'Square both terms and add the squares.',
+    'Add twice the product of the original terms.',
+  ],
   'Square of a difference': [
     'Square both terms and add the squares.',
     'Subtract twice the product of the original terms.',
@@ -252,7 +282,10 @@ const methods: Record<string, string[]> = {
     'Raise n to the number of positions.',
   ],
   'Pie chart angle': ['Divide the category value by the total.', 'Multiply this fraction by 360 degrees.'],
-  'Value from a pie chart': ['Divide the angle by 360 degrees.', 'Multiply the resulting share by the total.'],
+  'Value from a pie chart': [
+    'Divide the angle by 360 degrees.',
+    'Multiply the resulting share by the total.',
+  ],
   'Index number': ['Divide the current value by its base value.', 'Multiply by 100.'],
   'Compound annual growth rate': [
     'Divide ending value by starting value and take the nth root.',
@@ -286,6 +319,10 @@ export function working(item: Formula, values: number[]) {
   const [a, b, c] = values;
   const answer = item.calculate(values);
   if (!answer) return [];
+  if (item.expand) {
+    const steps = item.expand(...values);
+    return steps.length === 2 ? [item.explanation, ...steps] : steps;
+  }
   if (item.steps) return item.steps(a);
   const show = (n: number) => String(Number(n.toPrecision(10)));
   const [hint, how] = methods[item.label] || [item.explanation, 'Substitute the given values.'];
@@ -327,7 +364,15 @@ export function working(item: Formula, values: number[]) {
       break;
     case 'Percentage change':
       line =
-        'Difference = ' + show(a - b) + '.   ' + show(a - b) + ' ÷ ' + b + ' × 100 = ' + show(answer[0]) + '%';
+        'Difference = ' +
+        show(a - b) +
+        '.   ' +
+        show(a - b) +
+        ' ÷ ' +
+        b +
+        ' × 100 = ' +
+        show(answer[0]) +
+        '%';
       break;
     case 'Simple interest':
     case 'Simple amount':
@@ -345,7 +390,14 @@ export function working(item: Formula, values: number[]) {
       break;
     case 'Selling price at p% profit':
       line =
-        'Profit = ' + show((a * b) / 100) + '. SP = ' + a + ' + ' + show((a * b) / 100) + ' = ' + show(answer[0]);
+        'Profit = ' +
+        show((a * b) / 100) +
+        '. SP = ' +
+        a +
+        ' + ' +
+        show((a * b) / 100) +
+        ' = ' +
+        show(answer[0]);
       break;
     case 'Selling price after d% discount':
       line =
@@ -359,5 +411,9 @@ export function working(item: Formula, values: number[]) {
         show(answer[0]);
       break;
   }
-  return [hint, how, line || 'Use ' + item.inputs.map((v, i) => v.short + ' = ' + values[i]).join(', ') + '.'];
+  return [
+    hint,
+    how,
+    line || 'Use ' + item.inputs.map((v, i) => v.short + ' = ' + values[i]).join(', ') + '.',
+  ];
 }

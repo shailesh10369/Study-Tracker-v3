@@ -1,5 +1,6 @@
 // Adapted from React Bits Aurora-TS-TW. See public/REACT-BITS-LICENSE.txt.
 'use client';
+import { deferScene } from '@/lib/sceneBudget';
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 
@@ -400,7 +401,7 @@ const Aurora = ({
       raf = 0;
       if (!visible || document.hidden) return;
       const s = settingsRef.current;
-      if (last && now - last < 32) {
+      if (last && (deferScene(now) || now - last < 40)) {
         raf = requestAnimationFrame(frame);
         return;
       }

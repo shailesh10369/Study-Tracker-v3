@@ -72,7 +72,8 @@
 .scene[data-game='Orbit guard'] {
   background:
     radial-gradient(ellipse at 17% 30%, #353775, transparent 35%),
-    radial-gradient(ellipse at 79% 96%, #0b687d, transparent 57%), linear-gradient(#080c29, #12173d 60%, #0e3d75);
+    radial-gradient(ellipse at 79% 96%, #0b687d, transparent 57%),
+    linear-gradient(#080c29, #12173d 60%, #0e3d75);
 }
 .scene[data-game='Neon rally'] {
   background: linear-gradient(#1d103d, #983f8e 31%, #fa7c75 52%, #191337 54%);
@@ -642,8 +643,8 @@ body .game-run {
 .circuit {
   background-color: #091831;
   background-image:
-    radial-gradient(ellipse at center, #044d67, transparent 70%), linear-gradient(#57ecdd18 1px, transparent 1px),
-    linear-gradient(90deg, #57ecdd18 1px, transparent 1px);
+    radial-gradient(ellipse at center, #044d67, transparent 70%),
+    linear-gradient(#57ecdd18 1px, transparent 1px), linear-gradient(90deg, #57ecdd18 1px, transparent 1px);
   background-size:
     auto,
     28px 28px,
@@ -1070,12 +1071,11 @@ body .game-run {
   }
   .game-tile:first-child {
     grid-column: 1/-1;
-    display: flex;
-    align-items: center;
+    display: block;
   }
   .game-tile:first-child .scene {
-    height: 46px;
-    width: 40%;
+    height: 72px;
+    width: 100%;
   }
   .game-tile .tile-text {
     padding: 8px;
@@ -1097,5 +1097,4 @@ body .game-run {
   .field-hud .arc-points {
     display: none;
   }
-
 }

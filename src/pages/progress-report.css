@@ -42,3 +42,107 @@
     font-size: 12px;
   }
 }
+
+.daily-collage {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.daily-collage > section {
+  grid-column: auto;
+}
+.daily-collage > [aria-label='Daily completion chart'] {
+  order: -1;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  align-items: center;
+}
+.ribbon-plot {
+  height: clamp(145px, 34vw, 245px) !important;
+}
+.day-dot {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: var(--ac-ink);
+  box-shadow: 0 0 0 1px var(--ac-base);
+}
+.daily-collage .recharts-wrapper {
+  max-width: 100%;
+}
+@media (min-width: 1024px) {
+  .daily-collage {
+    grid-template-columns: minmax(0, 1.55fr) minmax(315px, 1fr);
+  }
+  .daily-collage > [aria-label='Daily completion chart'] {
+    grid-row: span 2;
+  }
+  .daily-collage > [aria-label='Study time chart'] {
+    padding: 14px 16px;
+  }
+}
+.report-stat .report-fill {
+  background: linear-gradient(110deg, var(--progress-a), var(--progress-b));
+  box-shadow: 0 0 8px var(--progress-b);
+}
+.report-stat .text-accent {
+  --progress-a: #6d72fa;
+  --progress-b: #52dcef;
+}
+.report-stat .text-info {
+  --progress-a: #3658ff;
+  --progress-b: #8aaaff;
+}
+.report-stat .text-success {
+  --progress-a: #079f92;
+  --progress-b: #5ae89a;
+}
+.report-stat .text-orange {
+  --progress-a: #fe677d;
+  --progress-b: #ffbd51;
+}
+
+.progress-content .recharts-pie-sector path,
+.progress-content .recharts-rectangle {
+  transition:
+    filter 0.18s,
+    opacity 0.18s,
+    transform 0.2s;
+  transform-origin: center;
+}
+.progress-content .recharts-pie-sector:hover path {
+  filter: brightness(1.24);
+  transform: scale(1.055);
+}
+.progress-content .recharts-bar-rectangle:hover path {
+  filter: brightness(1.19);
+}
+.progress-content .recharts-tooltip-wrapper {
+  pointer-events: none !important;
+}
+.progress-content > section:nth-child(n + 5),
+.progress-content > div:nth-child(n + 5) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+.daily-collage > [aria-label='Daily completion chart'] > div {
+  min-width: 0;
+  width: 100% !important;
+}
+.daily-collage .ribbon-plot {
+  isolation: isolate;
+}
+.daily-collage .day-dot {
+  z-index: -1;
+}
+
+.day-dot[data-upcoming='true'] {
+  height: 9px;
+  width: 1px;
+  background: rgb(var(--muted) / 0.5);
+  border-radius: 1px;
+}

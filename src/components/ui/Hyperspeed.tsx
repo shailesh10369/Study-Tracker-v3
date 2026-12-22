@@ -1,5 +1,6 @@
 // React Bits Hyperspeed TS-TW, adapted for Study Tracker. See public/REACT-BITS-LICENSE.txt.
 'use client';
+import { deferScene } from '@/lib/sceneBudget';
 
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
@@ -985,7 +986,7 @@ const Hyperspeed = ({
       }
       if (!alive) return;
       const s = settingsRef.current;
-      if (last && now - last < 22) {
+      if (last && (deferScene(now) || now - last < 22)) {
         if (state.visible) raf = requestAnimationFrame(frame);
         return;
       }

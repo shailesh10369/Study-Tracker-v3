@@ -1,5 +1,6 @@
 // React Bits LineSpiral TS-TW, adapted for Study Tracker. See public/REACT-BITS-LICENSE.txt.
 'use client';
+import { deferScene } from '@/lib/sceneBudget';
 
 import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
 
@@ -795,7 +796,7 @@ const LineSpiral = ({
         return;
       }
       const s = settingsRef.current;
-      if (last && now - last < 32) {
+      if (last && (deferScene(now) || now - last < 32)) {
         raf = requestAnimationFrame(frame);
         return;
       }

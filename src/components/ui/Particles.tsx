@@ -1,5 +1,6 @@
 // React Bits Particles TS-TW, adapted for Study Tracker. See public/REACT-BITS-LICENSE.txt.
 'use client';
+import { deferScene } from '@/lib/sceneBudget';
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 
@@ -808,7 +809,7 @@ const Particles = ({
       raf = 0;
       if (!visible || document.hidden) return;
       const s = settingsRef.current;
-      if (last && now - last < 32) {
+      if (last && (deferScene(now) || now - last < 40)) {
         raf = requestAnimationFrame(frame);
         return;
       }

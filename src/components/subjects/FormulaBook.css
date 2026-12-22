@@ -55,27 +55,7 @@
   color: rgb(var(--warning));
   background: rgb(var(--warning) / 0.08);
 }
-.bp-formula summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  min-height: 42px;
-  border-top: 1px solid rgb(var(--line));
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  color: rgb(var(--accent));
-}
-.bp-formula summary::-webkit-details-marker {
-  display: none;
-}
-.bp-formula summary svg {
-  transition: transform 0.2s;
-}
-.bp-formula details[open] summary svg {
-  transform: rotate(180deg);
-}
+
 .bp-equation-stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -150,5 +130,130 @@
   }
   .bp-formula-tools select {
     flex-basis: 100%;
+  }
+}
+
+.bp-formula-book .formula-grid {
+  align-items: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+}
+.bp-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.open-solution {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 13px 0 9px;
+  border-top: 1px solid rgb(var(--line));
+  margin-top: auto;
+  color: rgb(var(--accent));
+  font-size: 13px;
+  text-align: left;
+}
+.open-solution svg {
+  transition: transform 0.23s;
+}
+.open-solution:hover svg {
+  transform: translateX(3px);
+}
+.solution-sheet {
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  width: min(568px, calc(100vw - 24px));
+  border: 1px solid rgb(var(--line));
+  border-radius: 20px;
+  max-height: 86dvh;
+  overflow: auto;
+  margin: auto;
+  padding: 0;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 120px #0005;
+}
+.solution-sheet::backdrop {
+  background: #030713ad;
+  backdrop-filter: blur(4px);
+}
+.solution-sheet[open] {
+  animation: bp-formula-in 0.24s ease-out;
+}
+.sheet-body {
+  padding: 0 20px 18px;
+}
+.sheet-body header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 0;
+  background: rgb(var(--surface));
+  font-weight: 650;
+}
+.sheet-body header button {
+  padding: 8px;
+}
+.sheet-body .bp-equation {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.exam-question {
+  padding: 14px;
+  background: rgb(var(--accent) / 0.09);
+  border-left: 3px solid rgb(var(--accent));
+  color: rgb(var(--ink));
+  border-radius: 5px 12px 12px 5px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.exam-question strong {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+  color: rgb(var(--accent));
+}
+.practice-reader {
+  display: grid;
+  gap: 16px;
+}
+.practice-reader details {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgb(var(--line));
+  font-size: 14px;
+  line-height: 1.6;
+}
+.practice-reader summary {
+  color: rgb(var(--accent));
+  cursor: pointer;
+}
+.practice-reader details p {
+  margin: 12px 0;
+}
+body:has(.solution-sheet[open]) {
+  overflow: hidden;
+}
+.sheet-body .worked-steps {
+  line-height: 1.6;
+  gap: 12px;
+  padding: 5px;
+}
+.sheet-body .bp-formula-values {
+  grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
+}
+@media (max-width: 420px) {
+  .sheet-body {
+    padding: 0 12px 12px;
+  }
+  .sheet-body .bp-formula-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

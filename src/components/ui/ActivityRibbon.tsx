@@ -14,6 +14,7 @@ import {
 export type ActivityPoint = { label: string; value: number; detail?: string; badge?: string };
 export interface ActivityRibbonProps {
   data: ActivityPoint[];
+  recorded?: number;
   label?: string;
   unit?: string;
   index?: number;
@@ -167,7 +168,7 @@ const compact = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   maximumFractionDigits: 2,
 });
-function trace(data: ActivityPoint[], rounded: boolean) {
+function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
   const values = data.map((p) => Math.max(0, p.value));
   const top = 100;
   const last = values.length - 1;
@@ -179,7 +180,7 @@ function trace(data: ActivityPoint[], rounded: boolean) {
     if (i === last) return left;
     return left * right > 0 ? (2 * left * right) / (left + right) : 0;
   });
-  const step = 1000 / Math.max(1, last);
+  const step = 1000 / Math.max(1, slots - 1);
   const d = y
     .map((v, i) => {
       if (i === 0) return `M0 ${v}`;
@@ -189,6 +190,7 @@ function trace(data: ActivityPoint[], rounded: boolean) {
     .join('');
   const sampleY = (f: number) => {
     if (last < 1) return y[0] ?? 100;
+    f = Math.min(1, (f * (slots - 1)) / last);
     const i = Math.min(Math.floor(f * last), last - 1);
     const u = f * last - i;
     if (!rounded) return y[i] + (y[i + 1] - y[i]) * u;
@@ -198,11 +200,12 @@ function trace(data: ActivityPoint[], rounded: boolean) {
       u * (1 - u) * ((1 - u) * tangent[i] - u * tangent[i + 1])
     );
   };
-  return { d: last === 0 ? `M0 ${y[0]}H1000` : d, sampleY, top };
+  return { end: slots === 1 ? 1000 : last * step, d: slots === 1 ? `M0 ${y[0]}H1000` : d, sampleY, top };
 }
 
 export default function ActivityRibbon({
   data,
+  recorded = data.length,
   label = 'Daily completion',
   unit = '',
   index,
@@ -220,11 +223,11 @@ export default function ActivityRibbon({
   className = '',
 }: ActivityRibbonProps) {
   const n = data.length;
-  const [cursor, setCursor] = useState(defaultIndex ?? Math.max(0, n - 1));
+  const [cursor, setCursor] = useState(defaultIndex ?? Math.max(0, recorded - 1));
   const selected = clamp(index ?? cursor, n);
   const [engaged, setEngaged] = useState(false);
 
-  const graphic = useMemo(() => trace(data, rounded), [data, rounded]);
+  const graphic = useMemo(() => trace(data.slice(0, recorded), rounded, n), [data, recorded, rounded, n]);
   const measure = useMemo(
     () =>
       data.reduce((widest, p) => {
@@ -246,13 +249,23 @@ export default function ActivityRibbon({
     const resize = () => {
       const width = el.clientWidth,
         half = stamp.offsetWidth / 2;
-      const boxes = ticks.map((tick) => {
+      const stride = Math.max(1, Math.ceil((ticks.length * (n > 10 ? 19 : 50)) / width));
+      const boxes = ticks.map((tick, i) => {
         const left = Number(tick.dataset.tick) * (width - tick.offsetWidth);
-        return { tick, left, right: left + tick.offsetWidth };
+        return {
+          tick,
+          left,
+          right: left + tick.offsetWidth,
+          keep: i === n - 1 || (i % stride === 0 && n - 1 - i >= stride * 0.72),
+        };
       });
       layoutLabels.current = (f) => {
         const x = Math.min(width - 12, Math.max(12, width * f));
-        for (const { tick, left, right } of boxes) {
+        for (const { tick, left, right, keep } of boxes) {
+          if (!keep) {
+            tick.style.opacity = '0';
+            continue;
+          }
           const gap = Math.max(left - x, x - right) - half;
           tick.style.opacity = String(Math.max(0, Math.min(1, (gap - 4) / 12)));
         }
@@ -302,10 +315,14 @@ export default function ActivityRibbon({
     const bounds = e.currentTarget.getBoundingClientRect();
     if (bounds.width) choose(((n - 1) * (e.clientX - bounds.left)) / bounds.width);
   };
-  const value = formatValue(current.value);
+  const future = selected >= recorded;
+  const value = future ? '—' : formatValue(current.value);
 
   const scale = [graphic.top, graphic.top / 2, 0];
-  const labels = [...new Set([0, Math.floor(n / 2), n - 1])];
+  const delta =
+    !future && selected > 0 ? Number((current.value - data[selected - 1].value).toFixed(1)) : null;
+  const labels = Array.from({ length: n }, (_, i) => i);
+
   return (
     <div
       className={`[--ac-muted:rgb(var(--muted))] [--ac-base:rgb(var(--surface))] text-ink max-w-full text-sm tabular-nums select-none ${className}`}
@@ -334,10 +351,28 @@ export default function ActivityRibbon({
           </svg>
           {label}
         </span>
-        {current.badge && (
-          <span className="text-right font-medium text-xs py-1 px-2 rounded-lg text-accent bg-accent/10">
-            {current.badge}
+        {delta !== null ? (
+          <span
+            title={'Change in percentage points since ' + data[selected - 1].label}
+            className={
+              'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ' +
+              (delta > 0
+                ? 'bg-success/10 text-success'
+                : delta < 0
+                  ? 'bg-danger/10 text-danger'
+                  : 'bg-surface-3 text-muted')
+            }
+          >
+            <span aria-hidden>{delta > 0 ? '↗' : delta < 0 ? '↘' : '→'}</span>
+            {delta > 0 ? '+' : ''}
+            {delta} pp
           </span>
+        ) : (
+          current.badge && (
+            <span className="text-right font-medium text-xs py-1 px-2 rounded-lg text-accent bg-accent/10">
+              {current.badge}
+            </span>
+          )
         )}
       </div>
       <div className="flex items-baseline gap-[8px] mt-[6px] mb-[22px] flex-wrap" aria-hidden="true">
@@ -348,12 +383,12 @@ export default function ActivityRibbon({
         <div
           role="slider"
           aria-label={label}
-          aria-valuetext={`${current.label}, ${value} ${unit}`}
+          aria-valuetext={future ? current.detail : `${current.label}, ${value} ${unit}`}
           aria-valuenow={selected}
           aria-valuemin={0}
           aria-valuemax={n - 1}
           tabIndex={0}
-          className="group relative flex-1 min-w-0 touch-pan-y cursor-crosshair [-webkit-tap-highlight-color:transparent] rounded-[4px] focus-visible:[outline:1px_solid_#8889] outline-offset-[5px]"
+          className="group ribbon-plot relative flex-1 min-w-0 touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-[4px] focus-visible:[outline:1px_solid_#8889] outline-offset-[5px]"
           style={{ height }}
           ref={plot}
           data-engaged={engaged}
@@ -423,8 +458,8 @@ export default function ActivityRibbon({
             <path
               d={graphic.d}
               vectorEffect="non-scaling-stroke"
-              stroke="currentColor"
-              opacity=".23"
+              stroke="var(--ac-ink)"
+              opacity=".87"
               strokeWidth={strokeWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -434,7 +469,7 @@ export default function ActivityRibbon({
                 clipPath: 'inset(-10% calc(100% - var(--ac-x)) -10% -1%)',
               }}
             >
-              <path d={graphic.d + 'L1000 100H0Z'} fill={`url(#${id})`} />
+              <path d={graphic.d + 'L' + graphic.end + ' 100H0Z'} fill={`url(#${id})`} />
               <path
                 d={graphic.d}
                 vectorEffect="non-scaling-stroke"
@@ -450,9 +485,21 @@ export default function ActivityRibbon({
             aria-hidden="true"
           />
           <div
+            hidden={future}
             className="absolute left-[var(--ac-x)] top-[var(--ac-y)] -translate-x-1/2 -translate-y-1/2 size-[10px] rounded-full bg-[var(--ac-ink)] shadow-[0_0_0_2px_var(--ac-base),0_0_0_6px_color-mix(in_srgb,var(--ac-ink)_18%,transparent)] pointer-events-none motion-safe:[transition:width_.18s_ease-out,height_.18s_ease-out] motion-safe:group-data-[engaged=true]:size-[12px]"
             aria-hidden="true"
           />
+          {n <= 62 &&
+            data.map((p, i) => (
+              <i
+                key={i}
+                aria-hidden="true"
+                data-day={p.label}
+                className="day-dot"
+                data-upcoming={i >= recorded}
+                style={{ left: (n === 1 ? 50 : (i * 100) / (n - 1)) + '%', top: 100 - p.value + '%' }}
+              />
+            ))}
           {showRange &&
             labels.map((i) => {
               const at = n === 1 ? 0.5 : i / (n - 1);
@@ -468,7 +515,7 @@ export default function ActivityRibbon({
                     opacity: 0,
                   }}
                 >
-                  {data[i].label}
+                  {n > 10 ? data[i].label.split(' ')[0] : data[i].label}
                 </span>
               );
             })}
@@ -491,7 +538,9 @@ export default function ActivityRibbon({
           </div>
         )}
       </div>
-      <p className="text-xs text-muted min-h-8 mt-3">{current.detail}</p>
+      <p className="text-xs text-muted min-h-8 mt-3">
+        {current.detail} {current.badge?.includes('sessions done') && ' · ' + current.badge}
+      </p>
     </div>
   );
 }

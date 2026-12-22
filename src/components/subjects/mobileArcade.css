@@ -430,3 +430,33 @@
     overflow-wrap: anywhere;
   }
 }
+
+@media (max-width: 600px) {
+  .game-setup .arcade-picker .game-tile:first-child {
+    display: block;
+  }
+  .game-setup .arcade-picker .game-tile:first-child .scene {
+    display: block;
+    width: 100%;
+    height: 74px;
+    background:
+      radial-gradient(ellipse at 50% 120%, #225db8, transparent 74%),
+      linear-gradient(115deg, #14183b, #0a2557 46%, #321e59);
+  }
+  .game-setup .arcade-picker .game-tile:first-child .tile-text {
+    padding: 6px;
+    justify-content: center;
+  }
+  .game-setup .arcade-picker .game-tile:first-child .tile-text svg:last-child {
+    margin-left: 3px;
+  }
+  .game-setup .classic-art i,
+  .game-setup .classic-art b {
+    display: block;
+    font-size: 13px;
+    opacity: 0.72;
+  }
+  .game-setup .classic-art {
+    font-size: 18px;
+  }
+}

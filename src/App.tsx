@@ -17,7 +17,7 @@ const Login = lazy(() => import('@/pages/Login'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const SetupRequired = lazy(() => import('@/pages/SetupRequired'));
 
-const GamesPage = lazy(()=>import('@/pages/Games'))
+const GamesPage = lazy(() => import('@/pages/Games'));
 const TimerPage = lazy(() => import('@/pages/Timer'));
 
 const Progress = lazy(() => import('@/pages/Progress'));
@@ -131,7 +131,7 @@ function PublicOnlyRoute() {
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
   return null;
 }
@@ -150,7 +150,7 @@ function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route index element={<Dashboard />} />
-          <Route path="/games" element={<GamesPage/>}/>
+          <Route path="/games" element={<GamesPage />} />
           <Route path="/timer" element={<TimerPage />} />
           <Route path="/subjects/:slug" element={<SubjectPage />} />
           <Route path="/study-plan" element={<StudyPlan />} />
@@ -187,8 +187,8 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: bo
             Something went wrong on this screen
           </h1>
           <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
-            Your saved data is safe. Reload the page to reopen Study Tracker. If the problem repeats, check the browser
-            console for details.
+            Your saved data is safe. Reload the page to reopen Study Tracker. If the problem repeats, check
+            the browser console for details.
           </p>
           <Button className="mt-4" onClick={() => window.location.reload()}>
             <RefreshCw className="h-4 w-4" /> Reload Study Tracker

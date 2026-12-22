@@ -1,13 +1,25 @@
-/* Keep native wheel, touch and keyboard scrolling without visible tracks. */
-html,
-body,
-body * {
-  scrollbar-width: none !important;
+/* Keep the document scroll thumb visible and leave compact inner scrollers unobtrusive. */
+html {
+  scrollbar-color: rgb(var(--accent) / 0.65) rgb(var(--bg));
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
 }
-::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
+body * {
+  scrollbar-width: none;
+}
+body *::-webkit-scrollbar {
+  display: none;
+}
+html::-webkit-scrollbar {
+  width: 10px;
+}
+html::-webkit-scrollbar-thumb {
+  background: rgb(var(--accent) / 0.65);
+  border: 2px solid rgb(var(--bg));
+  border-radius: 10px;
+}
+html::-webkit-scrollbar-track {
+  background: rgb(var(--bg));
 }
 .exam-row {
   display: flex;

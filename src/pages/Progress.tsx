@@ -281,27 +281,47 @@ export default function Progress() {
   }, [rangeTasks, subjectData]);
   const subjectTotalActual = subjectTime.reduce((sum, item) => sum + item.actual, 0);
 
+  // Keep future calendar slots out of recorded values and all KPI denominators.
+  const calendarEnd =
+    period === 'week'
+      ? getWeekRange(today, weekStartsOn).end
+      : period === 'month'
+        ? getMonthRange(today).end
+        : range.end;
+  const upcoming = useMemo(
+    () => (calendarEnd > range.end ? dateKeyRange(addDaysKey(range.end, 1), calendarEnd) : []),
+    [calendarEnd, range.end],
+  );
   const completionData = useMemo(
     () =>
-      series.map((point) => ({
-        label: formatShortDate(point.date),
-        value: round1(point.completionPct),
-        badge: point.isRestDay
-          ? 'Rest day'
-          : point.academicCount
-            ? point.completedCount + '/' + point.academicCount + ' sessions done'
-            : 'No sessions',
-        detail:
-          formatDayAndDate(point.date) +
-          ' · ' +
-          (point.isRestDay
+      series
+        .map((point) => ({
+          label: formatShortDate(point.date),
+          value: round1(point.completionPct),
+          badge: point.isRestDay
             ? 'Rest day'
-            : formatDuration(point.actualMinutes) +
-              ' recorded / ' +
-              formatDuration(point.plannedMinutes) +
-              ' planned'),
-      })),
-    [series],
+            : point.academicCount
+              ? point.completedCount + '/' + point.academicCount + ' sessions done'
+              : 'No sessions',
+          detail:
+            formatDayAndDate(point.date) +
+            ' · ' +
+            (point.isRestDay
+              ? 'Rest day'
+              : formatDuration(point.actualMinutes) +
+                ' recorded / ' +
+                formatDuration(point.plannedMinutes) +
+                ' planned'),
+        }))
+        .concat(
+          upcoming.map((date) => ({
+            label: formatShortDate(date),
+            value: 0,
+            badge: 'Upcoming',
+            detail: formatDayAndDate(date) + ' · Upcoming',
+          })),
+        ),
+    [series, upcoming],
   );
 
   const week = getWeekRange(range.end, weekStartsOn);
@@ -604,7 +624,7 @@ export default function Progress() {
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="progress-content space-y-4 sm:space-y-5">
       {header}
 
       {todaySummary && todaySummary.isRestDay ? (
@@ -651,13 +671,13 @@ export default function Progress() {
               <ProgressBar
                 className={cn('mt-auto', kpi.color)}
                 value={kpi.fill}
-                indicatorClassName="bg-current"
+                indicatorClassName="report-fill"
               />
             </div>
           ),
         }))}
       />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="daily-collage">
         <section
           aria-label="Day by day"
           className="surface-card min-w-0 p-4 lg:col-span-5 2xl:col-span-4 flex flex-col justify-center"
@@ -668,7 +688,7 @@ export default function Progress() {
               {formatShortDate(week.start)} – {formatShortDate(week.end)}
             </span>
           </div>
-          <div className="mt-5 grid grid-cols-7 gap-1">
+          <div className="mt-3 grid grid-cols-7 gap-1">
             {weekDays.map((date) => {
               const point = weekPoints.find((p) => p.date === date);
               const future = date > today;
@@ -686,7 +706,7 @@ export default function Progress() {
                   <strong className="h-4 tabular-nums">{value}</strong>
                   <div
                     className={cn(
-                      'relative h-24 lg:h-32 w-full max-w-10 rounded-xl overflow-hidden',
+                      'relative h-24 lg:h-[92px] w-full max-w-10 rounded-xl overflow-hidden',
                       future ? 'border border-dashed border-line' : 'bg-surface-3/80',
                     )}
                   >
@@ -705,10 +725,11 @@ export default function Progress() {
           aria-label="Daily completion chart"
         >
           <ActivityRibbon
-            key={range.start + range.end}
+            key={period + range.start + range.end}
+            recorded={series.length}
             data={completionData}
-            width={1200}
-            height={120}
+            width={600}
+            height={234}
             formatValue={formatCompletion}
             color={resolved === 'dark' ? '#a99aff' : '#654ad6'}
           />
@@ -726,16 +747,21 @@ export default function Progress() {
               </span>
             </p>
           </div>
-          <div className="mt-4 h-[180px] w-full">
+          <div className="mt-2 h-[132px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 accessibilityLayer
-                syncId="report"
                 data={timeData}
                 barGap={2}
                 margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
               >
                 <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+                <defs>
+                  <linearGradient id="daily-ink" x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#65e4ed" />
+                    <stop offset="1" stopColor="#5869f6" />
+                  </linearGradient>
+                </defs>
                 <XAxis
                   dataKey="date"
                   tick={AXIS_TICK}
@@ -752,10 +778,11 @@ export default function Progress() {
                   width={60}
                   allowDecimals={false}
                 />
-                <Tooltip content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
+                <Tooltip isAnimationActive={false} content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
                 <Bar
                   dataKey="minutes"
-                  fill="rgb(var(--info))"
+                  activeBar={{ fill: 'rgb(var(--accent))' }}
+                  fill="url(#daily-ink)"
                   radius={[5, 5, 1, 1]}
                   maxBarSize={30}
                   isAnimationActive={!reduceMotion}
@@ -763,6 +790,7 @@ export default function Progress() {
                 />
                 <Bar
                   dataKey="planned"
+                  activeBar={{ fill: 'rgb(var(--muted)/.75)' }}
                   fill="rgb(var(--faint) / 0.4)"
                   radius={[5, 5, 1, 1]}
                   maxBarSize={30}
@@ -901,9 +929,10 @@ export default function Progress() {
                     tickLine={false}
                     axisLine={false}
                   />
-                  <Tooltip content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
+                  <Tooltip isAnimationActive={false} content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
                   <Bar
                     dataKey="accuracy"
+                    activeBar={{ stroke: 'rgb(var(--ink))', strokeWidth: 1.5 }}
                     radius={[0, 4, 4, 0]}
                     maxBarSize={18}
                     isAnimationActive={!reduceMotion}

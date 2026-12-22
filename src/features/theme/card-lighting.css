@@ -112,8 +112,8 @@ html.light[data-palette='live'] {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 65% 0%, #7161fc33, transparent 65%),
-    radial-gradient(ellipse at 20% 15%, #2adbc426, transparent 55%);
+    radial-gradient(ellipse at 65% 0%, #1c59932b, transparent 65%),
+    radial-gradient(ellipse at 20% 15%, #10596429, transparent 55%);
 }
 html[data-palette='live'] .surface-card {
   background-color: rgb(var(--surface) / 0.82);
@@ -198,7 +198,7 @@ html[data-palette='live']:not([data-motion='Off'], [data-motion='Reduced']) .liv
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 38% 70% at 35% 0%, #5be9cc2b, transparent);
+  background: radial-gradient(ellipse 38% 70% at 35% 0%, #19697b18, transparent);
   animation: live-sky 14s ease-in-out infinite alternate;
 }
 @keyframes live-sky {
@@ -241,10 +241,11 @@ html[data-palette='live']:not([data-motion='Off'], [data-motion='Reduced']) .liv
 }
 @media (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
   html:not([data-motion='Off'], [data-motion='Reduced']) body {
-    cursor:
+    --study-arrow:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26'%3E%3Cpath d='M2 2 L20 15 L12 16 L7 23 Z' fill='%232979df' stroke='white' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E")
         2 2,
       auto;
+    cursor: var(--study-arrow);
   }
   html:not([data-motion='Off'], [data-motion='Reduced']) .study-pointer:not([hidden]) {
     display: block;
@@ -299,4 +300,32 @@ html[data-palette='live']:not([data-motion='Off'], [data-motion='Reduced']) .liv
 html:is([data-motion='Off'], [data-motion='Reduced'])
   :is(.water-fill, .water-fill::after, .water-fill::before, .retro-road, .game-run *) {
   animation: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body :is(.recharts-wrapper, .ribbon-plot, .recharts-wrapper *, .ribbon-plot *) {
+    cursor: var(--study-arrow, auto) !important;
+  }
+}
+html {
+  overflow-x: clip;
+}
+html[data-motion='Off'] .page-enter,
+html[data-motion='Reduced'] .page-enter {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: page-arrival 0.34s cubic-bezier(0.2, 0.78, 0.24, 1) both;
+  }
+  @keyframes page-arrival {
+    from {
+      opacity: 0.45;
+      transform: translate3d(var(--arrive-x, 0px), var(--arrive-y, 12px), 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }

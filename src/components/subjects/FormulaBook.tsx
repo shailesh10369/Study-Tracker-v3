@@ -1,3 +1,4 @@
+import { question, revision } from '@/features/subjects/examQuestions';
 import { working } from '@/features/subjects/working';
 import { practiceKey } from '@/features/subjects/drill';
 import { memo, useEffect, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Calculator,
-  ChevronDown,
+  X,
   Eye,
   EyeOff,
   History,
@@ -48,6 +49,10 @@ function Example({ item }: { item: Formula }) {
   const answer = values.some((v) => !v.trim()) ? null : item.solution(values.map(Number));
   return (
     <div className="bp-solution">
+      <div className="exam-question">
+        <strong>Question</strong>
+        <p>{question(item, values)}</p>
+      </div>
       <p>{item.condition}</p>
       <p className="text-xs">Change the numbers below to recalculate each step.</p>
       <div className="flex items-center justify-between gap-2">
@@ -96,6 +101,7 @@ function Example({ item }: { item: Formula }) {
                 </li>
               ))}
             </ol>
+            <strong className="text-accent">Answer</strong>
             <Equation tex={answer} />
           </>
         ) : (
@@ -115,6 +121,12 @@ const modes = [
 export function FormulaBook({ id }: { id: string }) {
   const starKey = practiceKey(id, 'formulas'),
     recentKey = 'bp.formulaRecent.' + id;
+  const [selected, select] = useState<Formula | null>(null);
+  const solution = useRef<HTMLDialogElement>(null);
+  const [practice, setPractice] = useState<number | null>(null);
+  useEffect(() => {
+    if (selected || practice !== null) solution.current?.showModal();
+  }, [selected, practice]);
   const [stars, setStars] = useState(() => read(starKey));
   const [recent, setRecent] = useState(() => read(recentKey));
   const [error, setError] = useState('');
@@ -240,8 +252,14 @@ export function FormulaBook({ id }: { id: string }) {
       }}
     >
       <div className="bp-formula-tools" ref={top}>
+        <button className="lab-control" type="button" onClick={() => setPractice(0)}>
+          Bank exam practice
+        </button>
         <div className="relative min-w-0 flex-[2_1_15rem]">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+          />
           <input
             type="search"
             aria-label="Search all formulas"
@@ -363,18 +381,17 @@ export function FormulaBook({ id }: { id: string }) {
                     ))}
                   </div>
                   <p className="text-[13px] leading-relaxed text-muted">{item.explanation}</p>
-                  <details
-                    className="mt-3"
-                    onToggle={(event) => {
-                      if (event.currentTarget.open) view(label);
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      view(label);
+                      select(item);
                     }}
+                    className="open-solution"
                   >
-                    <summary>
-                      <span>Step-by-step example & calculator</span>
-                      <ChevronDown size={15} />
-                    </summary>
-                    <Example item={item} />
-                  </details>
+                    Step-by-step example &amp; calculator <ArrowRight size={15} />
+                  </button>
                 </>
               ) : (
                 <div className="bp-equation-stage">
@@ -402,6 +419,71 @@ export function FormulaBook({ id }: { id: string }) {
         </p>
       )}
       {pages > 1 && !cards && pager}
+      {(selected || practice !== null) && (
+        <dialog
+          aria-label={selected?.label ?? 'Bank exam practice'}
+          className="solution-sheet"
+          ref={solution}
+          onClose={() => {
+            select(null);
+            setPractice(null);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) solution.current?.close();
+          }}
+        >
+          <div className="sheet-body">
+            <header>
+              <h3>{selected?.label ?? 'Bank exam practice'}</h3>
+              <button
+                type="button"
+                aria-label="Close solution"
+                className="lab-control"
+                onClick={() => solution.current?.close()}
+              >
+                <X size={17} />
+              </button>
+            </header>
+            {selected && (
+              <>
+                <Equation tex={selected.tex} />
+                <Example item={selected} />
+              </>
+            )}
+            {practice !== null && (
+              <div key={practice} className="practice-reader">
+                <div className="text-xs font-semibold text-accent">
+                  {practice + 1} / {revision.length} · {revision[practice][0]}
+                </div>
+                <p className="exam-question">{revision[practice][1]}</p>
+                <details>
+                  <summary>Show working</summary>
+                  <p>{revision[practice][2]}</p>
+                  <strong>{revision[practice][3]}</strong>
+                </details>
+                <div className="flex justify-between">
+                  <button
+                    type="button"
+                    className="lab-control"
+                    disabled={!practice}
+                    onClick={() => setPractice(practice - 1)}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="lab-action"
+                    onClick={() => setPractice((practice + 1) % revision.length)}
+                  >
+                    {practice === revision.length - 1 ? 'Restart' : 'Next question'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </dialog>
+      )}
     </section>
   );
   return (

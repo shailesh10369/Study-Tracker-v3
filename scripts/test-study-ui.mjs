@@ -29,26 +29,13 @@ async function test(width, height) {
     const hit = page.locator('.task-hit').first();
     await hit.waitFor({ timeout: 45000 });
     if (await btn('Dismiss').isVisible()) await click('Dismiss');
-    const dial = page.getByRole('slider', { name: 'Daily completion preview' });
+    const dial = page.getByRole('meter', { name: 'Day complete' });
     await dial.waitFor();
-    const bounds = await dial.boundingBox();
-    const initial = await dial.getAttribute('aria-valuenow');
-    const dx = bounds.x + bounds.width / 2,
-      dy = bounds.y + bounds.height / 2;
-    await page.mouse.move(dx, dy - bounds.height * 0.38);
-    await page.mouse.down();
-    await page.mouse.move(dx + bounds.width * 0.38, dy, { steps: 4 });
-    await page.mouse.up();
-    await page.waitForFunction(
-      (initial) => document.querySelector('.dial [role=slider]')?.getAttribute('aria-valuenow') !== initial,
-      initial,
-    );
-    await page.mouse.move(4, 4);
-    await page.waitForFunction(
-      (initial) => document.querySelector('.dial [role=slider]')?.getAttribute('aria-valuenow') === initial,
-      initial,
-    );
-    console.log('Dial restored', width);
+    const original = await dial.getAttribute('aria-valuenow');
+    await dial.hover();
+    assert.equal(await dial.getAttribute('aria-valuenow'), original);
+    assert.equal(await page.locator('.dial [role=slider]').count(), 0);
+    console.log('Read-only gauge', width);
     const modal = page.getByRole('dialog', { name: 'Update status' });
     if (width === 1366) {
       await page.locator('.magic-rings canvas').waitFor({ state: 'attached' });
@@ -56,7 +43,7 @@ async function test(width, height) {
       await page.mouse.move(258, 110);
       const pointer = page.locator('.study-pointer:not([hidden])');
       await pointer.waitFor({ state: 'attached' });
-      assert.equal(await pointer.evaluate(el => getComputedStyle(el, '::before').width), '26px');
+      assert.equal(await pointer.evaluate((el) => getComputedStyle(el, '::before').width), '26px');
       const edge = async (delta) =>
         page.locator('main').evaluate((main, delta) => {
           main.dispatchEvent(new WheelEvent('wheel', { deltaY: delta }));
@@ -108,9 +95,40 @@ async function test(width, height) {
     await chart.scrollIntoViewIfNeeded();
     await chart.hover();
     await shot('ribbon');
+    const inside = await chart.evaluate((el) => {
+      const b = el.getBoundingClientRect(),
+        p = el.closest('section').getBoundingClientRect();
+      return b.left >= p.left && b.right <= p.right && p.right <= innerWidth;
+    });
+    assert.ok(inside, 'Plot must fit its card');
+    assert.equal(
+      await page
+        .locator('.report-fill')
+        .evaluateAll((els) => new Set(els.map((el) => getComputedStyle(el).backgroundImage)).size),
+      4,
+    );
+    assert.equal(
+      await chart.evaluate((el) => getComputedStyle(el).cursor.startsWith('url(')),
+      width === 1366,
+    );
+
     assert.equal(await page.locator('[aria-label="Day by day"] [role=img]').count(), 7);
     assert.ok((await page.locator('.water-meter').count()) >= 1);
-    assert.ok(!/\bpp\b/.test(await page.locator('[aria-label="Daily completion chart"]').innerText()));
+    await chart.press('End');
+    await page.getByTitle(/Change in percentage points/).waitFor();
+    for (const [name, days] of [
+      ['This week', 7],
+      ['Last 30 days', 30],
+      ['Last 7 days', 7],
+      ['Today', 1],
+    ]) {
+      await page.getByRole('tab', { name, exact: true }).click();
+      await page.waitForFunction((n) => document.querySelectorAll('[data-day].day-dot').length === n, days);
+      if (days === 30) {
+        await chart.press('End');
+        await shot('thirty');
+      }
+    }
     for (const name of ['Today', 'Last 7 days', 'Custom']) {
       await page.getByRole('tab', { name, exact: true }).click();
       await chart.waitFor();
@@ -133,6 +151,17 @@ async function test(width, height) {
     await fit();
     await shot('math');
     console.log('Fractions passed', width);
+    await click('Formulas');
+    const example = page.locator('.open-solution').first();
+    await example.click();
+    await page.locator('.solution-sheet .exam-question').waitFor();
+    await shot('solution');
+    await click('Close solution');
+    await click('Bank exam practice');
+    await page.locator('.solution-sheet summary').click();
+    await click('Next question');
+    await click('Close solution');
+    await fit();
     await page.goto(base + 'games');
     await btn('Orbit guard').waitFor();
     const track = page.locator('.games-intro .racing-track');

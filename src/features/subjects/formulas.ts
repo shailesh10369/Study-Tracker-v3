@@ -72,6 +72,8 @@ function formula(
 }
 export type Formula = ReturnType<typeof formula> & {
   steps?: (value: number) => string[];
+  question?: string;
+  expand?: (...values: number[]) => string[];
 };
 const f = formula;
 const interest = 'P Principal|R Annual rate (%)|T Years';
@@ -183,30 +185,23 @@ function nearTen(power: 2 | 3): Formula {
 export const topics: Record<string, Formula[]> = {
   'Divisibility tests': [
     divisibility(
-      2,
-      134,
-      'Check for an even last digit, including zero.',
-      tailCheck(1, 2),
+      18,
+      342,
+      'Check that the number is even and its digit sum is divisible by nine.',
+      (n) =>
+        'Last digit = ' +
+        (n % 10) +
+        '. Digit sum = ' +
+        String(n)
+          .split('')
+          .reduce((sum, d) => sum + Number(d), 0) +
+        '. Test both 2 and 9.',
     ),
-    divisibility(
-      3,
-      462,
-      'Add the digits. The sum must be divisible by 3.',
-      addDigits,
-    ),
-    divisibility(
-      4,
-      1316,
-      'Check whether the last two digits form a multiple of 4.',
-      tailCheck(2, 4),
-    ),
+    divisibility(2, 134, 'Check for an even last digit, including zero.', tailCheck(1, 2)),
+    divisibility(3, 462, 'Add the digits. The sum must be divisible by 3.', addDigits),
+    divisibility(4, 1316, 'Check whether the last two digits form a multiple of 4.', tailCheck(2, 4)),
     divisibility(5, 345, 'The last digit must be 0 or 5.', tailCheck(1, 5)),
-    divisibility(
-      6,
-      354,
-      'Check for both an even last digit and a digit sum divisible by 3.',
-      jointCheck(2),
-    ),
+    divisibility(6, 354, 'Check for both an even last digit and a digit sum divisible by 3.', jointCheck(2)),
     divisibility(
       7,
       203,
@@ -214,18 +209,8 @@ export const topics: Record<string, Formula[]> = {
       (n) =>
         `${Math.floor(n / 10)} − 2 × ${n % 10} = ${Math.floor(n / 10) - 2 * (n % 10)}. Repeat on the absolute value if needed.`,
     ),
-    divisibility(
-      8,
-      5128,
-      'Check whether the last three digits form a multiple of 8.',
-      tailCheck(3, 8),
-    ),
-    divisibility(
-      9,
-      729,
-      'Add the digits. The sum must be divisible by 9.',
-      addDigits,
-    ),
+    divisibility(8, 5128, 'Check whether the last three digits form a multiple of 8.', tailCheck(3, 8)),
+    divisibility(9, 729, 'Add the digits. The sum must be divisible by 9.', addDigits),
     divisibility(10, 240, 'The last digit must be 0.', tailCheck(1, 10)),
     divisibility(
       11,
@@ -234,9 +219,7 @@ export const topics: Record<string, Formula[]> = {
       (n) => {
         const digits = digitsOf(n);
         return (
-          digits
-            .map((d, i) => (i === 0 ? '' : i % 2 ? ' − ' : ' + ') + d)
-            .join('') +
+          digits.map((d, i) => (i === 0 ? '' : i % 2 ? ' − ' : ' + ') + d).join('') +
           ' = ' +
           digits.reduce((sum, d, i) => sum + (i % 2 ? -d : d), 0) +
           '.'
@@ -249,18 +232,8 @@ export const topics: Record<string, Formula[]> = {
       'Check that the digit sum is divisible by 3 and the last two digits by 4.',
       jointCheck(4),
     ),
-    divisibility(
-      15,
-      735,
-      'Check for a digit sum divisible by 3 and a last digit of 0 or 5.',
-      jointCheck(5),
-    ),
-    divisibility(
-      25,
-      1175,
-      'Look for an ending of 00, 25, 50 or 75.',
-      tailCheck(2, 25),
-    ),
+    divisibility(15, 735, 'Check for a digit sum divisible by 3 and a last digit of 0 or 5.', jointCheck(5)),
+    divisibility(25, 1175, 'Look for an ending of 00, 25, 50 or 75.', tailCheck(2, 25)),
   ],
   'Square tricks': [
     {
@@ -1583,6 +1556,337 @@ export const topics: Record<string, Formula[]> = {
     ),
   ],
 };
+
+// Additional exam methods from Banking-Exam-Quant-Formulas, pp. 2–15.
+// Questions and calculations use the same editable inputs as the formula cards.
+const fmt = (n: number) => String(+n.toPrecision(8));
+function addRule(
+  group: string,
+  label: string,
+  source: string,
+  keys: string,
+  example: number[],
+  expected: Answer,
+  question: string,
+  explanation: string,
+  condition: string,
+  solve: Solver,
+  expand: (...v: number[]) => string[],
+  valid = positive,
+) {
+  topics[group].push({
+    ...f(label, source, explanation, condition, keys, example, expected, solve, valid),
+    question,
+    expand,
+  });
+}
+const rateCheck = (x: number, y: number) => x > 0 && y > -100;
+addRule(
+  'Percentages',
+  'Original before a change',
+  t`\frac{100@A}{100+@r}`,
+  'A Final amount|r Signed change (%)',
+  [27000, 12.5],
+  24000,
+  'A deposit is now ₹{0} after a change of {1}%. What was the initial deposit?',
+  'The new sum represents 100 plus the signed change, in parts of the original.',
+  'Enter a fall as a negative rate above −100%.',
+  (a, r) => (100 * a) / (100 + r),
+  (a, r) => [
+    'The new sum represents ' + fmt(100 + r) + '% of the original.',
+    'One percent is ₹' + fmt(a / (100 + r)) + '.',
+    'Multiply by 100 to recover ₹' + fmt((a * 100) / (100 + r)) + '.',
+  ],
+  rateCheck,
+);
+addRule(
+  'Percentages',
+  'Fixed expenditure',
+  t`\frac{-100@p}{100+@p}\%`,
+  'p Price change (%)',
+  [25],
+  -20,
+  'The price of rice changes by {0}%. How should the quantity change to keep spending fixed?',
+  'Price × quantity is constant. The quantity multiplier is the reciprocal of the price multiplier.',
+  'Price changes must exceed −100%. A negative answer means buy less.',
+  (p) => (-100 * p) / (100 + p),
+  (p) => [
+    'Start with a budget of 100 and an initial price of 1.',
+    'The new price is ' + fmt(1 + p / 100) + '. Buy ' + fmt(10000 / (100 + p)) + ' units.',
+    'Compare with 100 units to get ' + fmt((-100 * p) / (100 + p)) + '%.',
+  ],
+  (p) => p > -100,
+);
+addRule(
+  'Percentages',
+  'Percentage of a percentage',
+  t`@N\times\frac{@a}{100}\times\frac{@b}{100}`,
+  'N Candidates|a Prelims pass (%)|b Mains pass (%)',
+  [960, 37.5, 40],
+  144,
+  'Of {0} candidates, {1}% clear prelims. Of those, {2}% clear mains. How many pass both?',
+  'The second rate applies only to those who pass the first stage.',
+  'Use rates from 0 to 100. A non-integer result is an estimate.',
+  (n, a, b) => (n * a * b) / 10000,
+  (n, a, b) => [
+    'Prelims qualifiers = ' + n + ' × ' + a + ' ÷ 100 = ' + fmt((n * a) / 100) + '.',
+    'Use that count as the new base.',
+    'Mains qualifiers = ' + fmt((n * a) / 100) + ' × ' + b + ' ÷ 100 = ' + fmt((n * a * b) / 10000) + '.',
+  ],
+  (n, a, b) => natural(n) && pct(a, b),
+);
+addRule(
+  'Ratio and proportion',
+  'Join two ratios',
+  t`@a@c:@b@c:@b@d`,
+  'a A parts|b B in first ratio|c B in second ratio|d C parts',
+  [2, 3, 4, 5],
+  [8, 12, 15],
+  'If A to B is {0} to {1} and B to C is {2} to {3}, find A to B to C.',
+  'Match the two B terms by cross multiplication.',
+  'Use positive whole parts. Divide by any common factor to simplify.',
+  (a, b, c, d) => [a * c, b * c, b * d],
+  (a, b, c, d) => [
+    'Multiply both terms of A to B by ' + c + ' to get ' + a * c + ' ∶ ' + b * c + '.',
+    'Multiply B to C by ' + b + ' to get ' + b * c + ' ∶ ' + b * d + '.',
+    'Read across the shared B term. The ratio is ' + a * c + ' ∶ ' + b * c + ' ∶ ' + b * d + '.',
+  ],
+  natural,
+);
+addRule(
+  'Average',
+  'Replace one observation',
+  t`@M+\frac{@b-@a}{@n}`,
+  'M Old mean|a Old entry|b New entry|n Count',
+  [60, 48, 78, 10],
+  63,
+  'The mean of {3} scores is {0}. Replace {1} with {2}. What is the new mean?',
+  'Only the difference between entries changes the total.',
+  'The count is a positive integer.',
+  (m, a, b, n) => m + (b - a) / n,
+  (m, a, b, n) => [
+    'Total change = ' + b + ' − ' + a + ' = ' + fmt(b - a) + '.',
+    'Spread this across ' + n + ' entries for a mean change of ' + fmt((b - a) / n) + '.',
+    'Add to ' + m + ' to obtain ' + fmt(m + (b - a) / n) + '.',
+  ],
+  (_m, _a, _b, n) => natural(n),
+);
+addRule(
+  'Average',
+  'Missing observation',
+  t`@n@M-@S`,
+  'n Total count|M Mean|S Sum of known entries',
+  [8, 45, 295],
+  65,
+  'The mean of {0} entries is {1}. All but one total {2}. Find the missing value.',
+  'Subtract the known sum from the required sum.',
+  'Use a positive whole count.',
+  (n, m, s) => n * m - s,
+  (n, m, s) => [
+    'Required sum = ' + n + ' × ' + m + ' = ' + fmt(n * m) + '.',
+    'Subtract ' + s + ' to get ' + fmt(n * m - s) + '.',
+  ],
+  (n) => natural(n),
+);
+addRule(
+  'Profit and loss',
+  'Markup followed by discount',
+  t`@C(1+\tfrac{@m}{100})(1-\tfrac{@d}{100})`,
+  'C Cost price|m Markup (%)|d Discount (%)',
+  [1200, 25, 12],
+  1320,
+  'A ₹{0} item is marked up by {1}% and discounted by {2}%. What is the selling price?',
+  'Apply markup to cost and discount to the new marked price.',
+  'Cost must be positive, markup nonnegative and discount between 0 and 100.',
+  (c, m, d) => c * (1 + m / 100) * (1 - d / 100),
+  (c, m, d) => {
+    const mp = c * (1 + m / 100),
+      sp = mp * (1 - d / 100);
+    return [
+      'Marked price = ₹' + fmt(mp) + '.',
+      'Discount on marked price = ₹' + fmt((mp * d) / 100) + '.',
+      'Selling price = ₹' +
+        fmt(mp) +
+        ' − ₹' +
+        fmt((mp * d) / 100) +
+        ' = ₹' +
+        fmt(sp) +
+        '. Net change on cost = ' +
+        fmt((100 * (sp - c)) / c) +
+        '%.',
+    ];
+  },
+  (c, m, d) => c > 0 && m >= 0 && pct(d),
+);
+addRule(
+  'Simple interest',
+  'Time from interest',
+  t`\frac{100@I}{@P@R}`,
+  'I Interest earned|P Principal|R Annual rate (%)',
+  [1200, 10000, 8],
+  1.5,
+  '₹{1} earns ₹{0} at {2}% simple interest a year. How long did it take?',
+  'Divide total interest by one year of interest.',
+  'Enter positive figures. Time is in years.',
+  (i, p, r) => (100 * i) / (p * r),
+  (i, p, r) => [
+    'Yearly interest is ₹' + fmt((p * r) / 100) + '.',
+    'Years = ' + i + ' ÷ ' + fmt((p * r) / 100) + ' = ' + fmt((100 * i) / (p * r)) + '.',
+  ],
+);
+addRule(
+  'Compound interest',
+  'Compounding several times a year',
+  t`@P\left(1+\frac{@R}{100@m}\right)^{@m@T}`,
+  'P Principal|R Annual rate (%)|m Periods per year|T Years',
+  [10000, 8, 2, 1.5],
+  11248.64,
+  'Invest ₹{0} at {1}% per year for {3} years, compounded {2} times a year. Find the maturity amount.',
+  'Divide the annual rate by the frequency and count completed periods.',
+  'Use positive figures and an integer number of periods.',
+  (p, r, m, t) => p * (1 + r / (100 * m)) ** (m * t),
+  (p, r, m, t) => [
+    'Number of periods = ' + m + ' × ' + t + ' = ' + m * t + '.',
+    'Each period earns ' + fmt(r / m) + '%.',
+    'Multiply ₹' +
+      p +
+      ' by ' +
+      fmt(1 + r / (100 * m)) +
+      ' raised to ' +
+      m * t +
+      ' to obtain ₹' +
+      fmt(p * (1 + r / (100 * m)) ** (m * t)) +
+      '.',
+  ],
+  (p, r, m, t) => positive(p, r) && natural(m, m * t),
+);
+addRule(
+  'Time and work',
+  'One worker leaves early',
+  t`@a\left(1-@t\left(\frac1{@a}+\frac1{@b}\right)\right)`,
+  'a Days for A|b Days for B|t Days together',
+  [12, 18, 3],
+  7,
+  'A and B can finish alone in {0} and {1} days. After {2} days together B leaves. How many more days does A need?',
+  'Subtract the fraction completed together before applying A’s solo rate.',
+  'Combined time cannot exceed the time for the whole job.',
+  (a, b, t) => a * (1 - t * (1 / a + 1 / b)),
+  (a, b, t) => {
+    const left = 1 - t * (1 / a + 1 / b);
+    return [
+      'Daily rate together = 1/' + a + ' + 1/' + b + ' ≈ ' + fmt(1 / a + 1 / b) + '.',
+      'After ' + t + ' days the fraction left is about ' + fmt(left) + '.',
+      'A needs ' + fmt(left) + ' × ' + a + ' = ' + fmt(a * left) + ' more days.',
+    ];
+  },
+  (a, b, t) => positive(a, b) && t >= 0 && t <= (a * b) / (a + b),
+);
+addRule(
+  'Time and work',
+  'Performance wages',
+  t`\frac{@W@a@t}{@a@t+@b@u}`,
+  'W Total wages|a A daily output|t Days for A|b B daily output|u Days for B',
+  [3500, 3, 4, 2, 8],
+  1500,
+  'Split ₹{0} by output. A makes {1} units/day for {2} days, B makes {3} for {4}. Find A’s pay.',
+  'Divide by total output, then pay A for the units made.',
+  'Use positive wages, rates and durations.',
+  (w, a, t, b, u) => (w * a * t) / (a * t + b * u),
+  (w, a, t, b, u) => [
+    'Outputs are ' + a * t + ' and ' + b * u + ' units.',
+    'Each unit earns ₹' + fmt(w / (a * t + b * u)) + '.',
+    'A receives ₹' + fmt((w * a * t) / (a * t + b * u)) + '.',
+  ],
+);
+addRule(
+  'Data interpretation',
+  'Pooled approval rate',
+  t`\frac{@a+@b}{@n+@m}\times100\%`,
+  'a A approvals|b B approvals|n A applications|m B applications',
+  [300, 360, 400, 600],
+  66,
+  'Branch A approves {0} of {2} files and B approves {1} of {3}. What is the combined approval rate?',
+  'Add counts first. A simple average of the rates gives each branch equal weight.',
+  'Approval counts cannot exceed applications.',
+  (a, b, n, m) => (100 * (a + b)) / (n + m),
+  (a, b, n, m) => [
+    'Total approvals = ' + (a + b) + '.',
+    'Applications = ' + (n + m) + '.',
+    'Combined rate = ' + (a + b) + ' ÷ ' + (n + m) + ' × 100 = ' + fmt((100 * (a + b)) / (n + m)) + '%.',
+  ],
+  (a, b, n, m) => natural(n, m) && [a, b].every(Number.isSafeInteger) && a >= 0 && b >= 0 && a <= n && b <= m,
+);
+addRule(
+  'Data interpretation',
+  'Find a missing total',
+  t`\frac{100@a}{@p}`,
+  'a Approved|p Approval rate (%)',
+  [660, 66],
+  1000,
+  'If {0} approved applications represent {1}% of all applications, how many were received?',
+  'Recover the whole by dividing by the fraction represented.',
+  'The rate must be above zero and at most 100.',
+  (a, p) => (100 * a) / p,
+  (a, p) => [
+    'One percent represents ' + fmt(a / p) + ' applications.',
+    'Multiply by 100 for ' + fmt((100 * a) / p) + ' applications.',
+  ],
+  (a, p) => positive(a, p) && pct(p),
+);
+addRule(
+  'Probability',
+  'At least one independent success',
+  t`1-(1-@p)^{@n}`,
+  'p Success probability|n Independent trials',
+  [0.4, 3],
+  0.784,
+  'The probability of success per trial is {0}. What is the chance of at least one success over {1} independent trials?',
+  'Use the complement of zero successes.',
+  'Use a probability between 0 and 1 and a positive whole trial count.',
+  (p, n) => 1 - (1 - p) ** n,
+  (p, n) => [
+    'Failure on one trial = ' + fmt(1 - p) + '.',
+    'All fail with probability ' + fmt((1 - p) ** n) + '.',
+    'Subtract from 1 to get ' + fmt(1 - (1 - p) ** n) + '.',
+  ],
+  (p, n) => probability(p) && natural(n),
+);
+addRule(
+  'Probability',
+  'Two groups · exactly one and neither',
+  t`@a+@b-2@c,\quad @N-(@a+@b-@c)`,
+  'a Quant count|b English count|c Both count|N Total candidates',
+  [62, 55, 30, 100],
+  [57, 13],
+  'Of {3} students, {0} try Quant and {1} try English. If {2} try both, how many try exactly one, and how many neither?',
+  'The overlap contributes twice to the sum. Remove it twice for exactly one and once for the union.',
+  'Use consistent whole counts.',
+  (a, b, c, n) => [a + b - 2 * c, n - a - b + c],
+  (a, b, c, n) => [
+    'Exactly one = ' + a + ' + ' + b + ' − 2 × ' + c + ' = ' + (a + b - 2 * c) + '.',
+    'At least one = ' + (a + b - c) + '.',
+    'Neither = ' + n + ' − ' + (a + b - c) + ' = ' + (n - a - b + c) + '.',
+  ],
+  (a, b, c, n) => [a, b, c, n].every(Number.isSafeInteger) && c >= 0 && Math.min(a, b) >= c && a + b - c <= n,
+);
+addRule(
+  'Simplification',
+  'Multiply near 100',
+  t`100(100-@a-@b)+@a@b`,
+  'a First shortfall|b Second shortfall',
+  [2, 3],
+  9506,
+  'Multiply (100 − {0}) by (100 − {1}) mentally.',
+  'Cross-subtract the deficits and restore their product.',
+  'Numbers must have whole shortfalls between 0 and 99.',
+  (a, b) => 100 * (100 - a - b) + a * b,
+  (a, b) => [
+    'Numbers are ' + (100 - a) + ' and ' + (100 - b) + '.',
+    'Cross-subtract to get ' + (100 - a - b) + ' hundreds.',
+    'Add the shortfall product ' + a * b + ' for ' + (100 * (100 - a - b) + a * b) + '.',
+  ],
+  (a, b) => [a, b].every(Number.isInteger) && pct(a, b) && a < 100 && b < 100,
+);
 
 // Compatibility with the existing calculation sheet and bookmark labels.
 export const formulas: Record<string, [string, string, string][]> = Object.fromEntries(

@@ -81,8 +81,16 @@ export function PracticeInsights({
           {subjects.length ? (
             <ResponsiveContainer width="100%" height={160}>
               <BarChart data={p.hours}>
+                <defs>
+                  <linearGradient id="hour-ink" x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#4fe6c0" />
+                    <stop offset="1" stopColor="#2681da" />
+                  </linearGradient>
+                </defs>
                 <XAxis dataKey="hour" fontSize={10} stroke="rgb(var(--muted))" />
                 <Tooltip
+                  cursor={{ fill: 'rgb(var(--accent)/.09)' }}
+                  formatter={(value) => formatDuration(Number(value))}
                   isAnimationActive={false}
                   itemStyle={{ color: 'rgb(var(--ink))' }}
                   contentStyle={tooltipStyle}
@@ -90,7 +98,8 @@ export function PracticeInsights({
                 <Bar
                   isAnimationActive={false}
                   dataKey="minutes"
-                  fill="rgb(var(--accent))"
+                  activeBar={{ fill: 'rgb(var(--accent))' }}
+                  fill="url(#hour-ink)"
                   radius={[6, 6, 0, 0]}
                 />
               </BarChart>
@@ -110,7 +119,9 @@ export function PracticeInsights({
                   dataKey="actual"
                   nameKey="name"
                   innerRadius={48}
-                  outerRadius={72}
+                  outerRadius={69}
+                  paddingAngle={subjects.length > 1 ? 3 : 0}
+                  cornerRadius={4}
                 >
                   {subjects.map((s, i) => (
                     <Cell key={s.name} stroke="none" fill={colors[i % colors.length]} />

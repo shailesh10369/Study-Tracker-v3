@@ -127,6 +127,9 @@ export function AppShell() {
   useEffect(() => {
     // Load a section on intent, without blocking the first dashboard paint.
     const loaded = new Set<string>();
+    const preload = window.setTimeout(() => {
+      void import('@/pages/Progress').catch(() => undefined);
+    }, 1600);
     const warm = (e: Event) => {
       const href = (e.target instanceof Element && e.target.closest('a')?.hash) || '';
       const section = href.split('/')[1]?.split('?')[0];
@@ -145,6 +148,7 @@ export function AppShell() {
     document.addEventListener('pointerover', warm, { passive: true });
     document.addEventListener('focusin', warm);
     return () => {
+      clearTimeout(preload);
       document.removeEventListener('pointerover', warm);
       document.removeEventListener('focusin', warm);
     };
@@ -220,24 +224,19 @@ export function AppShell() {
             ref={gestures}
             className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-28 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:pt-6 md:pb-10"
           >
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0.45, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            <Suspense
+              fallback={
+                <div
+                  className="h-48 animate-pulse rounded-xl bg-surface"
+                  role="status"
+                  aria-label="Loading page"
+                />
+              }
             >
-              <Suspense
-                fallback={
-                  <div
-                    className="h-48 animate-pulse rounded-xl bg-surface"
-                    role="status"
-                    aria-label="Loading page"
-                  />
-                }
-              >
+              <div key={location.pathname} className="page-enter">
                 <Outlet />
-              </Suspense>
-            </motion.div>
+              </div>
+            </Suspense>
           </main>
         </div>
 

@@ -83,13 +83,7 @@ export function DashboardOverview({
       <div className="summit" aria-hidden="true" />
       <div className="alpine-main">
         <div className="dial">
-          <CometDial
-            value={stats.completionPct}
-            label="Daily completion preview"
-            size={164}
-            accent="#82dfff"
-            thickness={6}
-          />
+          <CometDial value={stats.completionPct} />
         </div>
         <div className="alpine-copy">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-blue-100">

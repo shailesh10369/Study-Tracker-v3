@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import katex from 'katex';
 import { topics } from './formulas';
+import { question } from './examQuestions';
 import { working } from './working';
 
 const entries = Object.values(topics).flat();
@@ -16,7 +17,10 @@ it('recalculates divisibility steps for multiples, near misses and zero', () => 
 });
 it('handles offsets on either side of a round number in square and cube tricks', () => {
   for (const n of [2, 10, 24, 95, 99, 101, 999]) {
-    for (const [rule, power] of [[topics['Square tricks'][1], 2], [topics['Cube tricks'][0], 3]] as const) {
+    for (const [rule, power] of [
+      [topics['Square tricks'][1], 2],
+      [topics['Cube tricks'][0], 3],
+    ] as const) {
       expect(working(rule, [n])[2]).toContain('= ' + n ** power + '.');
       expect(rule.solution([n])).toContain('=' + n ** power);
     }
@@ -29,6 +33,9 @@ it('covers 29 exam topics and keeps unique bookmark labels', () => {
 });
 describe.each(entries)('$label', (item) => {
   it('matches the separately calculated answer and renders the equation and example', () => {
+    const prompt = question(item, item.example.map(String));
+    expect(prompt).not.toMatch(/undefined|NaN|\{\d+\}|…/);
+    expect(prompt.length).toBeGreaterThan(15);
     const result = item.calculate(item.example);
     const expected = [item.expected].flat();
     expect(result).toHaveLength(expected.length);
@@ -36,7 +43,9 @@ describe.each(entries)('$label', (item) => {
     expect(item.inputs.length).toBe(item.example.length);
     for (const tex of [item.tex, item.solution(item.example)!, ...item.inputs.map((v) => v.tex)]) {
       expect(tex).not.toMatch(/NaN|undefined|Infinity|@/);
-      expect(katex.renderToString(tex, { throwOnError: true, strict: 'error', trust: false })).toContain('<math');
+      expect(katex.renderToString(tex, { throwOnError: true, strict: 'error', trust: false })).toContain(
+        '<math',
+      );
     }
     expect(item.calculate([])).toBeNull();
     expect(item.calculate(item.example.map(() => NaN))).toBeNull();
