@@ -1,7 +1,8 @@
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { question, revision } from '@/features/subjects/examQuestions';
 import { working } from '@/features/subjects/working';
 import { practiceKey } from '@/features/subjects/drill';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { topics, type Formula } from '@/features/subjects/formulas';
@@ -27,7 +28,9 @@ export const Equation = memo(function Equation({ tex }: { tex: string }) {
     <div
       className="bp-equation"
       tabIndex={0}
-      dangerouslySetInnerHTML={{ __html: katex.renderToString(tex, { displayMode: true, trust: false }) }}
+      dangerouslySetInnerHTML={{
+        __html: katex.renderToString(tex, { displayMode: true, trust: false }),
+      }}
     />
   );
 });
@@ -76,7 +79,9 @@ function Example({ item }: { item: Formula }) {
             <span className="inline-flex items-baseline gap-1.5">
               <span
                 className="text-accent"
-                dangerouslySetInnerHTML={{ __html: katex.renderToString(tex, { trust: false }) }}
+                dangerouslySetInnerHTML={{
+                  __html: katex.renderToString(tex, { trust: false }),
+                }}
               />
               {meaning}
             </span>
@@ -122,11 +127,52 @@ export function FormulaBook({ id }: { id: string }) {
   const starKey = practiceKey(id, 'formulas'),
     recentKey = 'bp.formulaRecent.' + id;
   const [selected, select] = useState<Formula | null>(null);
+  const wide = useMediaQuery('(min-width: 768px)');
+  const anchor = useRef<HTMLButtonElement>(null);
+  const dropdown = useRef<HTMLDivElement>(null);
   const solution = useRef<HTMLDialogElement>(null);
   const [practice, setPractice] = useState<number | null>(null);
   useEffect(() => {
-    if (selected || practice !== null) solution.current?.showModal();
-  }, [selected, practice]);
+    if ((!wide && selected) || practice !== null) solution.current?.showModal();
+  }, [selected, practice, wide]);
+
+  // Anchor to the actual formula, including in the full-screen reader.
+  useLayoutEffect(() => {
+    const trigger = anchor.current;
+    const panel = dropdown.current;
+    if (!wide || !selected || !trigger || !panel) return;
+    function position() {
+      if (!panel || !trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const available = innerHeight - rect.bottom - 20;
+      const above = available < 290 && rect.top > innerHeight / 2;
+      panel.dataset.above = String(above);
+      panel.style.maxHeight = Math.min(540, Math.max(216, above ? rect.top - 76 : available)) + 'px';
+    }
+    position();
+    const close = (event: PointerEvent | FocusEvent) => {
+      if (event.target instanceof Node && !panel.contains(event.target) && !trigger.contains(event.target))
+        select(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        select(null);
+        trigger.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('pointerdown', close, true);
+    document.addEventListener('focusin', close, true);
+    document.addEventListener('keydown', escape, true);
+    window.addEventListener('resize', position);
+    return () => {
+      document.removeEventListener('pointerdown', close, true);
+      document.removeEventListener('focusin', close, true);
+      document.removeEventListener('keydown', escape, true);
+      window.removeEventListener('resize', position);
+    };
+  }, [wide, selected]);
   const [stars, setStars] = useState(() => read(starKey));
   const [recent, setRecent] = useState(() => read(recentKey));
   const [error, setError] = useState('');
@@ -383,15 +429,46 @@ export function FormulaBook({ id }: { id: string }) {
                   <p className="text-[13px] leading-relaxed text-muted">{item.explanation}</p>
                   <button
                     type="button"
-                    aria-haspopup="dialog"
+                    ref={selected === item ? anchor : undefined}
+                    aria-haspopup={wide ? undefined : 'dialog'}
+                    aria-expanded={wide ? selected === item : undefined}
+                    aria-controls={wide && selected === item ? 'formula-example' : undefined}
                     onClick={() => {
                       view(label);
-                      select(item);
+                      select(selected === item ? null : item);
                     }}
                     className="open-solution"
                   >
                     Step-by-step example &amp; calculator <ArrowRight size={15} />
                   </button>
+                  {wide && selected === item && (
+                    <div
+                      id="formula-example"
+                      role="region"
+                      aria-label={item.label + ' example'}
+                      className="formula-dropdown"
+                      ref={dropdown}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      <div className="sheet-body">
+                        <header>
+                          <h3>{item.label}</h3>
+                          <button
+                            type="button"
+                            className="lab-control"
+                            aria-label="Close solution"
+                            onClick={() => {
+                              anchor.current?.focus({ preventScroll: true });
+                              select(null);
+                            }}
+                          >
+                            <X size={16} />
+                          </button>
+                        </header>
+                        <Example item={item} />
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="bp-equation-stage">
@@ -419,7 +496,7 @@ export function FormulaBook({ id }: { id: string }) {
         </p>
       )}
       {pages > 1 && !cards && pager}
-      {(selected || practice !== null) && (
+      {((selected && !wide) || practice !== null) && (
         <dialog
           aria-label={selected?.label ?? 'Bank exam practice'}
           className="solution-sheet"

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useAuth } from '@/features/auth/useAuth';
 import { useStudyRecords } from '@/features/records/useStudyRecords';
 import { readRounds, type Round } from '@/features/subjects/drill';
@@ -77,33 +78,8 @@ export function PracticeInsights({
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="min-w-0">
-          <h3 className="mb-2 font-semibold">Time by scheduled start hour · IST</h3>
           {subjects.length ? (
-            <ResponsiveContainer width="100%" height={160}>
-              <BarChart data={p.hours}>
-                <defs>
-                  <linearGradient id="hour-ink" x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#4fe6c0" />
-                    <stop offset="1" stopColor="#2681da" />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="hour" fontSize={10} stroke="rgb(var(--muted))" />
-                <Tooltip
-                  cursor={{ fill: 'rgb(var(--accent)/.09)' }}
-                  formatter={(value) => formatDuration(Number(value))}
-                  isAnimationActive={false}
-                  itemStyle={{ color: 'rgb(var(--ink))' }}
-                  contentStyle={tooltipStyle}
-                />
-                <Bar
-                  isAnimationActive={false}
-                  dataKey="minutes"
-                  activeBar={{ fill: 'rgb(var(--accent))' }}
-                  fill="url(#hour-ink)"
-                  radius={[6, 6, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            <HourlyBars hours={p.hours} />
           ) : (
             <p className="text-muted">Finish a timer or log actual minutes to see your hourly pattern.</p>
           )}
@@ -210,5 +186,48 @@ export function PracticeInsights({
         </p>
       </details>
     </section>
+  );
+}
+
+function HourlyBars({ hours }: { hours: ReturnType<typeof practiceStats>['hours'] }) {
+  const [hour, setHour] = useState<number>();
+  function inspectHour(state: { activeTooltipIndex?: number }) {
+    if (state.activeTooltipIndex !== undefined) setHour(state.activeTooltipIndex);
+  }
+  return (
+    <>
+      <div className="mb-2 flex justify-between gap-2">
+        <h3 className="font-semibold">Time by scheduled start hour · IST</h3>
+        {hour !== undefined && hours[hour] && (
+          <span className="text-xs whitespace-nowrap text-accent">
+            {hours[hour].hour} · {formatDuration(hours[hour].minutes)}
+          </span>
+        )}
+      </div>
+
+      <ResponsiveContainer width="100%" height={160}>
+        <BarChart data={hours} onMouseMove={inspectHour} onClick={inspectHour}>
+          <defs>
+            <linearGradient id="hour-ink" x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#4fe6c0" />
+              <stop offset="1" stopColor="#2681da" />
+            </linearGradient>
+          </defs>
+          <XAxis dataKey="hour" fontSize={10} stroke="rgb(var(--muted))" />
+          <Tooltip
+            content={() => null}
+            cursor={{ fill: 'rgb(var(--accent)/.09)' }}
+            isAnimationActive={false}
+          />
+          <Bar
+            isAnimationActive={false}
+            dataKey="minutes"
+            activeBar={{ fill: 'rgb(var(--accent))' }}
+            fill="url(#hour-ink)"
+            radius={[6, 6, 0, 0]}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </>
   );
 }

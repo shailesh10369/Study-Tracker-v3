@@ -276,11 +276,17 @@ body .focus-actions button:enabled:hover {
   display: block;
   margin-bottom: 8px;
 }
-.focus-modes button[aria-pressed='true'] {
+.focus-modes button {
+  position: relative;
+  transition: color 0.28s ease;
+}
+.focus-modes::before {
   background: rgb(var(--accent) / 0.12);
   box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.28);
+}
+.focus-modes button[aria-pressed='true'] {
   color: rgb(var(--accent));
-  font-weight: 750;
+  font-weight: 700;
 }
 .focus-blocks i[data-current='true'] {
   outline: 1px solid rgb(var(--accent));

@@ -4,23 +4,24 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { NAV_ITEMS } from './navItems';
 import { useSceneMotion } from '@/hooks/useSceneMotion';
 
-const interactive =
-  'input,textarea,select,button,a,[role=slider],[role=spinbutton],[role=dialog],[role=tablist],[contenteditable=true],[draggable=true],.recharts-wrapper,.game-run,.racing-track,.task-face,.math-tabs';
+// Vertical lists and ordinary buttons still allow section swipes. Only
+// genuinely horizontal controls, editing and gameplay own the gesture.
 function ownsGesture(target: EventTarget | null, main: HTMLElement) {
-  if (!(target instanceof Element) || target.closest(interactive)) return true;
-  for (let node: Element | null = target; node && node !== main; node = node.parentElement) {
-    if (node.scrollWidth <= node.clientWidth + 2 && node.scrollHeight <= node.clientHeight + 2) continue;
-    const style = getComputedStyle(node);
-    if (
-      (node.scrollWidth > node.clientWidth + 2 && /auto|scroll/.test(style.overflowX)) ||
-      (node.scrollHeight > node.clientHeight + 2 && /auto|scroll/.test(style.overflowY))
+  if (
+    !(target instanceof Element) ||
+    target.closest(
+      'input,textarea,[role=slider],[role=spinbutton],[contenteditable=true],.recharts-wrapper,.task-grip,.drill-run,.game-run,.solution-sheet',
     )
+  )
+    return true;
+  for (let node: Element | null = target; node && node !== main; node = node.parentElement) {
+    if (node.scrollWidth > node.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(node).overflowX))
       return true;
   }
   return false;
 }
 
-export function useSectionGestures() {
+export function useSectionGestures(openMenu: (open: boolean) => void) {
   const root = useRef<HTMLElement>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -35,68 +36,32 @@ export function useSectionGestures() {
     main.style.translate = '';
     direction.current = 0;
     let drag = 0;
-    let lastWheel = 0;
-    let until = 0;
     let start: { x: number; y: number; time: number; scroll: number } | undefined;
-    let spring: Animation | undefined;
-    let lastBounce = -Infinity;
-    function bounce(delta: number) {
-      const max = document.documentElement.scrollHeight - innerHeight;
-      if (!motion || max <= 0 || Math.abs(delta) < 3 || performance.now() - lastBounce < 520) return;
-      if (delta < 0 ? scrollY > 1 : scrollY < max - 1) return;
-      lastBounce = performance.now();
-      const d = -Math.sign(delta) * Math.min(34, 10 + Math.sqrt(Math.abs(delta)) * 1.65);
-      spring = main!.animate(
-        [0, d, -d * 0.17, 0].map((y) => ({ translate: '0 ' + y + 'px' })),
-        { duration: 410, easing: 'ease-in-out' },
+    const blocked = () =>
+      document.querySelector(
+        '[role=dialog],dialog[open],.drill-run,.game-run,.daily-wrap[data-dragging=true]',
       );
-    }
-    function atEdge() {
-      if (performance.now() < until) bounce(lastWheel);
-    }
-    const wheel = (e: WheelEvent) => {
-      if (
-        e.ctrlKey ||
-        Math.abs(e.deltaY) <= Math.abs(e.deltaX) ||
-        !(e.target instanceof Element) ||
-        e.target.closest('textarea,select,[role=dialog],[role=spinbutton],.recharts-tooltip-wrapper')
-      )
-        return;
-      if (scrollY > 1 && scrollY + innerHeight < document.documentElement.scrollHeight - 1) {
-        lastWheel = e.deltaY;
-        until = performance.now() + 180;
-        return;
-      }
-      lastWheel = e.deltaY;
-      until = performance.now() + 180;
-      bounce(e.deltaY);
-    };
     const begin = (event: TouchEvent) => {
       const p = event.touches[0];
-      start = undefined;
-      if (
-        event.touches.length !== 1 ||
-        p.clientX < 22 ||
-        p.clientX > innerWidth - 22 ||
-        ownsGesture(event.target, main) ||
-        document.querySelector('[role=dialog],.game-run')
-      )
+      if (start) cancel();
+      if (event.touches.length !== 1 || innerWidth > 1366 || ownsGesture(event.target, main) || blocked())
         return;
       drag = 0;
-      start = { x: p.clientX, y: p.clientY, time: performance.now(), scroll: scrollY };
+      start = {
+        x: p.clientX,
+        y: p.clientY,
+        time: performance.now(),
+        scroll: scrollY,
+      };
     };
     function move(e: TouchEvent) {
-      if (!start || !motion || e.touches.length !== 1 || innerWidth > 1366) return;
+      if (!start) return;
+      if (e.touches.length !== 1) return cancel();
       const x = e.touches[0].clientX - start.x,
         y = e.touches[0].clientY - start.y;
-      if (Math.abs(y) > Math.abs(x) || Math.abs(scrollY - start.scroll) > 6) {
-        lastWheel = -y;
-        until = performance.now() + 350;
-        if (Math.abs(y) > 28) bounce(-y);
-        if (drag) cancel();
-        return;
-      }
-      if (Math.abs(x) < 8 && !drag) return;
+      if (Math.max(Math.abs(x), Math.abs(y)) < 9) return;
+      if (Math.abs(y) > Math.abs(x) || Math.abs(scrollY - start.scroll) > 6) return cancel();
+      if (!motion) return;
       prioritizeInput();
       drag = Math.sign(x) * Math.min(Math.abs(x) * 0.68, innerWidth * 0.42);
       main!.style.translate = drag + 'px 0';
@@ -121,41 +86,42 @@ export function useSectionGestures() {
         y = p.clientY - from.y;
       if (Math.abs(y) > Math.abs(x)) {
         cancel();
-        if (Math.abs(y) > 36) bounce(-y);
         return;
       }
       if (
         innerWidth > 1366 ||
         Math.abs(scrollY - from.scroll) > 8 ||
-        Math.abs(x) < Math.max(56, innerWidth * 0.12) ||
-        Math.abs(x) < Math.abs(y) * 1.8 ||
+        Math.abs(x) < Math.min(94, Math.max(42, innerWidth * 0.11)) ||
+        Math.abs(x) < Math.abs(y) * 1.32 ||
         performance.now() - from.time > 1400 ||
-        document.querySelector('[role=dialog],.game-run')
+        blocked()
       )
         return cancel();
+      if (pathname === '/' && innerWidth < 768) {
+        cancel();
+        if (event.cancelable) event.preventDefault();
+        openMenu(true);
+        return;
+      }
       const index = NAV_ITEMS.findIndex((n) => n.to === pathname);
       const next = NAV_ITEMS[index + (x < 0 ? 1 : -1)];
       if (index >= 0 && next) {
         direction.current = x < 0 ? 1 : -1;
         prioritizeInput(420);
+        if (event.cancelable) event.preventDefault();
         navigate(next.to);
       } else cancel();
     };
-    main.addEventListener('touchstart', begin, { passive: true });
+    main.addEventListener('touchstart', begin, { passive: true, capture: true });
     main.addEventListener('touchmove', move, { passive: true });
-    window.addEventListener('scroll', atEdge, { passive: true });
-    main.addEventListener('touchend', end, { passive: true });
+    main.addEventListener('touchend', end, { passive: false });
     main.addEventListener('touchcancel', cancel);
-    main.addEventListener('wheel', wheel, { passive: true });
     return () => {
-      spring?.cancel();
-      main.removeEventListener('wheel', wheel);
-      main.removeEventListener('touchstart', begin);
+      main.removeEventListener('touchstart', begin, true);
       main.removeEventListener('touchmove', move);
-      window.removeEventListener('scroll', atEdge);
       main.removeEventListener('touchend', end);
       main.removeEventListener('touchcancel', cancel);
     };
-  }, [motion, navigate, pathname]);
+  }, [motion, navigate, pathname, openMenu]);
   return root;
 }

@@ -18,7 +18,6 @@ import { pageTitle } from './navItems';
 import { useAuth } from '@/features/auth/useAuth';
 import { ThemeHydrator } from '@/features/theme/useThemePreference';
 import { lazy, Suspense } from 'react';
-import { Menu } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { NavLink } from 'react-router-dom';
 import { NAV_ITEMS } from './navItems';
@@ -113,7 +112,7 @@ function useRealtimeStudySync() {
 export function AppShell() {
   const { user } = useAuth();
   const location = useLocation();
-  const gestures = useSectionGestures();
+
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   useEffect(() => {
     const change = () => setCollapsed(initialCollapsed());
@@ -121,6 +120,7 @@ export function AppShell() {
     return () => window.removeEventListener('sidebar-change', change);
   }, []);
   const [menu, setMenu] = useState(false);
+  const gestures = useSectionGestures(setMenu);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   useRealtimeStudySync();
@@ -154,6 +154,13 @@ export function AppShell() {
     };
   }, []);
 
+  useEffect(() => {
+    if (location.pathname !== '/mocks' && location.pathname !== '/progress') return;
+    const timer = setTimeout(() => {
+      void import('@/pages/Games').catch(() => undefined);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [location.pathname]);
   const toggleCollapsed = () => {
     setCollapsed((value) => {
       const next = !value;
@@ -181,21 +188,30 @@ export function AppShell() {
             damping: 36,
             mass: 0.8,
           }}
-          className="sticky top-0 z-40 hidden h-dvh shrink-0 md:block"
+          className="hidden shrink-0 md:block"
         >
-          <Sidebar
-            collapsed={collapsed}
-            onToggle={toggleCollapsed}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
+          <div className="fixed inset-y-0 left-0 z-40 h-dvh" style={{ width: 'inherit' }}>
+            <Sidebar
+              collapsed={collapsed}
+              onToggle={toggleCollapsed}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          </div>
         </motion.div>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line/70 bg-bg/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex items-center gap-1.5 md:hidden">
-                <button aria-label="Open navigation" onClick={() => setMenu(true)} className="p-1">
-                  <Menu size={19} />
+                <button
+                  aria-label="Open navigation"
+                  onClick={() => setMenu(true)}
+                  aria-expanded={menu}
+                  className="nav-switch"
+                >
+                  <i />
+                  <i />
+                  <i />
                 </button>
                 <Brand />
               </div>
@@ -242,7 +258,7 @@ export function AppShell() {
 
         <MobileNav />
         <Dialog open={menu} onOpenChange={setMenu}>
-          <DialogContent className="!max-w-sm">
+          <DialogContent className="section-drawer">
             <DialogTitle>Study Tracker</DialogTitle>
             <DialogDescription>Study tools and subjects</DialogDescription>
             <nav>

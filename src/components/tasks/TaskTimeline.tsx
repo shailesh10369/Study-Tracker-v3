@@ -52,6 +52,34 @@ export function TaskTimeline({
   const { toast } = useToast();
   const query = useQueryClient();
   const root = useRef<HTMLDivElement>(null);
+  // Let the document position the timeline before handing the wheel or the next
+  // touch gesture to the inner list. At a page edge the list must remain usable.
+  useLayoutEffect(() => {
+    const list = root.current?.querySelector<HTMLElement>('[role=list]');
+    if (!list) return;
+    const sync = () => {
+      const box = list.getBoundingClientRect();
+      const center = box.top + box.height / 2;
+      const distance = center - (innerHeight / 2 + (innerWidth >= 768 ? 28 : 0));
+      const reachable =
+        Math.abs(distance) <= Math.max(76, innerHeight * 0.13) ||
+        (distance > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) ||
+        (distance < 0 && scrollY <= 2);
+      const overflow = reachable ? 'auto' : 'hidden';
+      if (list.style.overflowY !== overflow) list.style.overflowY = overflow;
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(list);
+    observer.observe(document.body);
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    };
+  }, []);
   const ghost = useRef<HTMLDivElement>(null);
   const cancel = useRef<(() => void) | null>(null);
   const dragged = useRef(false);

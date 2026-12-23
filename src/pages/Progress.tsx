@@ -292,12 +292,26 @@ export default function Progress() {
     () => (calendarEnd > range.end ? dateKeyRange(addDaysKey(range.end, 1), calendarEnd) : []),
     [calendarEnd, range.end],
   );
+  const hoursByDay = useMemo(() => {
+    const totals = new Map<string, Map<string, number>>();
+    for (const t of rangeTasks) {
+      if (t.is_break || t.actual_minutes <= 0) continue;
+      const hours = totals.get(t.scheduled_date) ?? new Map<string, number>();
+      const hour = t.scheduled_start.split(':')[0].padStart(2, '0') + ':00';
+      hours.set(hour, (hours.get(hour) ?? 0) + t.actual_minutes);
+      totals.set(t.scheduled_date, hours);
+    }
+    return totals;
+  }, [rangeTasks]);
   const completionData = useMemo(
     () =>
       series
         .map((point) => ({
           label: formatShortDate(point.date),
           value: round1(point.completionPct),
+          hours: Array.from(hoursByDay.get(point.date) ?? [])
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([time, min]) => time + ' · ' + formatDuration(min)),
           badge: point.isRestDay
             ? 'Rest day'
             : point.academicCount
@@ -317,32 +331,17 @@ export default function Progress() {
           upcoming.map((date) => ({
             label: formatShortDate(date),
             value: 0,
+            hours: [],
             badge: 'Upcoming',
             detail: formatDayAndDate(date) + ' · Upcoming',
           })),
         ),
-    [series, upcoming],
+    [series, upcoming, hoursByDay],
   );
 
   const week = getWeekRange(range.end, weekStartsOn);
   const weekDays = dateKeyRange(week.start, week.end);
   const weekPoints = buildDailySeries(weekDays, tasks, today, isRestDay, nowMinutes);
-
-  const timeData = useMemo(
-    () =>
-      series.map((point) => ({
-        date: formatShortDate(point.date),
-        minutes: point.actualMinutes,
-        planned: point.plannedMinutes,
-        tipTitle: formatDayAndDate(point.date),
-        tipLines: [
-          `Actual ${formatDuration(point.actualMinutes)}`,
-          `Planned ${formatDuration(point.plannedMinutes)}`,
-          `${point.academicCount} academic ${pluralize(point.academicCount, 'session')}`,
-        ],
-      })),
-    [series],
-  );
 
   const mockTrend = useMemo(
     () =>
@@ -735,72 +734,7 @@ export default function Progress() {
           />
         </section>
 
-        <section className="surface-card min-w-0 p-4 sm:p-5 lg:col-span-12" aria-label="Study time chart">
-          <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Study time</h2>
-            <p className="mt-0.5 text-[11.5px] text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <i className="size-2 rounded-sm bg-info" /> Recorded
-              </span>
-              <span className="ml-4 inline-flex items-center gap-1.5">
-                <i className="size-2 rounded-sm bg-faint/50" /> Planned
-              </span>
-            </p>
-          </div>
-          <div className="mt-2 h-[132px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                accessibilityLayer
-                data={timeData}
-                barGap={2}
-                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-                <defs>
-                  <linearGradient id="daily-ink" x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#65e4ed" />
-                    <stop offset="1" stopColor="#5869f6" />
-                  </linearGradient>
-                </defs>
-                <XAxis
-                  dataKey="date"
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={18}
-                  interval="preserveStartEnd"
-                />
-                <YAxis
-                  tick={AXIS_TICK}
-                  tickFormatter={(value: number) => formatDuration(value).replaceAll(' ', '\u00a0')}
-                  tickLine={false}
-                  axisLine={false}
-                  width={60}
-                  allowDecimals={false}
-                />
-                <Tooltip isAnimationActive={false} content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
-                <Bar
-                  dataKey="minutes"
-                  activeBar={{ fill: 'rgb(var(--accent))' }}
-                  fill="url(#daily-ink)"
-                  radius={[5, 5, 1, 1]}
-                  maxBarSize={30}
-                  isAnimationActive={!reduceMotion}
-                  animationDuration={300}
-                />
-                <Bar
-                  dataKey="planned"
-                  activeBar={{ fill: 'rgb(var(--muted)/.75)' }}
-                  fill="rgb(var(--faint) / 0.4)"
-                  radius={[5, 5, 1, 1]}
-                  maxBarSize={30}
-                  isAnimationActive={!reduceMotion}
-                  animationDuration={300}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+        <StudyTimeBars key={range.start + range.end} series={series} />
       </div>
 
       {/* Mock trend + section accuracy */}
@@ -1235,6 +1169,106 @@ function Heatmap({
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-[2px] bg-surface-3" /> Planned, no study recorded
         </span>
+      </div>
+    </section>
+  );
+}
+
+function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
+  const reduceMotion = useReducedMotion();
+  const [inspected, inspect] = useState<number>();
+  const timeData = useMemo(
+    () =>
+      series.map((point) => ({
+        date: formatShortDate(point.date),
+        minutes: point.actualMinutes,
+        planned: point.plannedMinutes,
+      })),
+    [series],
+  );
+  const activeTime = timeData[inspected ?? timeData.length - 1];
+  function inspectTime(state: { activeTooltipIndex?: number }) {
+    const day = state.activeTooltipIndex;
+    if (day !== undefined && timeData[day]) inspect(day);
+  }
+  return (
+    <section className="surface-card min-w-0 p-4 sm:p-5 lg:col-span-12" aria-label="Study time chart">
+      <div className="flex justify-between gap-2">
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Study time</h2>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <i className="size-2 rounded-sm bg-info" /> Recorded
+            </span>
+            <span className="ml-4 inline-flex items-center gap-1.5">
+              <i className="size-2 rounded-sm bg-faint/50" /> Planned
+            </span>
+          </p>
+        </div>
+        {activeTime && (
+          <div className="study-time-summary">
+            <strong>{activeTime.date}</strong>
+            <span>
+              <b className="text-info">{formatDuration(activeTime.minutes)}</b> /{' '}
+              {formatDuration(activeTime.planned)}
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="mt-2 h-[132px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            accessibilityLayer
+            data={timeData}
+            onMouseMove={inspectTime}
+            onClick={inspectTime}
+            barGap={2}
+            margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+            <defs>
+              <linearGradient id="daily-ink" x1="0" y1="0" x2="0" y2="1">
+                <stop stopColor="#65e4ed" />
+                <stop offset="1" stopColor="#5869f6" />
+              </linearGradient>
+            </defs>
+            <XAxis
+              dataKey="date"
+              tick={AXIS_TICK}
+              tickLine={false}
+              axisLine={false}
+              minTickGap={18}
+              interval="preserveStartEnd"
+            />
+            <YAxis
+              tick={AXIS_TICK}
+              tickFormatter={(value: number) => formatDuration(value).replaceAll(' ', '\u00a0')}
+              tickLine={false}
+              axisLine={false}
+              width={60}
+              allowDecimals={false}
+            />
+            <Tooltip isAnimationActive={false} content={() => null} cursor={TOOLTIP_CURSOR} />
+            <Bar
+              dataKey="minutes"
+              activeBar={{ fill: 'rgb(var(--accent))' }}
+              fill="url(#daily-ink)"
+              radius={[5, 5, 1, 1]}
+              maxBarSize={30}
+              isAnimationActive={!reduceMotion}
+              animationDuration={300}
+            />
+            <Bar
+              dataKey="planned"
+              activeBar={{ fill: 'rgb(var(--muted)/.75)' }}
+              fill="rgb(var(--faint) / 0.4)"
+              radius={[5, 5, 1, 1]}
+              maxBarSize={30}
+              isAnimationActive={!reduceMotion}
+              animationDuration={300}
+            />
+          </BarChart>
+        </ResponsiveContainer>
       </div>
     </section>
   );

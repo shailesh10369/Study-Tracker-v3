@@ -1,4 +1,4 @@
-// Read-only dashboard instrument. Only the needle and its illuminated arc sweep on hover.
+// Read-only dashboard instrument. Only the needle and its illuminated arc sweep on hover or tap.
 import { useEffect, useRef, useId } from 'react';
 import { useSceneMotion } from '@/hooks/useSceneMotion';
 export default function CometDial({ value }: { value: number }) {
@@ -45,6 +45,9 @@ export default function CometDial({ value }: { value: number }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
+      onPointerUp={(e) => {
+        if (e.pointerType !== 'mouse') sweep();
+      }}
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') sweep();
       }}
@@ -79,7 +82,10 @@ export default function CometDial({ value }: { value: number }) {
       ))}
       <g
         className="tach-needle"
-        style={{ transformOrigin: '90px 90px', transform: 'rotate(' + angle + 'deg)' }}
+        style={{
+          transformOrigin: '90px 90px',
+          transform: 'rotate(' + angle + 'deg)',
+        }}
       >
         <path fill="#fff" d="M86 12H94L90 37Z" />
         <circle cx="90" cy="12" r="5" fill="#7eeaff" stroke="#fff" />

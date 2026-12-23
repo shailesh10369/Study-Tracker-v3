@@ -1,25 +1,20 @@
-/* Keep the document scroll thumb visible and leave compact inner scrollers unobtrusive. */
+/* Native scrolling without an edge spring or reserved scrollbar gutter. */
 html {
-  scrollbar-color: rgb(var(--accent) / 0.65) rgb(var(--bg));
-  scrollbar-width: thin;
-  scrollbar-gutter: stable;
+  overscroll-behavior: none;
 }
+html,
+body,
 body * {
-  scrollbar-width: none;
+  scrollbar-width: none !important;
 }
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
 body *::-webkit-scrollbar {
   display: none;
 }
-html::-webkit-scrollbar {
-  width: 10px;
-}
-html::-webkit-scrollbar-thumb {
-  background: rgb(var(--accent) / 0.65);
-  border: 2px solid rgb(var(--bg));
-  border-radius: 10px;
-}
-html::-webkit-scrollbar-track {
-  background: rgb(var(--bg));
+.bp-side nav {
+  overscroll-behavior: contain;
+  min-height: 0;
 }
 .exam-row {
   display: flex;
@@ -143,5 +138,154 @@ body button:hover .lucide-calendar-days {
   html body *::after {
     transition-duration: 0s !important;
     animation: none !important;
+  }
+}
+
+/* The navigation drawer is independent of the document scroll position. */
+.section-drawer[role='dialog'] {
+  inset: 0 auto 0 0;
+  height: 100dvh;
+  max-height: none;
+  width: min(86vw, 340px);
+  transform: none;
+  translate: none;
+  border-radius: 0 20px 20px 0;
+  align-content: start;
+  overscroll-behavior: contain;
+  padding-top: max(24px, env(safe-area-inset-top));
+}
+.section-drawer[role='dialog'][data-state='open'] {
+  animation: slide-drawer 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.section-drawer[role='dialog'][data-state='closed'] {
+  animation: slide-drawer 0.2s ease-in reverse;
+}
+@keyframes slide-drawer {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.55;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.nav-switch {
+  display: flex;
+  width: 28px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  color: rgb(var(--ink));
+}
+.nav-switch i {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition:
+    transform 0.32s cubic-bezier(0.18, 0.84, 0.24, 1),
+    opacity 0.22s,
+    color 0.25s;
+}
+.nav-switch i:last-child {
+  transform: scaleX(0.62);
+  transform-origin: left;
+}
+button:hover .nav-switch,
+button.nav-switch:hover {
+  color: rgb(var(--accent));
+}
+.nav-switch[aria-expanded='true'] i:first-child {
+  transform: translateY(6px) rotate(45deg);
+}
+.nav-switch[aria-expanded='true'] i:nth-child(2) {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+.nav-switch[aria-expanded='true'] i:last-child {
+  transform-origin: center;
+  transform: translateY(-6px) rotate(-45deg);
+}
+.desktop-switch i:first-child,
+.desktop-switch i:last-child {
+  width: 10px;
+  transform-origin: center;
+}
+.desktop-switch i:first-child {
+  transform: translate(-5px, 3px) rotate(-42deg);
+}
+.desktop-switch i:last-child {
+  transform: translate(-5px, -3px) rotate(42deg);
+}
+.desktop-switch[data-compact='true'] i:first-child {
+  transform: translate(5px, 3px) rotate(42deg);
+}
+.desktop-switch[data-compact='true'] i:last-child {
+  transform: translate(5px, -3px) rotate(-42deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='Off'], [data-motion='Reduced']) .study-brand :is(img, p, span) {
+    transition:
+      transform 0.42s cubic-bezier(0.2, 0.85, 0.3, 1.22),
+      filter 0.32s,
+      color 0.32s,
+      text-shadow 0.32s;
+  }
+  .study-brand:is(:hover, :active) img {
+    transform: translateY(-2px) rotate(-10deg) scale(1.09);
+    filter: drop-shadow(0 4px 9px rgb(var(--accent) / 0.5));
+  }
+  .study-brand:is(:hover, :active) p {
+    transform: translateX(2px);
+    text-shadow: 0 0 16px rgb(var(--accent) / 0.38);
+  }
+  .study-brand:is(:hover, :active) p span {
+    color: rgb(var(--ink));
+  }
+  :is(.surface-card, .bp-formula, .math-lab) :is(h2, h3) {
+    transition:
+      color 0.32s,
+      text-shadow 0.32s,
+      translate 0.32s;
+  }
+  :is(.surface-card, .bp-formula, .math-lab) :is(h2, h3):is(:hover, :active) {
+    color: rgb(var(--accent));
+    text-shadow: 0 0 14px rgb(var(--accent) / 0.22);
+    translate: 2px 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .subject-link strong {
+    transition:
+      color 0.26s ease,
+      translate 0.3s ease;
+  }
+  .subject-link:is(:hover, :focus-visible) strong {
+    color: rgb(var(--accent));
+    translate: 3px 0;
+  }
+  .surface-card:is(:hover, :focus-within) h2 {
+    color: rgb(var(--accent));
+  }
+  .study-brand p {
+    position: relative;
+  }
+  .study-brand p::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, transparent, rgb(var(--accent)), transparent);
+    transform: scaleX(0);
+    transition: transform 0.38s ease;
+  }
+  .study-brand:is(:hover, :active) p::after {
+    transform: scaleX(1);
   }
 }

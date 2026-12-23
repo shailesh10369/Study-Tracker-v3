@@ -2,7 +2,7 @@ import { useSync } from '@/features/sync/useSync';
 import { usePreferences } from '@/features/records/usePreferences';
 import { motion } from 'motion/react';
 import { NavLink } from 'react-router-dom';
-import { ChevronsLeft, ChevronsRight, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { Brand } from './Brand';
 import { NAV_GROUPS } from './navItems';
 import { useAuth } from '@/features/auth/useAuth';
@@ -31,12 +31,14 @@ export function Sidebar({ collapsed, onToggle, onOpenSettings }: SidebarProps) {
   const name = profile?.display_name || user?.email?.split('@')[0] || 'Aspirant';
   const email = profile?.email || user?.email || 'Local profile';
   const { prefs } = usePreferences(user!.id);
-  const ToggleIcon = collapsed ? ChevronsRight : ChevronsLeft;
 
   return (
     <aside className="bp-side flex h-full flex-col overflow-hidden border-r border-line bg-surface/65 backdrop-blur-xl">
       <div
-        className={cn('flex items-center px-3', collapsed ? 'flex-col gap-3 pb-2 pt-4' : 'h-16 justify-between')}
+        className={cn(
+          'flex items-center px-3',
+          collapsed ? 'flex-col gap-3 pb-2 pt-4' : 'h-16 justify-between',
+        )}
       >
         <Brand compact={collapsed} />
         <button
@@ -46,7 +48,11 @@ export function Sidebar({ collapsed, onToggle, onOpenSettings }: SidebarProps) {
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-ink"
         >
-          <ToggleIcon className="h-4 w-4" />
+          <span className="nav-switch desktop-switch" data-compact={collapsed} aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
         </button>
       </div>
 
@@ -83,7 +89,12 @@ export function Sidebar({ collapsed, onToggle, onOpenSettings }: SidebarProps) {
                         <motion.span
                           layoutId="sidebar-active-pill"
                           className="absolute inset-0 rounded-xl border border-accent/20 bg-accent/10"
-                          transition={{ type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 520,
+                            damping: 40,
+                            mass: 0.6,
+                          }}
                         />
                       ) : null}
                       <item.icon

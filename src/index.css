@@ -199,7 +199,7 @@
 
   body {
     @apply min-h-screen bg-bg font-sans text-ink antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-image:
       radial-gradient(900px 480px at 82% -10%, rgb(var(--accent) / 0.075), transparent 65%),
       radial-gradient(700px 420px at -10% 0%, rgb(var(--info) / 0.035), transparent 60%);
@@ -243,7 +243,6 @@
   .light input[type='time']::-webkit-calendar-picker-indicator {
     filter: none;
   }
-
 }
 
 @layer components {

@@ -257,3 +257,39 @@ body:has(.solution-sheet[open]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.bp-formula:has(.formula-dropdown) {
+  position: relative;
+  z-index: 12;
+  border-color: rgb(var(--accent) / 0.6);
+}
+.math-lab:has(.formula-dropdown) {
+  overflow: visible;
+}
+.formula-dropdown {
+  position: absolute;
+  inset: calc(100% + 5px) 0 auto;
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  border: 1px solid rgb(var(--accent) / 0.45);
+  box-shadow:
+    0 16px 46px #02051945,
+    0 4px 10px #02051920;
+  border-radius: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: bp-formula-in 0.22s ease-out;
+}
+.formula-dropdown[data-above='true'] {
+  top: auto;
+  bottom: 56px;
+}
+.formula-dropdown .sheet-body {
+  padding-inline: 14px;
+}
+.open-solution[aria-expanded='false'] svg {
+  transform: rotate(90deg);
+}
+.open-solution[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}

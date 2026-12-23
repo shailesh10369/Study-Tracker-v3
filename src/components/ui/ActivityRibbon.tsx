@@ -3,7 +3,6 @@
 import {
   useState,
   useRef,
-  useEffect,
   useLayoutEffect,
   useId,
   useMemo,
@@ -11,7 +10,13 @@ import {
   type PointerEvent,
 } from 'react';
 
-export type ActivityPoint = { label: string; value: number; detail?: string; badge?: string };
+export type ActivityPoint = {
+  label: string;
+  value: number;
+  detail?: string;
+  badge?: string;
+  hours?: string[];
+};
 export interface ActivityRibbonProps {
   data: ActivityPoint[];
   recorded?: number;
@@ -33,134 +38,38 @@ export interface ActivityRibbonProps {
 }
 const format = new Intl.NumberFormat('en-US');
 const clamp = (i: number, n: number) => Math.max(0, Math.min(n - 1, Math.round(i)));
-function Readout({ text, index, measure }: { text: string; index: number; measure: string }) {
-  const [roll, setRoll] = useState({
-    from: { text, index },
-    to: { text, index },
-    direction: 1,
-    position: 0,
-    velocity: 0,
-  });
-  const target = useRef({ text, index });
-  const start = useRef(() => {});
-
+function Readout({ value, formatValue }: { value: number | null; formatValue: (n: number) => string }) {
+  const node = useRef<HTMLSpanElement>(null);
+  const shown = useRef(value);
   useLayoutEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const wheel = {
-      from: target.current,
-      to: target.current,
-      direction: 1,
-      position: 0,
-      velocity: 0,
-    };
+    const el = node.current;
+    if (!el) return;
+    const from = shown.current;
+    if (
+      value === null ||
+      from === null ||
+      value === from ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.matches('[data-motion=Reduced],[data-motion=Off]')
+    ) {
+      el.textContent = value === null ? '—' : formatValue(value);
+      shown.current = value;
+      return;
+    }
+    const start = performance.now();
+    const duration = Math.min(920, 95 + Math.abs(value - from) * 15);
     let frame = 0;
-    let last = 0;
-    function settle() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      wheel.from = wheel.to = target.current;
-      wheel.position = wheel.velocity = 0;
-      setRoll({ ...wheel });
-    }
-    function tick(now: number) {
-      const goal = target.current;
-      const reverse = (goal.index - wheel.from.index) * wheel.direction < 0;
-      const dest = goal.text === wheel.from.text ? 0 : goal.text === wheel.to.text ? 1 : reverse ? -1 : 2;
-      const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
-      last = now;
-      const rate = dest === 2 || dest === -1 ? 18 : 27;
-      const distance = wheel.position - dest;
-      const slope = wheel.velocity + rate * distance;
-      const decay = Math.exp(-rate * dt);
-      wheel.position = dest + (distance + slope * dt) * decay;
-      wheel.velocity = (wheel.velocity - rate * slope * dt) * decay;
-      if (dest === 2 && wheel.position >= 1) {
-        wheel.from = wheel.to;
-        wheel.to = goal;
-        wheel.position -= 1;
-      } else if (dest === -1 && wheel.position <= 0) {
-        wheel.to = wheel.from;
-        wheel.from = goal;
-        wheel.position += 1;
-      }
-      if ((dest === 0 && wheel.position < 0.002) || (dest === 1 && wheel.position > 0.998)) {
-        settle();
-        return;
-      }
-      setRoll({ ...wheel });
-      frame = requestAnimationFrame(tick);
-    }
-    start.current = () => {
-      const next = target.current;
-      if (reduced.matches || document.documentElement.matches('[data-motion=Reduced],[data-motion=Off]')) {
-        settle();
-        return;
-      }
-      if (frame) {
-        if (wheel.position < 0.03 && (next.index - wheel.from.index) * wheel.direction > 0) wheel.to = next;
-        return;
-      }
-      if (next.text === wheel.from.text) {
-        wheel.from = next;
-        return;
-      }
-      wheel.direction = next.index >= wheel.from.index ? 1 : -1;
-      wheel.to = next;
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
+    const count = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      shown.current = t === 1 ? value : from + (value - from) * t;
+      el.textContent = formatValue(t === 1 ? value : Math.round(shown.current));
+      if (t < 1) frame = requestAnimationFrame(count);
     };
-    reduced.addEventListener('change', settle);
-    return () => {
-      cancelAnimationFrame(frame);
-      reduced.removeEventListener('change', settle);
-    };
-  }, []);
-  useLayoutEffect(() => {
-    target.current = { text, index };
-    start.current();
-  }, [text, index]);
-
-  const before = Array.from(roll.from.text);
-  const after = Array.from(roll.to.text);
-  const aligned = before.length === after.length;
-  const blur = Math.min(1.05, Math.abs(roll.velocity) * 0.072);
-  const style = (offset: number) => {
-    const y = (offset - roll.position) * roll.direction;
-    return {
-      transform: `translateY(${y * 84}%) scaleY(${1 - y * y * 0.15})`,
-      opacity: Math.min(1, (1 - Math.abs(y)) * 2.5),
-      filter: blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : undefined,
-    };
-  };
+    frame = requestAnimationFrame(count);
+    return () => cancelAnimationFrame(frame);
+  }, [value, formatValue]);
   return (
-    <span
-      className="text-[34px] leading-[40px] font-medium tracking-[-.055em] inline-grid whitespace-pre before:content-[attr(data-measure)] before:invisible before:[grid-area:1/1]"
-      data-measure={measure}
-    >
-      <span className="flex [grid-area:1/1] -my-[4px] -mx-[6px] py-[4px] px-[6px] [mask-image:linear-gradient(to_bottom,transparent,#000_21%,#000_81%,transparent)]">
-        {(aligned ? before : [roll.from.text]).map((char, i) => {
-          const next = aligned ? after[i] : roll.to.text;
-          return (
-            <span className="relative" key={i}>
-              {char === next ? (
-                char
-              ) : (
-                <>
-                  <span className="block" style={style(0)}>
-                    {char}
-                  </span>
-                  <span
-                    className="absolute top-0 left-0 before:content-[attr(data-in)]"
-                    style={style(1)}
-                    data-in={next}
-                  />
-                </>
-              )}
-            </span>
-          );
-        })}
-      </span>
-    </span>
+    <span className="text-[34px] leading-[40px] font-medium tracking-[-.045em] tabular-nums" ref={node} />
   );
 }
 
@@ -188,19 +97,11 @@ function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
       return `C${(i - 2 / 3) * step} ${y[i - 1] + tangent[i - 1] / 3} ${(i - 1 / 3) * step} ${v - tangent[i] / 3} ${i * step} ${v}`;
     })
     .join('');
-  const sampleY = (f: number) => {
-    if (last < 1) return y[0] ?? 100;
-    f = Math.min(1, (f * (slots - 1)) / last);
-    const i = Math.min(Math.floor(f * last), last - 1);
-    const u = f * last - i;
-    if (!rounded) return y[i] + (y[i + 1] - y[i]) * u;
-    return (
-      y[i] +
-      (y[i + 1] - y[i]) * u * u * (3 - 2 * u) +
-      u * (1 - u) * ((1 - u) * tangent[i] - u * tangent[i + 1])
-    );
+  return {
+    end: slots === 1 ? 1000 : last === 0 ? 10 : last * step,
+    d: slots === 1 ? 'M0 ' + y[0] + 'H1000' : last === 0 ? 'M0 ' + y[0] + 'h10' : d,
+    top,
   };
-  return { end: slots === 1 ? 1000 : last * step, d: slots === 1 ? `M0 ${y[0]}H1000` : d, sampleY, top };
 }
 
 export default function ActivityRibbon({
@@ -228,84 +129,23 @@ export default function ActivityRibbon({
   const [engaged, setEngaged] = useState(false);
 
   const graphic = useMemo(() => trace(data.slice(0, recorded), rounded, n), [data, recorded, rounded, n]);
-  const measure = useMemo(
-    () =>
-      data.reduce((widest, p) => {
-        const next = formatValue(p.value);
-        return next.length > widest.length ? next : widest;
-      }, ''),
-    [data, formatValue],
-  );
   const id = useId().replace(/:/g, '');
   const plot = useRef<HTMLDivElement>(null);
   const fraction = n > 1 ? selected / (n - 1) : 0.5;
-  const progress = useRef(fraction);
-  const layoutLabels = useRef<(fraction: number) => void>(() => {});
-  useEffect(() => {
-    const el = plot.current;
-    const stamp = el?.querySelector<HTMLElement>('[data-stamp]');
-    if (!el || !stamp || !showRange) return;
-    const ticks = Array.from(el.querySelectorAll<HTMLElement>('[data-tick]'));
-    const resize = () => {
-      const width = el.clientWidth,
-        half = stamp.offsetWidth / 2;
-      const stride = Math.max(1, Math.ceil((ticks.length * (n > 10 ? 19 : 50)) / width));
-      const boxes = ticks.map((tick, i) => {
-        const left = Number(tick.dataset.tick) * (width - tick.offsetWidth);
-        return {
-          tick,
-          left,
-          right: left + tick.offsetWidth,
-          keep: i === n - 1 || (i % stride === 0 && n - 1 - i >= stride * 0.72),
-        };
-      });
-      layoutLabels.current = (f) => {
-        const x = Math.min(width - 12, Math.max(12, width * f));
-        for (const { tick, left, right, keep } of boxes) {
-          if (!keep) {
-            tick.style.opacity = '0';
-            continue;
-          }
-          const gap = Math.max(left - x, x - right) - half;
-          tick.style.opacity = String(Math.max(0, Math.min(1, (gap - 4) / 12)));
-        }
-      };
-      layoutLabels.current(progress.current);
-    };
-    const observer = new ResizeObserver(resize);
-    [el, stamp, ...ticks].forEach((target) => observer.observe(target));
-    resize();
-    return () => {
-      observer.disconnect();
-      layoutLabels.current = () => {};
-    };
-  }, [n, showRange]);
-  useEffect(() => {
-    const el = plot.current;
-    if (!el) return;
-    const still =
-      document.documentElement.matches('[data-motion=Reduced],[data-motion=Off]') ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const from = progress.current;
-    const duration = still ? 0 : Math.min(170, 65 + Math.abs(from - fraction) * 140);
-    let frame = 0;
-    const start = performance.now();
-    function draw(now: number) {
-      const t = duration ? Math.max(0, Math.min(1, (now - start) / duration)) : 1;
-      const f = fraction + (from - fraction) * (1 - t) ** 3;
-      progress.current = f;
-      layoutLabels.current(f);
-      el?.style.setProperty('--ac-x', `${f * 100}%`);
-      el?.style.setProperty('--ac-y', `${graphic.sampleY(f)}%`);
-      if (t < 1 && from !== fraction) frame = requestAnimationFrame(draw);
-    }
-    draw(start);
-    return () => cancelAnimationFrame(frame);
-  }, [fraction, graphic]);
+  const position = useRef(fraction);
+  // Continuous crosshair position is independent of the nearest recorded day.
+  function moveTo(x: number) {
+    position.current = x;
+    plot.current?.style.setProperty('--ac-x', x * 100 + '%');
+  }
+  useLayoutEffect(() => {
+    if (!engaged || index !== undefined) moveTo(fraction);
+  }, [fraction, engaged, index]);
   const current = data[selected];
 
   if (!current) return null;
   const choose = (i: number) => {
+    moveTo(n > 1 ? Math.max(0, Math.min(1, i / (n - 1))) : 0.5);
     const next = clamp(i, n);
     if (selected === next) return;
     if (index === undefined) setCursor(next);
@@ -321,7 +161,7 @@ export default function ActivityRibbon({
   const scale = [graphic.top, graphic.top / 2, 0];
   const delta =
     !future && selected > 0 ? Number((current.value - data[selected - 1].value).toFixed(1)) : null;
-  const labels = Array.from({ length: n }, (_, i) => i);
+  const labels = n <= 3 ? data.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
 
   return (
     <div
@@ -330,8 +170,6 @@ export default function ActivityRibbon({
         {
           width,
           '--ac-ink': color,
-          '--ac-x': `${fraction * 100}%`,
-          '--ac-y': `${graphic.sampleY(fraction)}%`,
         } as CSSProperties
       }
     >
@@ -376,7 +214,7 @@ export default function ActivityRibbon({
         )}
       </div>
       <div className="flex items-baseline gap-[8px] mt-[6px] mb-[22px] flex-wrap" aria-hidden="true">
-        <Readout index={selected} text={value} measure={measure} />
+        <Readout value={future ? null : current.value} formatValue={formatValue} />
         {unit && <span className="text-[color:var(--ac-muted)] text-[13px]">{unit}</span>}
       </div>
       <div className="flex gap-[13px] mb-[48px] text-[11px] leading-[14px] tracking-[-.01em]">
@@ -389,7 +227,7 @@ export default function ActivityRibbon({
           aria-valuemax={n - 1}
           tabIndex={0}
           className="group ribbon-plot relative flex-1 min-w-0 touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-[4px] focus-visible:[outline:1px_solid_#8889] outline-offset-[5px]"
-          style={{ height }}
+          style={{ height, '--ac-x': position.current * 100 + '%' } as CSSProperties}
           ref={plot}
           data-engaged={engaged}
           onKeyDown={(e) => {
@@ -410,7 +248,10 @@ export default function ActivityRibbon({
             }
           }}
           onPointerEnter={(e) => {
-            if (e.pointerType === 'mouse') setEngaged(true);
+            if (e.pointerType === 'mouse') {
+              setEngaged(true);
+              point(e);
+            }
           }}
           onPointerMove={(e) => {
             if (e.pointerType === 'mouse' || e.currentTarget.hasPointerCapture(e.pointerId)) point(e);
@@ -423,10 +264,11 @@ export default function ActivityRibbon({
             point(e);
           }}
           onPointerLeave={(e) => {
-            if (!e.currentTarget.hasPointerCapture(e.pointerId)) setEngaged(false);
+            if (e.pointerType === 'mouse' && !e.currentTarget.hasPointerCapture(e.pointerId))
+              setEngaged(false);
           }}
           onLostPointerCapture={(e) => {
-            if (e.pointerType !== 'mouse' || !e.currentTarget.matches(':hover')) setEngaged(false);
+            if (e.pointerType === 'mouse' && !e.currentTarget.matches(':hover')) setEngaged(false);
           }}
           onFocus={(e) => {
             if (e.currentTarget.matches(':focus-visible')) setEngaged(true);
@@ -484,22 +326,6 @@ export default function ActivityRibbon({
             className="absolute -top-[5px] -bottom-[6px] left-[var(--ac-x)] w-px -translate-x-1/2 bg-[linear-gradient(transparent,var(--ac-ink)_32%,var(--ac-ink)_68%,transparent)] opacity-[.64] pointer-events-none"
             aria-hidden="true"
           />
-          <div
-            hidden={future}
-            className="absolute left-[var(--ac-x)] top-[var(--ac-y)] -translate-x-1/2 -translate-y-1/2 size-[10px] rounded-full bg-[var(--ac-ink)] shadow-[0_0_0_2px_var(--ac-base),0_0_0_6px_color-mix(in_srgb,var(--ac-ink)_18%,transparent)] pointer-events-none motion-safe:[transition:width_.18s_ease-out,height_.18s_ease-out] motion-safe:group-data-[engaged=true]:size-[12px]"
-            aria-hidden="true"
-          />
-          {n <= 62 &&
-            data.map((p, i) => (
-              <i
-                key={i}
-                aria-hidden="true"
-                data-day={p.label}
-                className="day-dot"
-                data-upcoming={i >= recorded}
-                style={{ left: (n === 1 ? 50 : (i * 100) / (n - 1)) + '%', top: 100 - p.value + '%' }}
-              />
-            ))}
           {showRange &&
             labels.map((i) => {
               const at = n === 1 ? 0.5 : i / (n - 1);
@@ -512,19 +338,21 @@ export default function ActivityRibbon({
                   style={{
                     left: `${at * 100}%`,
                     transform: `translateX(-${at * 100}%)`,
-                    opacity: 0,
+                    opacity: engaged ? 0 : 1,
                   }}
                 >
-                  {n > 10 ? data[i].label.split(' ')[0] : data[i].label}
+                  {data[i].label}
                 </span>
               );
             })}
           <span
             data-stamp=""
-            className="absolute top-[calc(100%+13px)] py-[4px] truncate pointer-events-none left-[clamp(24px,var(--ac-x),100%_-_24px)] -translate-x-1/2 text-[color:var(--ac-base)] bg-ink rounded-[7px] min-w-[49px] max-w-[42%] px-[7px] text-center font-[550]"
+            hidden={!engaged}
+            className="absolute top-[calc(100%+13px)] py-[4px] truncate pointer-events-none left-[clamp(48px,var(--ac-x),100%_-_48px)] -translate-x-1/2 text-[color:var(--ac-base)] bg-ink rounded-[7px] min-w-[49px] max-w-[100%] px-[7px] text-center font-[550]"
             aria-hidden="true"
           >
             {current.label}
+            {!future && ' · ' + value}
           </span>
         </div>
         {showGrid && (
@@ -541,6 +369,16 @@ export default function ActivityRibbon({
       <p className="text-xs text-muted min-h-8 mt-3">
         {current.detail} {current.badge?.includes('sessions done') && ' · ' + current.badge}
       </p>
+      {!!current.hours?.length && (
+        <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-muted">
+          <span className="py-1">By scheduled start · IST</span>
+          {current.hours.map((hour) => (
+            <span className="rounded-md bg-surface-2 px-2 py-1 text-ink" key={hour}>
+              {hour}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

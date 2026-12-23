@@ -6,6 +6,13 @@ const Hyperspeed = lazy(() => import('@/components/ui/Hyperspeed'));
 export function RacingTrack({ score }: { score?: number }) {
   const play = score !== undefined;
   const motion = useSceneMotion();
+  // Mount the GPU scene after the page has slid into place.
+  const [ready, setReady] = useState(play);
+  useEffect(() => {
+    if (play || !motion) return;
+    const handle = setTimeout(() => setReady(true), 480);
+    return () => clearTimeout(handle);
+  }, [play, motion]);
   const [boost, setBoost] = useState(false);
   useEffect(() => {
     if (!score) return;
@@ -16,7 +23,7 @@ export function RacingTrack({ score }: { score?: number }) {
   return (
     <div className="racing-track" data-boost={boost} aria-hidden="true">
       <div className="retro-road" />
-      {motion && (
+      {motion && ready && (
         <Suspense fallback={null}>
           <Hyperspeed
             curve={play ? 'gentle' : 'racing'}

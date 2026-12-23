@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const url = 'http://127.0.0.1:' + (process.argv[2] || 4185) + '/#/';
-const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 850 } });
+const page = await browser.newPage({
+  hasTouch: true,
+  viewport: { width: 390, height: 850 },
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.setDefaultTimeout(18000);
@@ -29,13 +32,40 @@ try {
     const main = await page.locator('main').boundingBox();
     await page.waitForTimeout(350);
     await swipe(width - 52, main.y + 10, -width * 0.5);
+    if (width < 768) {
+      await page.locator('.section-drawer').waitFor();
+      await page.locator('.section-drawer a[href="#/timer"]').click();
+    }
     await page.waitForURL('**/#/timer');
     await page.locator('.timer-spiral canvas').first().waitFor({ state: 'attached' });
     await shot('spiral-' + width);
+    const modes = page.locator('.focus-modes');
+    const left = () => modes.evaluate((el) => el.style.getPropertyValue('--pill-left'));
+    const first = await left();
+    await modes.getByText('Countdown').click();
+    assert.notEqual(await left(), first);
+    await modes.getByText('Stopwatch').click();
+    await shot('mode-' + width);
+    await modes.getByText('Pomodoro').click();
     await swipe(width * 0.45, main.y + 10, width * 0.4);
     await page.waitForURL('**/#/');
     await page.locator('.task-hit').first().waitFor();
     console.log('Swiped both ways', width);
+  }
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto(url + 'study-plan');
+  await page.getByRole('heading', { name: 'Study Plan', exact: true }).first().waitFor();
+  for (const [target, x, dx] of [
+    ['mocks', 295, -181],
+    ['games', 295, -181],
+    ['mocks', 105, 170],
+    ['study-plan', 105, 170],
+    ['timer', 105, 170],
+  ]) {
+    await page.waitForTimeout(850);
+    await swipe(x, 360, dx);
+    await page.waitForURL('**/#/' + target);
+    console.log('Swiped to', target);
   }
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.getByRole('button', { name: 'Settings', exact: true }).click();

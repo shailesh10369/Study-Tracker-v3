@@ -1,3 +1,4 @@
+import { useGlide } from '@/components/ui/useGlide';
 import { lazy, Suspense } from 'react';
 import { useSceneMotion } from '@/hooks/useSceneMotion';
 import { useTheme } from '@/features/theme/useTheme';
@@ -267,6 +268,7 @@ export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredT
       />
     </button>
   );
+  const glide = useGlide<HTMLDivElement>(activeMode);
   const controls = (
     <div className="focus-actions relative flex flex-wrap items-center justify-center gap-2">
       <Button disabled={locked} className="focus-primary" size="lg" onClick={toggle}>
@@ -349,7 +351,11 @@ export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredT
       <aside className="focus-config flex min-w-0 flex-col justify-center gap-5 border-t border-line p-4 sm:p-6 lg:border-l lg:border-t-0">
         <div>
           <span className="label">Timer mode</span>
-          <div className="focus-modes grid grid-cols-3 rounded-xl border border-line bg-surface-2/65 p-1">
+          <div
+            ref={glide}
+            data-glide-group="focus-modes"
+            className="focus-modes grid grid-cols-3 rounded-xl border border-line bg-surface-2/65 p-1"
+          >
             {modes.map((m) => (
               <button
                 type="button"
@@ -357,7 +363,7 @@ export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredT
                 disabled={!timer.isIdle && activeMode !== m.value}
                 className={cn(
                   'focus-ring min-h-10 rounded-lg text-[clamp(.68rem,2.8vw,.78rem)] font-medium text-muted transition',
-                  activeMode === m.value && 'bg-surface text-ink shadow-sm ring-1 ring-line',
+                  activeMode === m.value && 'text-ink',
                 )}
                 aria-pressed={activeMode === m.value}
                 onClick={() => {

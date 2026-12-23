@@ -16,7 +16,9 @@ async function test(width, height) {
   const click = (name) => btn(name).click();
   const shot = async (name) => {
     await page.waitForTimeout(470);
-    await page.screenshot({ path: join(tmpdir(), 'study-' + width + '-' + name + '.png') });
+    await page.screenshot({
+      path: join(tmpdir(), 'study-' + width + '-' + name + '.png'),
+    });
   };
   const fit = async () =>
     assert.ok(
@@ -32,7 +34,10 @@ async function test(width, height) {
     const dial = page.getByRole('meter', { name: 'Day complete' });
     await dial.waitFor();
     const original = await dial.getAttribute('aria-valuenow');
-    await dial.hover();
+    if (width < 600) {
+      await dial.tap();
+      assert.ok(await dial.evaluate((el) => el.getAnimations({ subtree: true }).length > 0));
+    } else await dial.hover();
     assert.equal(await dial.getAttribute('aria-valuenow'), original);
     assert.equal(await page.locator('.dial [role=slider]').count(), 0);
     console.log('Read-only gauge', width);
@@ -50,16 +55,36 @@ async function test(width, height) {
           return main.getAnimations().some((a) => a.effect.getKeyframes().some((f) => f.translate));
         }, delta);
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-      assert.ok(await edge(-90), 'top bounce');
+      assert.equal(await edge(-90), false);
+      assert.equal(
+        await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth),
+        'none',
+      );
       await page.waitForTimeout(560);
       await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
-      assert.ok(await edge(90), 'bottom bounce');
+      assert.equal(await edge(90), false);
+      assert.equal((await page.locator('.bp-side').boundingBox()).y, 0);
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      const tasks = page.getByRole('list', { name: 'Daily tasks' });
+      await page.waitForFunction(
+        () => getComputedStyle(document.querySelector('.daily-list [role=list]')).overflowY === 'hidden',
+      );
+      await tasks.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.waitForFunction(
+        () => getComputedStyle(document.querySelector('.daily-list [role=list]')).overflowY === 'auto',
+      );
+      await tasks.hover();
+      await page.mouse.wheel(0, 110);
+      await page.waitForFunction(() => document.querySelector('.daily-list [role=list]').scrollTop > 0);
+      await tasks.evaluate((el) => {
+        el.scrollTop = 0;
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.locator('.magic-rings').waitFor({ state: 'detached' });
       assert.equal(await edge(-90), false);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      console.log('Cursor, edge spring and reduced motion passed');
+      console.log('Cursor, fixed sidebar, no bounce and reduced motion passed');
 
       await page.getByRole('button', { name: /Open theme picker/ }).click();
       await page.getByText('Live Aurora', { exact: true }).first().click();
@@ -123,8 +148,28 @@ async function test(width, height) {
       ['Today', 1],
     ]) {
       await page.getByRole('tab', { name, exact: true }).click();
-      await page.waitForFunction((n) => document.querySelectorAll('[data-day].day-dot').length === n, days);
+      await page.waitForFunction(
+        (n) => Number(document.querySelector('.ribbon-plot')?.getAttribute('aria-valuemax')) === n - 1,
+        days,
+      );
+      assert.equal(await chart.locator('.day-dot').count(), 0);
+      assert.ok((await chart.locator('[data-tick]').count()) <= 3);
       if (days === 30) {
+        if (width === 1366) {
+          await chart.evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center' }));
+          const rect = await chart.boundingBox();
+          const readPosition = async (x) => {
+            await page.mouse.move(rect.x + x * rect.width, rect.y + 55);
+            return chart.evaluate((el) => [
+              parseFloat(el.style.getPropertyValue('--ac-x')),
+              el.getAttribute('aria-valuenow'),
+            ]);
+          };
+          const [left, day] = await readPosition(0.37);
+          const [right, next] = await readPosition(0.38);
+          assert.equal(day, next);
+          assert.ok(right > left);
+        }
         await chart.press('End');
         await shot('thirty');
       }
@@ -153,8 +198,11 @@ async function test(width, height) {
     console.log('Fractions passed', width);
     await click('Formulas');
     const example = page.locator('.open-solution').first();
+    await example.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await example.click();
-    await page.locator('.solution-sheet .exam-question').waitFor();
+    await page
+      .locator(width < 768 ? '.solution-sheet .exam-question' : '.formula-dropdown .exam-question')
+      .waitFor();
     await shot('solution');
     await click('Close solution');
     await click('Bank exam practice');
