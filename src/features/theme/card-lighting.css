@@ -303,7 +303,31 @@ html:is([data-motion='Off'], [data-motion='Reduced'])
 }
 
 @media (hover: hover) and (pointer: fine) {
-  body :is(.recharts-wrapper, .ribbon-plot, .recharts-wrapper *, .ribbon-plot *) {
+  html:not([data-motion='Off'], [data-motion='Reduced'])
+    body
+    :is(
+      .bp-side a,
+      .study-topbar button,
+      .subject-link,
+      [role='tab'],
+      .mobile-nav a,
+      main h1,
+      .games-intro h2,
+      .focus-dial-button,
+      .recharts-wrapper,
+      .recharts-wrapper *
+    ) {
+    cursor: var(--study-arrow, auto) !important;
+  }
+  body :is(.ribbon-plot, .ribbon-plot *) {
+    cursor: crosshair !important;
+  }
+  body:has(.ribbon-plot:hover) .study-pointer {
+    visibility: hidden;
+  }
+  body
+    :is(.bp-side a, .study-topbar button, .subject-link, [role='tab'], main h1, .focus-dial-button)
+    :is(span, svg, strong, b, path, small) {
     cursor: var(--study-arrow, auto) !important;
   }
 }

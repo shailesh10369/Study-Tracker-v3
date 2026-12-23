@@ -31,6 +31,11 @@ try {
     await page.setViewportSize({ width, height: 850 });
     const main = await page.locator('main').boundingBox();
     await page.waitForTimeout(350);
+    if (width < 768) {
+      await swipe(56, main.y + 10, 195);
+      await page.waitForTimeout(350);
+      assert.equal(await page.locator('.section-drawer').count(), 0);
+    }
     await swipe(width - 52, main.y + 10, -width * 0.5);
     if (width < 768) {
       await page.locator('.section-drawer').waitFor();
@@ -39,6 +44,10 @@ try {
     await page.waitForURL('**/#/timer');
     await page.locator('.timer-spiral canvas').first().waitFor({ state: 'attached' });
     await shot('spiral-' + width);
+    const face = await page.locator('.focus-face').boundingBox();
+    await page.touchscreen.tap(face.x + 6, face.y + 8);
+    await page.waitForTimeout(200);
+    assert.ok(await page.getByRole('button', { name: 'Tap clock to start' }).isVisible());
     const modes = page.locator('.focus-modes');
     const left = () => modes.evaluate((el) => el.style.getPropertyValue('--pill-left'));
     const first = await left();

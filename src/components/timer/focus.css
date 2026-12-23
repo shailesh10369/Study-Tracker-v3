@@ -54,6 +54,20 @@ body .focus-dial-button {
   outline-offset: 2px;
   border-radius: 20px;
 }
+/* Pass empty space to the spiral. Keep the clock keyboard accessible. */
+body .focus-dial-button {
+  pointer-events: none;
+}
+.focus-dial-button .view-Ring .focus-face,
+.focus-dial-button .focus-face > :is(strong, .flip-display) {
+  pointer-events: auto;
+}
+.focus-dial-button .view-Ring .focus-face {
+  clip-path: circle(49%);
+}
+.focus-dial-button .orbit {
+  pointer-events: none;
+}
 .focus-display {
   width: 100%;
   display: grid;

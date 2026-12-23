@@ -4,7 +4,7 @@ import { DayPicker } from 'react-day-picker';
 import 'react-day-picker/style.css';
 import { CalendarDays, Clock3 } from 'lucide-react';
 import './picker.css';
-import { getTodayKey, isValidDateKey } from '@/lib/date-utils';
+import { formatTime12h, getTodayKey, isValidDateKey } from '@/lib/date-utils';
 import { AnimatedPopover } from './animated-popover';
 function date(value: string) {
   return value ? new Date(value + 'T12:00:00') : undefined;
@@ -13,29 +13,47 @@ function pad(n: number) {
   return String(n).padStart(2, '0');
 }
 
+// All forms keep HH:mm values. Only the editor and labels use local 12-hour notation.
+function parseClock(text: string, fallback: string) {
+  const parts = /^(0?[1-9]|1[0-2]):([0-5]?\d)\s*(AM|PM)?$/i.exec(text.trim());
+  if (!parts) return null;
+  const period = parts[3]?.toUpperCase() ?? fallback;
+  return pad((+parts[1] % 12) + (period === 'PM' ? 12 : 0)) + ':' + pad(+parts[2]);
+}
+
 export const Picker = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement> & { compact?: boolean; showDate?: boolean }
 >(function Picker({ compact, showDate, type, ...props }, ref) {
+  const editor = useRef<HTMLInputElement>(null);
   const node = useRef<HTMLInputElement | null>(null);
   const [open, show] = useState(false);
   const [value, set] = useState('');
   const time = type === 'time';
   const [hour, minute] = time ? value.split(':') : ['', ''];
+  const [period, setPeriod] = useState('AM');
+  const [typed, setTyped] = useState<string | null>(null);
   const [error, report] = useState('');
+  const savedTime = String(props.value ?? '');
+  const canonical = parseClock(value, period);
   function update(next: string) {
     report('');
-    set(next);
+    if (time) {
+      const [clock, suffix] = formatTime12h(next).split(' ');
+      setPeriod(suffix);
+      set(clock);
+    } else set(next);
   }
   function shift(minutes: number) {
-    const current = ((Number(hour) || 0) * 60 + (Number(minute) || 0) + minutes + 1440) % 1440;
+    if (!canonical) return report('Enter an hour from 1 to 12 and minutes from 00 to 59.');
+    const [h, m] = canonical.split(':').map(Number);
+    const current = (h * 60 + m + minutes + 1440) % 1440;
     update(pad(Math.floor(current / 60)) + ':' + pad(current % 60));
   }
-  const validTime = /^([01]?\d|2[0-3]):[0-5]?\d$/.test(value);
   function submit() {
     if (time) {
-      if (!validTime) return report('Use hours 00–23 and minutes 00–59.');
-      return commit(pad(+hour) + ':' + pad(+minute));
+      if (!canonical) return report('Enter an hour from 1 to 12 and minutes from 00 to 59.');
+      return commit(canonical);
     }
     const parts = value.trim().split(/[./-]/);
     const [day, month, year] = parts[0].length === 4 ? parts.reverse() : parts;
@@ -48,6 +66,8 @@ export const Picker = forwardRef<
   function commit(next: string) {
     if (next && ((props.min && next < props.min) || (props.max && next > props.max)))
       return report('Choose a value in the allowed range.');
+    editor.current?.setCustomValidity('');
+    setTyped(null);
     const input = node.current!;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, next);
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -58,10 +78,48 @@ export const Picker = forwardRef<
     max = date(String(props.max ?? ''));
   return (
     <span className={'picker-wrap' + (compact ? ' compact-picker' : '') + (showDate ? ' exam-date' : '')}>
+      {time && !compact && (
+        <input
+          ref={editor}
+          type="text"
+          className={props.className}
+          aria-label={props['aria-label']}
+          disabled={props.disabled}
+          required={props.required}
+          placeholder="h:mm AM"
+          value={typed ?? (savedTime ? formatTime12h(savedTime) : '')}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            const text = e.currentTarget.value;
+            setTyped(text);
+            e.currentTarget.setCustomValidity(
+              parseClock(text, 'AM') || (!text && !props.required) ? '' : 'Use a time like 2:30 PM.',
+            );
+          }}
+          onBlur={(e) => {
+            if (typed === null) return;
+            const next = parseClock(typed, +savedTime.split(':')[0] >= 12 ? 'PM' : 'AM');
+            if (next || (!typed && !props.required)) commit(next ?? '');
+            else e.currentTarget.setCustomValidity('Use a time like 2:30 PM.');
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+            if (e.key === 'Escape') {
+              setTyped(null);
+              e.currentTarget.setCustomValidity('');
+            }
+          }}
+        />
+      )}
       <input
         {...props}
+        hidden={time || props.hidden}
+        aria-hidden={time || undefined}
         type={type}
-        tabIndex={compact ? -1 : props.tabIndex}
+        tabIndex={compact || time ? -1 : props.tabIndex}
         ref={(el) => {
           node.current = el;
           if (typeof ref === 'function') ref(el);
@@ -115,12 +173,10 @@ export const Picker = forwardRef<
               <div className="time-caption">
                 <Clock3 size={16} />
                 Choose time
-                <strong>
-                  {validTime ? (+hour % 12 || 12) + ':' + pad(+minute) + (+hour >= 12 ? ' PM' : ' AM') : '—'}
-                </strong>
+                <strong>{canonical ? formatTime12h(canonical) : '—'}</strong>
               </div>
               <TimeWheel
-                value={validTime ? pad(+hour) + ':' + pad(+minute) : '00:00'}
+                value={canonical ?? '00:00'}
                 onChange={update}
                 rowHeight={32}
                 visibleRows={5}
@@ -131,7 +187,14 @@ export const Picker = forwardRef<
                 className="mx-auto justify-center"
               />
               <div className="manual-time">
-                <span>Type in 24h</span>
+                <button
+                  type="button"
+                  className="lab-control"
+                  aria-label="Switch AM or PM"
+                  onClick={() => setPeriod(period === 'AM' ? 'PM' : 'AM')}
+                >
+                  {period}
+                </button>
                 <div className="clock-editor">
                   {['Hour', 'Minute'].map((field, i) => {
                     const unit = i ? 1 : 60;
@@ -153,14 +216,16 @@ export const Picker = forwardRef<
                           }}
                           onPaste={(e) => {
                             const pasted = e.clipboardData.getData('text').trim();
-                            if (/^\d{1,2}:\d{2}$/.test(pasted)) {
+                            const parsed = parseClock(pasted, period);
+                            if (parsed) {
                               e.preventDefault();
-                              update(pasted);
+                              update(parsed);
                             }
                           }}
                           onChange={(e) => {
                             const n = e.target.value.replace(/\D/g, '');
-                            update(i ? hour + ':' + n : n + ':' + minute);
+                            report('');
+                            set(i ? hour + ':' + n : n + ':' + minute);
                           }}
                         />
                       </div>

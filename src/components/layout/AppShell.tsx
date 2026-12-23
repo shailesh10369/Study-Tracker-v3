@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Settings as SettingsIcon } from 'lucide-react';
+import { Settings as SettingsIcon, Menu } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
 import { Brand } from './Brand';
@@ -200,18 +200,16 @@ export function AppShell() {
         </motion.div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line/70 bg-bg/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+          <header className="study-topbar sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line/70 bg-bg/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex items-center gap-1.5 md:hidden">
                 <button
                   aria-label="Open navigation"
                   onClick={() => setMenu(true)}
                   aria-expanded={menu}
-                  className="nav-switch"
+                  className="p-1"
                 >
-                  <i />
-                  <i />
-                  <i />
+                  <Menu size={19} />
                 </button>
                 <Brand />
               </div>

@@ -213,7 +213,13 @@ function HourlyBars({ hours }: { hours: ReturnType<typeof practiceStats>['hours'
               <stop offset="1" stopColor="#2681da" />
             </linearGradient>
           </defs>
-          <XAxis dataKey="hour" fontSize={10} stroke="rgb(var(--muted))" />
+          <XAxis
+            dataKey="hour"
+            tickFormatter={(v: string) => v.replace(':00', '')}
+            minTickGap={12}
+            fontSize={10}
+            stroke="rgb(var(--muted))"
+          />
           <Tooltip
             content={() => null}
             cursor={{ fill: 'rgb(var(--accent)/.09)' }}

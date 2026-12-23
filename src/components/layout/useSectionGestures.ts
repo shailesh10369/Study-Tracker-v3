@@ -61,7 +61,7 @@ export function useSectionGestures(openMenu: (open: boolean) => void) {
         y = e.touches[0].clientY - start.y;
       if (Math.max(Math.abs(x), Math.abs(y)) < 9) return;
       if (Math.abs(y) > Math.abs(x) || Math.abs(scrollY - start.scroll) > 6) return cancel();
-      if (!motion) return;
+      if (!motion || (pathname === '/' && x > 0)) return;
       prioritizeInput();
       drag = Math.sign(x) * Math.min(Math.abs(x) * 0.68, innerWidth * 0.42);
       main!.style.translate = drag + 'px 0';
@@ -97,7 +97,7 @@ export function useSectionGestures(openMenu: (open: boolean) => void) {
         blocked()
       )
         return cancel();
-      if (pathname === '/' && innerWidth < 768) {
+      if (pathname === '/' && innerWidth < 768 && x < 0) {
         cancel();
         if (event.cancelable) event.preventDefault();
         openMenu(true);

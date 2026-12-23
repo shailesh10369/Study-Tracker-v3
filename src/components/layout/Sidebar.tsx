@@ -2,7 +2,7 @@ import { useSync } from '@/features/sync/useSync';
 import { usePreferences } from '@/features/records/usePreferences';
 import { motion } from 'motion/react';
 import { NavLink } from 'react-router-dom';
-import { Settings } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, Settings } from 'lucide-react';
 import { Brand } from './Brand';
 import { NAV_GROUPS } from './navItems';
 import { useAuth } from '@/features/auth/useAuth';
@@ -32,6 +32,7 @@ export function Sidebar({ collapsed, onToggle, onOpenSettings }: SidebarProps) {
   const email = profile?.email || user?.email || 'Local profile';
   const { prefs } = usePreferences(user!.id);
 
+  const ToggleIcon = collapsed ? ChevronsRight : ChevronsLeft;
   return (
     <aside className="bp-side flex h-full flex-col overflow-hidden border-r border-line bg-surface/65 backdrop-blur-xl">
       <div
@@ -48,11 +49,7 @@ export function Sidebar({ collapsed, onToggle, onOpenSettings }: SidebarProps) {
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-ink"
         >
-          <span className="nav-switch desktop-switch" data-compact={collapsed} aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
+          <ToggleIcon className="h-4 w-4" />
         </button>
       </div>
 

@@ -104,3 +104,7 @@
 .time-editor .lab-action {
   justify-content: center;
 }
+
+.picker-wrap input[type='time'][hidden] {
+  display: none !important;
+}

@@ -1,3 +1,4 @@
+import ShinyText from '@/components/ui/ShinyText';
 import { motion } from 'motion/react';
 import { useSearchParams } from 'react-router-dom';
 import { isValidDateKey } from '@/lib/date-utils';
@@ -33,7 +34,7 @@ export default function StudyPlan() {
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Your routine</p>
           <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">
-            Study Plan
+            <ShinyText text="Study Plan" />
           </h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
             Edit one date or use Weekly to create and switch templates.

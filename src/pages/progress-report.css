@@ -145,3 +145,52 @@
   color: rgb(var(--ink));
   font-size: 12px;
 }
+
+.study-bars {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: 164px;
+  gap: 6px;
+  margin-top: 10px;
+}
+.study-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: end;
+  font-size: 10px;
+  color: rgb(var(--muted));
+  line-height: 14px;
+  padding: 2px 0 23px;
+  font-variant-numeric: tabular-nums;
+}
+.study-pan {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  overflow-y: hidden;
+}
+.study-pan-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: rgb(var(--muted));
+}
+.study-pan-controls button {
+  border: 1px solid rgb(var(--line));
+  border-radius: 10px;
+  min-width: 40px;
+  min-height: 32px;
+  display: grid;
+  place-content: center;
+  background: rgb(var(--surface-2) / 0.65);
+  color: rgb(var(--accent));
+  transition: background 0.2s;
+}
+.study-pan-controls button:disabled {
+  opacity: 0.35;
+}
+.study-pan-controls button:enabled:hover {
+  background: rgb(var(--accent) / 0.15);
+}

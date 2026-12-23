@@ -52,32 +52,104 @@ export function TaskTimeline({
   const { toast } = useToast();
   const query = useQueryClient();
   const root = useRef<HTMLDivElement>(null);
-  // Let the document position the timeline before handing the wheel or the next
-  // touch gesture to the inner list. At a page edge the list must remain usable.
+  // Center only on scroll intent over the timeline, never just because it
+  // appeared on screen. Native scrolling takes over at both ends of the list.
   useLayoutEffect(() => {
     const list = root.current?.querySelector<HTMLElement>('[role=list]');
-    if (!list) return;
+    const card = list?.closest<HTMLElement>('.timeline');
+    if (!list || !card) return;
+    const abort = new AbortController();
+    const { signal } = abort;
+    let destination: number | undefined;
+    let started = 0;
+    const target = () => {
+      const rect = card.getBoundingClientRect();
+      const midpoint = innerHeight / 2 + (innerWidth >= 768 ? 28 : -6);
+      const top = scrollY + rect.top + rect.height / 2 - midpoint;
+      return Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, top));
+    };
     const sync = () => {
-      const box = list.getBoundingClientRect();
-      const center = box.top + box.height / 2;
-      const distance = center - (innerHeight / 2 + (innerWidth >= 768 ? 28 : 0));
-      const reachable =
-        Math.abs(distance) <= Math.max(76, innerHeight * 0.13) ||
-        (distance > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) ||
-        (distance < 0 && scrollY <= 2);
-      const overflow = reachable ? 'auto' : 'hidden';
+      const aligned = Math.abs(target() - scrollY) < 12;
+      if (aligned) destination = undefined;
+      const overflow = aligned ? 'auto' : 'hidden';
       if (list.style.overflowY !== overflow) list.style.overflowY = overflow;
     };
-    sync();
-    const observer = new ResizeObserver(sync);
-    observer.observe(list);
+    const center = (event: WheelEvent | TouchEvent, delta: number) => {
+      if (
+        !event.cancelable ||
+        !delta ||
+        event.defaultPrevented ||
+        card.querySelector('[data-dragging=true]') ||
+        (event.target instanceof Element &&
+          event.target.closest('input,textarea,select,[role=dialog],.task-grip'))
+      )
+        return false;
+      if (list.scrollHeight <= list.clientHeight + 1) return false;
+      if (delta > 0 ? list.scrollTop + list.clientHeight >= list.scrollHeight - 1 : list.scrollTop <= 1)
+        return false;
+      const top = target();
+      if (Math.abs(top - scrollY) < 12 || (top - scrollY) * delta <= 0) return false;
+      event.preventDefault();
+      if (destination !== undefined && Math.abs(destination - top) < 2 && performance.now() - started < 700)
+        return true;
+      started = performance.now();
+      destination = top;
+      const reduced =
+        matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.matches('[data-motion=Reduced],[data-motion=Off]');
+      window.scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
+      return true;
+    };
+    card.addEventListener(
+      'wheel',
+      (e) => {
+        if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) center(e, e.deltaY);
+      },
+      { passive: false, signal },
+    );
+    let finger: Touch | undefined;
+    let captured = false;
+    card.addEventListener(
+      'touchstart',
+      (e) => {
+        captured = false;
+        finger = e.touches.length === 1 ? e.touches[0] : undefined;
+      },
+      { passive: true, signal },
+    );
+    card.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length !== 1) return;
+        if (captured) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (!finger) return;
+        const dy = finger.clientY - e.touches[0].clientY;
+        const dx = finger.clientX - e.touches[0].clientX;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
+        finger = undefined;
+        if (Math.abs(dy) > Math.abs(dx)) captured = center(e, dy);
+      },
+      { passive: false, signal },
+    );
+    // The timeline can be the final grid row. Leave enough room below it
+    // to reach the middle of the space between the header and viewport edge.
+    const size = () => {
+      card.style.setProperty('--timeline-half', card.offsetHeight / 2 + 'px');
+      sync();
+    };
+    size();
+    const observer = new ResizeObserver(size);
+    observer.observe(card);
     observer.observe(document.body);
-    window.addEventListener('scroll', sync, { passive: true });
-    window.addEventListener('resize', sync);
+    window.addEventListener('scroll', sync, { passive: true, signal });
+    window.addEventListener('resize', sync, { signal });
     return () => {
+      card.style.removeProperty('--timeline-half');
+      abort.abort();
       observer.disconnect();
-      window.removeEventListener('scroll', sync);
-      window.removeEventListener('resize', sync);
     };
   }, []);
   const ghost = useRef<HTMLDivElement>(null);

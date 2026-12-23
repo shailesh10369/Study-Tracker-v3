@@ -1,3 +1,4 @@
+import ShinyText from '@/components/ui/ShinyText';
 import { lazy } from 'react';
 const SubjectNotebook = lazy(() =>
   import('@/features/notebooks/SubjectNotebook').then((m) => ({
@@ -181,7 +182,7 @@ export default function SubjectPage() {
                   {config.eyebrow}
                 </p>
                 <h1 className="mt-0.5 text-[21px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[25px]">
-                  {config.pageTitle}
+                  <ShinyText text={config.pageTitle} />
                 </h1>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">{config.description}</p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">

@@ -1,3 +1,4 @@
+import ShinyText from '@/components/ui/ShinyText';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarPlus, RefreshCw, Timer as TimerIcon, TriangleAlert } from 'lucide-react';
@@ -66,7 +67,9 @@ export default function TimerPage() {
         <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">
           <TimerIcon className="h-3.5 w-3.5 text-accent" /> Deep work
         </p>
-        <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">Focus Timer</h1>
+        <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">
+          <ShinyText text="Focus Timer" />
+        </h1>
       </div>
 
       <FocusConsole

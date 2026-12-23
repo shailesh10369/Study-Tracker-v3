@@ -1,3 +1,4 @@
+import ShinyText from '@/components/ui/ShinyText';
 import { WaterLevel } from '@/components/ui/WaterLevel';
 import ActivityRibbon from '@/components/ui/ActivityRibbon';
 import { Picker } from '@/components/ui/Picker';
@@ -8,7 +9,7 @@ import { usePreferences } from '@/features/records/usePreferences';
 import './progress-report.css';
 import { PracticeInsights } from '@/components/dashboard/PracticeInsights';
 import { RoundSummary } from '@/components/subjects/RoundSummary';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { useReducedMotion } from 'motion/react';
 import {
   Bar,
@@ -22,7 +23,17 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertTriangle, CalendarCheck2, Clock3, Flame, RefreshCw, Sparkles, Target } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  AlertTriangle,
+  CalendarCheck2,
+  Clock3,
+  Flame,
+  RefreshCw,
+  Sparkles,
+  Target,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AnimatedNumber, ProgressBar } from '@/components/ui/progress';
@@ -52,6 +63,7 @@ import {
   formatLongDate,
   formatMonthYear,
   formatShortDate,
+  formatTime12h,
   getDayOfWeek,
   getKolkataMinutes,
   getMonthRange,
@@ -309,9 +321,10 @@ export default function Progress() {
         .map((point) => ({
           label: formatShortDate(point.date),
           value: round1(point.completionPct),
+          untilMinute: point.date === today ? nowMinutes : 1439,
           hours: Array.from(hoursByDay.get(point.date) ?? [])
             .sort(([a], [b]) => a.localeCompare(b))
-            .map(([time, min]) => time + ' · ' + formatDuration(min)),
+            .map(([time, min]) => formatTime12h(time) + ' · ' + formatDuration(min)),
           badge: point.isRestDay
             ? 'Rest day'
             : point.academicCount
@@ -331,12 +344,13 @@ export default function Progress() {
           upcoming.map((date) => ({
             label: formatShortDate(date),
             value: 0,
+            untilMinute: 1439,
             hours: [],
             badge: 'Upcoming',
             detail: formatDayAndDate(date) + ' · Upcoming',
           })),
         ),
-    [series, upcoming, hoursByDay],
+    [series, upcoming, hoursByDay, today, nowMinutes],
   );
 
   const week = getWeekRange(range.end, weekStartsOn);
@@ -485,7 +499,7 @@ export default function Progress() {
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Study insights</p>
         <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">
-          Progress
+          <ShinyText text="Progress" />
         </h1>
         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
           Compare your recorded study time with your plan and see which days you followed through.
@@ -1186,6 +1200,53 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
       })),
     [series],
   );
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    const measure = () => {
+      const start = node.scrollLeft <= 1;
+      const end = node.scrollLeft + node.clientWidth >= node.scrollWidth - 1;
+      setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+    };
+    // Fade partial date labels at the viewport edges, keeping the scale pinned.
+    const labels = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          (entry.target as SVGElement).style.opacity = entry.intersectionRatio < 0.96 ? '0' : '1';
+      },
+      { root: node, threshold: 0.96 },
+    );
+    const observeTicks = () =>
+      node
+        .querySelectorAll('.recharts-xAxis .recharts-cartesian-axis-tick')
+        .forEach((el) => labels.observe(el));
+    observeTicks();
+    const mutations = new MutationObserver(observeTicks);
+    mutations.observe(node, { childList: true, subtree: true });
+    node.scrollLeft = node.scrollWidth;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    node.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      labels.disconnect();
+      mutations.disconnect();
+      node.removeEventListener('scroll', measure);
+    };
+  }, [timeData.length]);
+  function pan(direction: number) {
+    const node = scroller.current;
+    if (node)
+      node.scrollBy({
+        left: direction * node.clientWidth * 0.82,
+        behavior: reduceMotion ? 'instant' : 'smooth',
+      });
+  }
+  const scaleMax = Math.max(60, ...timeData.map((d) => Math.max(d.minutes, d.planned)));
+  const ceiling = Math.ceil(scaleMax / 60) * 60;
   const activeTime = timeData[inspected ?? timeData.length - 1];
   function inspectTime(state: { activeTooltipIndex?: number }) {
     const day = state.activeTooltipIndex;
@@ -1215,61 +1276,86 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
           </div>
         )}
       </div>
-      <div className="mt-2 h-[132px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            accessibilityLayer
-            data={timeData}
-            onMouseMove={inspectTime}
-            onClick={inspectTime}
-            barGap={2}
-            margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-          >
-            <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-            <defs>
-              <linearGradient id="daily-ink" x1="0" y1="0" x2="0" y2="1">
-                <stop stopColor="#65e4ed" />
-                <stop offset="1" stopColor="#5869f6" />
-              </linearGradient>
-            </defs>
-            <XAxis
-              dataKey="date"
-              tick={AXIS_TICK}
-              tickLine={false}
-              axisLine={false}
-              minTickGap={18}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              tick={AXIS_TICK}
-              tickFormatter={(value: number) => formatDuration(value).replaceAll(' ', '\u00a0')}
-              tickLine={false}
-              axisLine={false}
-              width={60}
-              allowDecimals={false}
-            />
-            <Tooltip isAnimationActive={false} content={() => null} cursor={TOOLTIP_CURSOR} />
-            <Bar
-              dataKey="minutes"
-              activeBar={{ fill: 'rgb(var(--accent))' }}
-              fill="url(#daily-ink)"
-              radius={[5, 5, 1, 1]}
-              maxBarSize={30}
-              isAnimationActive={!reduceMotion}
-              animationDuration={300}
-            />
-            <Bar
-              dataKey="planned"
-              activeBar={{ fill: 'rgb(var(--muted)/.75)' }}
-              fill="rgb(var(--faint) / 0.4)"
-              radius={[5, 5, 1, 1]}
-              maxBarSize={30}
-              isAnimationActive={!reduceMotion}
-              animationDuration={300}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+      <div className="study-bars">
+        <div className="study-y-axis" aria-hidden>
+          {[1, 0.75, 0.5, 0.25, 0].map((f) => (
+            <span key={f}>{formatDuration(f * ceiling)}</span>
+          ))}
+        </div>
+        <div className="study-pan" ref={scroller} role="region" tabIndex={0} aria-label="Daily study time">
+          <div style={{ minWidth: timeData.length * 36 + 10, height: '100%' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                accessibilityLayer
+                data={timeData}
+                onMouseMove={inspectTime}
+                onClick={inspectTime}
+                barGap={3}
+                barCategoryGap="10%"
+                margin={{ top: 9, right: 5, left: 5, bottom: 0 }}
+              >
+                <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+                <defs>
+                  <linearGradient id="daily-ink" x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#65e4ed" />
+                    <stop offset="1" stopColor="#5869f6" />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="date"
+                  tick={AXIS_TICK}
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={18}
+                  interval="preserveStartEnd"
+                />
+                <YAxis
+                  hide
+                  ticks={[0, ceiling / 4, ceiling / 2, ceiling * 0.75, ceiling]}
+                  domain={[0, ceiling]}
+                />
+                <Tooltip isAnimationActive={false} content={() => null} cursor={TOOLTIP_CURSOR} />
+                <Bar
+                  dataKey="minutes"
+                  activeBar={{ fill: 'rgb(var(--accent))' }}
+                  fill="url(#daily-ink)"
+                  radius={[5, 5, 1, 1]}
+                  maxBarSize={30}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={300}
+                />
+                <Bar
+                  dataKey="planned"
+                  activeBar={{ fill: 'rgb(var(--muted)/.75)' }}
+                  fill="rgb(var(--faint) / 0.4)"
+                  radius={[5, 5, 1, 1]}
+                  maxBarSize={30}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={300}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
       </div>
+      {(!edges.start || !edges.end) && (
+        <div className="study-pan-controls">
+          <button
+            type="button"
+            aria-label="Earlier study days"
+            disabled={edges.start}
+            onClick={() => pan(-1)}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span>
+            {timeData[0]?.date} – {timeData.at(-1)?.date}
+          </span>
+          <button type="button" aria-label="Later study days" disabled={edges.end} onClick={() => pan(1)}>
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
     </section>
   );
 }

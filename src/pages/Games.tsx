@@ -1,3 +1,4 @@
+import ShinyText from '@/components/ui/ShinyText';
 import { RacingTrack } from '@/components/subjects/RacingTrack';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -19,7 +20,9 @@ export default function Games() {
             <p className="inline-flex items-center gap-2 text-accent">
               <Gamepad2 size={18} /> MATHS ARCADE
             </p>
-            <h2>Games</h2>
+            <h2>
+              <ShinyText text="Games" />
+            </h2>
             <span className="boost-hint">Move to steer · Hold to boost</span>
           </div>
           <Link className="lab-control" to="/subjects/maths-calculation?tool=History">

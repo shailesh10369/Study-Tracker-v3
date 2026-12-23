@@ -1,5 +1,5 @@
-import {usePlannerScroll} from './usePlannerScroll'
-import { Picker } from '@/components/ui/Picker'
+import { usePlannerScroll } from './usePlannerScroll';
+import { Picker } from '@/components/ui/Picker';
 import { WeeklyTopicEditor } from './WeeklyTopicEditor';
 import { weeklyTopicFor } from '@/features/study-plan/weeklyTopics';
 import { usePreferences } from '@/features/records/usePreferences';
@@ -85,10 +85,10 @@ function timeOverlaps(aStart: string, aEnd: string, bStart: string, bEnd: string
   return timeToMinutes(aStart) < timeToMinutes(bEnd) && timeToMinutes(aEnd) > timeToMinutes(bStart);
 }
 
-export function TimetableManager({initialDate}: {initialDate?: string}) {
+export function TimetableManager({ initialDate }: { initialDate?: string }) {
   const { user } = useAuth();
   const userId = user?.id ?? '';
-  const {prefs} = usePreferences(userId);
+  const { prefs } = usePreferences(userId);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { data: all = [], isLoading, isError, refetch } = useTemplates();
@@ -240,7 +240,9 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
     const subjectSlug = subjects.find((s) => s.id === subjectId)?.slug;
     const inferredTopicKey =
       (editingItem?.subject_id === subjectId ? editingItem?.topic_key : null) ??
-      (subjectSlug === 'maths' && /concept|question practice/i.test(values.activity_name) ? 'maths_focus' : null);
+      (subjectSlug === 'maths' && /concept|question practice/i.test(values.activity_name)
+        ? 'maths_focus'
+        : null);
     try {
       await saveTimetableItem(userId, {
         id: editingItem?.id,
@@ -271,7 +273,8 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
 
   // --- Reorder and drag / drop ------------------------------------------
   const moveContent = async (fromIndex: number, toIndex: number) => {
-    if (reordering || fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || toIndex >= items.length) return;
+    if (reordering || fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || toIndex >= items.length)
+      return;
     setReordering(true);
     try {
       const direction = toIndex > fromIndex ? 'down' : 'up';
@@ -450,7 +453,9 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
             ) : (
               <ol className="space-y-2">
                 {items.map((item, index) => {
-                  const subject = item.subject_id ? subjects.find((s) => s.id === item.subject_id) : undefined;
+                  const subject = item.subject_id
+                    ? subjects.find((s) => s.id === item.subject_id)
+                    : undefined;
                   const focus = weeklyTopicFor(subject, selectedDay, prefs.weeklyTopics);
                   const confirming = confirmingId === item.id;
                   return (
@@ -482,7 +487,8 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
                         setDragOverId(null);
                       }}
                       className={cn(
-                        'lift-slot', 'flex flex-wrap items-center gap-2 rounded-xl border border-line/75 bg-surface-2/35 px-2.5 py-2.5 transition-colors sm:gap-3 sm:px-3',
+                        'lift-slot',
+                        'flex flex-wrap items-center gap-2 rounded-xl border border-line/75 bg-surface-2/35 px-2.5 py-2.5 transition-colors sm:gap-3 sm:px-3',
                         draggedId === item.id && 'slot-lift',
                         dragOverId === item.id && 'slot-target',
                         item.is_break && 'border-dashed bg-transparent',
@@ -499,7 +505,9 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
                         <p className="whitespace-nowrap font-mono text-[11px] tabular-nums text-muted">
                           {formatTime12h(item.start_time)} – {formatTime12h(item.end_time)}
                         </p>
-                        <p className="mt-0.5 text-[10.5px] text-faint">{formatDuration(item.planned_minutes)}</p>
+                        <p className="mt-0.5 text-[10.5px] text-faint">
+                          {formatDuration(item.planned_minutes)}
+                        </p>
                       </div>
 
                       <div className="min-w-0 flex-1 basis-32">
@@ -536,7 +544,11 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
                           ) : (
                             <span className="text-[11px] text-faint">General</span>
                           )}
-                          {focus && !item.is_break && <span className="min-w-0 break-words text-xs text-accent">Weekly focus · {focus}</span>}
+                          {focus && !item.is_break && (
+                            <span className="min-w-0 break-words text-xs text-accent">
+                              Weekly focus · {focus}
+                            </span>
+                          )}
                           {item.topic_key === 'maths_focus' ? (
                             <Badge
                               variant="accent"
@@ -627,8 +639,8 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
             )}
             <p className="mt-3 flex items-start gap-1.5 px-1 text-[11px] leading-relaxed text-faint">
               <RefreshCw className="mt-0.5 h-3 w-3 shrink-0" />
-              Drag rows on desktop or use the arrows on any device. Reordering swaps activity content between time
-              slots. Template changes apply to future generated days and never rewrite completed history.
+              Drag rows on desktop or use the arrows on any device. Reordering swaps activity content between
+              time slots. Template changes apply to future generated days and never rewrite completed history.
             </p>
           </div>
         </section>
@@ -639,8 +651,8 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
             Rest day or borrowed template
           </h3>
           <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-            Change one date only. If that day already has recorded progress, it will stay untouched and you will
-            see a message.
+            Change one date only. If that day already has recorded progress, it will stay untouched and you
+            will see a message.
           </p>
 
           <div className="mt-4 space-y-3">
@@ -793,14 +805,19 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="label">Start time</span>
-                <Picker type="time" {...register('start_time')} className="field font-mono" />
+                <Picker
+                  type="time"
+                  {...register('start_time')}
+                  value={startValue}
+                  className="field font-mono"
+                />
                 {errors.start_time ? (
                   <p className="mt-1 text-[11px] text-danger">{errors.start_time.message}</p>
                 ) : null}
               </label>
               <label className="block">
                 <span className="label">End time</span>
-                <Picker type="time" {...register('end_time')} className="field font-mono" />
+                <Picker type="time" {...register('end_time')} value={endValue} className="field font-mono" />
                 {errors.end_time ? (
                   <p className="mt-1 text-[11px] text-danger">{errors.end_time.message}</p>
                 ) : null}
@@ -814,7 +831,11 @@ export function TimetableManager({initialDate}: {initialDate?: string}) {
 
             <label className="block">
               <span className="label">Notes (optional)</span>
-              <input {...register('notes')} placeholder="e.g. focus on Percentage and Ratio" className="field" />
+              <input
+                {...register('notes')}
+                placeholder="e.g. focus on Percentage and Ratio"
+                className="field"
+              />
               {errors.notes ? <p className="mt-1 text-[11px] text-danger">{errors.notes.message}</p> : null}
             </label>
 

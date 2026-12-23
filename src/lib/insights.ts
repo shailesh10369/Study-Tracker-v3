@@ -1,7 +1,7 @@
 import type { Task } from '@/types/database.types';
 import type { Practice } from '@/features/notebooks/notebooks';
 import type { Round } from '@/features/subjects/drill';
-import { timeToMinutes, getTodayKey, getKolkataMinutes } from './date-utils';
+import { formatTime12h, timeToMinutes, getTodayKey, getKolkataMinutes } from './date-utils';
 
 // Require repeated observations on separate days before recommending a plan change.
 export function recurringMiss(tasks: Task[], today = getTodayKey(), minutes = getKolkataMinutes()) {
@@ -15,7 +15,7 @@ export function recurringMiss(tasks: Task[], today = getTodayKey(), minutes = ge
       (t.scheduled_date === today && timeToMinutes(t.scheduled_end) > minutes)
     )
       continue;
-    const key = t.activity_name + ' at ' + t.scheduled_start.slice(0, 5);
+    const key = t.activity_name + ' at ' + formatTime12h(t.scheduled_start);
     const item = groups.get(key) ?? { dates: new Set<string>(), total: 0, missed: 0 };
     item.dates.add(t.scheduled_date);
     item.total++;
@@ -79,7 +79,7 @@ export function practiceStats(tasks: Task[], logs: Practice[], rounds: Round[]) 
     row.attempts += attempts;
     totals.set(name, row);
   }
-  const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h + ':00', minutes: 0 }));
+  const hours = Array.from({ length: 24 }, (_, h) => ({ hour: formatTime12h(h + ':00'), minutes: 0 }));
   let sleep = 0,
     distraction = 0,
     pending = 0,

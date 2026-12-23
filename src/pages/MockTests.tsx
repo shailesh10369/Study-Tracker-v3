@@ -1,3 +1,4 @@
+import ShinyText from '@/components/ui/ShinyText';
 import { MockInsights } from '@/components/mocks/MockInsights';
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -123,7 +124,9 @@ function SectionRow({
           },
         ].map((item) => (
           <div key={item.label} className="rounded-lg border border-line/70 bg-surface/60 px-1.5 py-1.5">
-            <p className={cn('font-mono text-[13px] font-semibold tabular-nums', item.className)}>{item.value}</p>
+            <p className={cn('font-mono text-[13px] font-semibold tabular-nums', item.className)}>
+              {item.value}
+            </p>
             <p className="mt-0.5 text-[10px] text-faint">{item.label}</p>
           </div>
         ))}
@@ -284,7 +287,9 @@ export default function MockTests() {
     },
     {
       label: 'Latest mock',
-      value: sortedMocks[0] ? (Number(sortedMocks[0].total_score) / Number(sortedMocks[0].max_marks)) * 100 : 0,
+      value: sortedMocks[0]
+        ? (Number(sortedMocks[0].total_score) / Number(sortedMocks[0].max_marks)) * 100
+        : 0,
       decimals: 1,
       suffix: '%',
       icon: Target,
@@ -297,7 +302,9 @@ export default function MockTests() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Guidely & more</p>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">Mock Tests</h1>
+          <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">
+            <ShinyText text="Mock Tests" />
+          </h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
             Record your external full-length mocks. Accuracy, attempt rate, weak sections and comparable score
             change are calculated from your real entries. Missing percentiles, ranks or cutoffs stay empty.
@@ -451,7 +458,10 @@ export default function MockTests() {
                           <div className="shrink-0 text-right">
                             <p className="font-mono text-[13px] font-semibold tabular-nums text-ink">
                               {fmtScore(Number(mock.total_score))}
-                              <span className="font-normal text-faint"> / {fmtScore(Number(mock.max_marks))}</span>
+                              <span className="font-normal text-faint">
+                                {' '}
+                                / {fmtScore(Number(mock.max_marks))}
+                              </span>
                             </p>
                             <p className="font-mono text-[10.5px] tabular-nums text-accent">
                               {formatNumber(normalized, 1)}%
@@ -471,7 +481,10 @@ export default function MockTests() {
                               </span>
                             ) : null}
                           </div>
-                          <div className="flex items-center gap-0.5" onClick={(event) => event.stopPropagation()}>
+                          <div
+                            className="flex items-center gap-0.5"
+                            onClick={(event) => event.stopPropagation()}
+                          >
                             {confirming ? (
                               <>
                                 <button
@@ -552,7 +565,9 @@ export default function MockTests() {
               <div className="border-b border-line/70 p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Analysis</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">
+                      Analysis
+                    </p>
                     <h2 className="mt-1 text-[18px] font-semibold leading-snug tracking-[-0.02em] text-ink">
                       {selected.name}
                     </h2>
@@ -618,12 +633,14 @@ export default function MockTests() {
                     ) : null}
                     {selected.rank != null ? (
                       <span>
-                        Rank: <span className="font-medium text-ink">{formatNumber(Number(selected.rank))}</span>
+                        Rank:{' '}
+                        <span className="font-medium text-ink">{formatNumber(Number(selected.rank))}</span>
                       </span>
                     ) : null}
                     {selected.cutoff != null ? (
                       <span>
-                        Cutoff: <span className="font-medium text-ink">{fmtScore(Number(selected.cutoff))}</span>
+                        Cutoff:{' '}
+                        <span className="font-medium text-ink">{fmtScore(Number(selected.cutoff))}</span>
                       </span>
                     ) : null}
                   </div>
@@ -718,8 +735,8 @@ export default function MockTests() {
           <div>
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Compare two mocks</h2>
             <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-              Normalized percentages are always comparable. Raw marks are compared only when both papers have the
-              same maximum marks.
+              Normalized percentages are always comparable. Raw marks are compared only when both papers have
+              the same maximum marks.
             </p>
           </div>
           {mocks.length >= 2 ? (

@@ -150,3 +150,9 @@ html[data-compact='true'] .daily-item .task-face {
   padding: 13px 18px;
   border-radius: 13px;
 }
+
+@media (min-width: 1024px) {
+  .timeline:has(.daily-list) {
+    margin-block-end: max(0px, calc(50dvh - 68px - var(--timeline-half, 50vh)));
+  }
+}

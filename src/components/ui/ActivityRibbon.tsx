@@ -1,5 +1,6 @@
 // Adapted from React Bits ActivityRibbon-TS-TW. See public/REACT-BITS-LICENSE.txt.
 'use client';
+import { formatTime12h, minutesToTime } from '@/lib/date-utils';
 import {
   useState,
   useRef,
@@ -16,6 +17,7 @@ export type ActivityPoint = {
   detail?: string;
   badge?: string;
   hours?: string[];
+  untilMinute?: number;
 };
 export interface ActivityRibbonProps {
   data: ActivityPoint[];
@@ -38,7 +40,15 @@ export interface ActivityRibbonProps {
 }
 const format = new Intl.NumberFormat('en-US');
 const clamp = (i: number, n: number) => Math.max(0, Math.min(n - 1, Math.round(i)));
-function Readout({ value, formatValue }: { value: number | null; formatValue: (n: number) => string }) {
+function Readout({
+  value,
+  formatValue,
+  instant,
+}: {
+  instant: boolean;
+  value: number | null;
+  formatValue: (n: number) => string;
+}) {
   const node = useRef<HTMLSpanElement>(null);
   const shown = useRef(value);
   useLayoutEffect(() => {
@@ -46,6 +56,7 @@ function Readout({ value, formatValue }: { value: number | null; formatValue: (n
     if (!el) return;
     const from = shown.current;
     if (
+      instant ||
       value === null ||
       from === null ||
       value === from ||
@@ -67,7 +78,7 @@ function Readout({ value, formatValue }: { value: number | null; formatValue: (n
     };
     frame = requestAnimationFrame(count);
     return () => cancelAnimationFrame(frame);
-  }, [value, formatValue]);
+  }, [value, formatValue, instant]);
   return (
     <span className="text-[34px] leading-[40px] font-medium tracking-[-.045em] tabular-nums" ref={node} />
   );
@@ -98,6 +109,21 @@ function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
     })
     .join('');
   return {
+    // The SVG's control points are one third of a day apart. Its x
+    // coordinate is linear in t, so evaluate the same cubic at the cursor.
+    sample(x: number) {
+      const i = Math.floor(x),
+        t = x - i;
+      if (!t || i >= last) return values[i];
+      if (!rounded) return values[i] + (values[i + 1] - values[i]) * t;
+      const u = 1 - t;
+      const height =
+        u ** 3 * y[i] +
+        3 * u * u * t * (y[i] + tangent[i] / 3) +
+        3 * u * t * t * (y[i + 1] - tangent[i + 1] / 3) +
+        t ** 3 * y[i + 1];
+      return Math.round((100 - height) * 10) / 10;
+    },
     end: slots === 1 ? 1000 : last === 0 ? 10 : last * step,
     d: slots === 1 ? 'M0 ' + y[0] + 'H1000' : last === 0 ? 'M0 ' + y[0] + 'h10' : d,
     top,
@@ -131,36 +157,34 @@ export default function ActivityRibbon({
   const graphic = useMemo(() => trace(data.slice(0, recorded), rounded, n), [data, recorded, rounded, n]);
   const id = useId().replace(/:/g, '');
   const plot = useRef<HTMLDivElement>(null);
-  const fraction = n > 1 ? selected / (n - 1) : 0.5;
-  const position = useRef(fraction);
-  // Continuous crosshair position is independent of the nearest recorded day.
-  function moveTo(x: number) {
-    position.current = x;
-    plot.current?.style.setProperty('--ac-x', x * 100 + '%');
-  }
-  useLayoutEffect(() => {
-    if (!engaged || index !== undefined) moveTo(fraction);
-  }, [fraction, engaged, index]);
-  const current = data[selected];
-
-  if (!current) return null;
-  const choose = (i: number) => {
-    moveTo(n > 1 ? Math.max(0, Math.min(1, i / (n - 1))) : 0.5);
-    const next = clamp(i, n);
+  const [hover, setHover] = useState<number | null>(null);
+  const x = engaged && hover !== null ? hover : selected;
+  const fraction = n > 1 ? x / (n - 1) : 0.5;
+  const choose = (i: number, pointer = false) => {
+    const bounded = Math.max(0, Math.min(n - 1, i));
+    setHover(pointer ? bounded : null);
+    const next = clamp(bounded, n);
     if (selected === next) return;
     if (index === undefined) setCursor(next);
     onIndexChange?.(next, data[next]);
   };
   const point = (e: PointerEvent<HTMLDivElement>) => {
     const bounds = e.currentTarget.getBoundingClientRect();
-    if (bounds.width) choose(((n - 1) * (e.clientX - bounds.left)) / bounds.width);
+    if (bounds.width) choose(((n - 1) * (e.clientX - bounds.left)) / bounds.width, true);
   };
-  const future = selected >= recorded;
-  const value = future ? '—' : formatValue(current.value);
-
+  const estimated = x < recorded - 1 && !Number.isInteger(x);
+  const day = estimated ? Math.ceil(x) : selected;
+  const current = data[day];
+  if (!current) return null;
+  const future = day >= recorded;
+  const percentage = estimated ? graphic.sample(x) : current.value;
+  const value = future ? '—' : formatValue(percentage);
+  const time = estimated
+    ? formatTime12h(minutesToTime(Math.round((x % 1) * (current.untilMinute ?? 1439))))
+    : '';
+  const stamp = current.label + (estimated ? ' · ' + time : '');
   const scale = [graphic.top, graphic.top / 2, 0];
-  const delta =
-    !future && selected > 0 ? Number((current.value - data[selected - 1].value).toFixed(1)) : null;
+  const delta = !future && day > 0 ? Number((percentage - data[day - 1].value).toFixed(1)) : null;
   const labels = n <= 3 ? data.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
 
   return (
@@ -191,7 +215,7 @@ export default function ActivityRibbon({
         </span>
         {delta !== null ? (
           <span
-            title={'Change in percentage points since ' + data[selected - 1].label}
+            title={'Change in percentage points since ' + data[day - 1].label}
             className={
               'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ' +
               (delta > 0
@@ -214,20 +238,29 @@ export default function ActivityRibbon({
         )}
       </div>
       <div className="flex items-baseline gap-[8px] mt-[6px] mb-[22px] flex-wrap" aria-hidden="true">
-        <Readout value={future ? null : current.value} formatValue={formatValue} />
+        <Readout
+          instant={hover !== null && engaged}
+          value={future ? null : percentage}
+          formatValue={formatValue}
+        />
+        {estimated && (
+          <span className="text-xs text-muted" title="Estimated along the curve between daily totals">
+            Estimate
+          </span>
+        )}
         {unit && <span className="text-[color:var(--ac-muted)] text-[13px]">{unit}</span>}
       </div>
       <div className="flex gap-[13px] mb-[48px] text-[11px] leading-[14px] tracking-[-.01em]">
         <div
           role="slider"
           aria-label={label}
-          aria-valuetext={future ? current.detail : `${current.label}, ${value} ${unit}`}
+          aria-valuetext={future ? current.detail : stamp + ', ' + value + (estimated ? ' estimate' : '')}
           aria-valuenow={selected}
           aria-valuemin={0}
           aria-valuemax={n - 1}
           tabIndex={0}
           className="group ribbon-plot relative flex-1 min-w-0 touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-[4px] focus-visible:[outline:1px_solid_#8889] outline-offset-[5px]"
-          style={{ height, '--ac-x': position.current * 100 + '%' } as CSSProperties}
+          style={{ height, '--ac-x': fraction * 100 + '%' } as CSSProperties}
           ref={plot}
           data-engaged={engaged}
           onKeyDown={(e) => {
@@ -273,7 +306,10 @@ export default function ActivityRibbon({
           onFocus={(e) => {
             if (e.currentTarget.matches(':focus-visible')) setEngaged(true);
           }}
-          onBlur={() => setEngaged(false)}
+          onBlur={() => {
+            setEngaged(false);
+            setHover(null);
+          }}
         >
           {showGrid &&
             scale.map((_, i) => (
@@ -347,11 +383,12 @@ export default function ActivityRibbon({
             })}
           <span
             data-stamp=""
+            style={{ transform: 'translateX(-' + fraction * 100 + '%)' }}
             hidden={!engaged}
-            className="absolute top-[calc(100%+13px)] py-[4px] truncate pointer-events-none left-[clamp(48px,var(--ac-x),100%_-_48px)] -translate-x-1/2 text-[color:var(--ac-base)] bg-ink rounded-[7px] min-w-[49px] max-w-[100%] px-[7px] text-center font-[550]"
+            className="absolute top-[calc(100%+13px)] py-[4px] truncate pointer-events-none left-[var(--ac-x)] text-[color:var(--ac-base)] bg-ink rounded-[7px] min-w-[49px] max-w-[100%] px-[7px] text-center font-[550]"
             aria-hidden="true"
           >
-            {current.label}
+            {stamp}
             {!future && ' · ' + value}
           </span>
         </div>

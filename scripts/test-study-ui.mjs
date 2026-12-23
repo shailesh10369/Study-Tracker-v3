@@ -69,10 +69,15 @@ async function test(width, height) {
       await page.waitForFunction(
         () => getComputedStyle(document.querySelector('.daily-list [role=list]')).overflowY === 'hidden',
       );
-      await tasks.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const bounds = await tasks.boundingBox();
+      await page.mouse.move(bounds.x + 120, Math.min(800, bounds.y + 34));
+      await page.mouse.wheel(0, 95);
       await page.waitForFunction(
         () => getComputedStyle(document.querySelector('.daily-list [role=list]')).overflowY === 'auto',
       );
+      const box = await page.locator('.timeline').boundingBox();
+      assert.ok(Math.abs(box.y + box.height / 2 - height / 2 - 28) < 15);
+      assert.equal(await tasks.evaluate((el) => el.scrollTop), 0);
       await tasks.hover();
       await page.mouse.wheel(0, 110);
       await page.waitForFunction(() => document.querySelector('.daily-list [role=list]').scrollTop > 0);
@@ -132,10 +137,7 @@ async function test(width, height) {
         .evaluateAll((els) => new Set(els.map((el) => getComputedStyle(el).backgroundImage)).size),
       4,
     );
-    assert.equal(
-      await chart.evaluate((el) => getComputedStyle(el).cursor.startsWith('url(')),
-      width === 1366,
-    );
+    assert.equal(await chart.evaluate((el) => getComputedStyle(el).cursor === 'crosshair'), width === 1366);
 
     assert.equal(await page.locator('[aria-label="Day by day"] [role=img]').count(), 7);
     assert.ok((await page.locator('.water-meter').count()) >= 1);
@@ -169,7 +171,25 @@ async function test(width, height) {
           const [right, next] = await readPosition(0.38);
           assert.equal(day, next);
           assert.ok(right > left);
+          await readPosition(28.5 / 29);
+          const stamp = await chart.locator('[data-stamp]').innerText();
+          assert.match(stamp, /[AP]M · [\d.]+%/);
+          const halfway = parseFloat(stamp.split(' · ').at(-1));
+          await chart.press('End');
+          const last = parseFloat((await chart.locator('[data-stamp]').innerText()).split(' · ').at(-1));
+          assert.ok(halfway > 0 && halfway < last, 'Cursor should follow the curve between daily totals');
         }
+        const earlier = page.getByRole('button', { name: 'Earlier study days' });
+        await earlier.waitFor();
+        const strip = page.locator('.study-pan');
+        const before = await strip.evaluate((el) => el.scrollLeft);
+        assert.ok(before > 0);
+        await earlier.click();
+        await page.waitForFunction(
+          (before) => document.querySelector('.study-pan').scrollLeft < before,
+          before,
+        );
+        await page.getByRole('button', { name: 'Later study days' }).click();
         await chart.press('End');
         await shot('thirty');
       }

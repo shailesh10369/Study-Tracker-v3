@@ -72,7 +72,8 @@ try {
   const meter = page.locator('.subject-meter').first();
   assert.ok(
     await meter.evaluate(
-      (el) => el.getBoundingClientRect().bottom < el.closest('.magic-bento__card').getBoundingClientRect().bottom,
+      (el) =>
+        el.getBoundingClientRect().bottom < el.closest('.magic-bento__card').getBoundingClientRect().bottom,
     ),
   );
   // Use Chromium touch input to exercise the grip while retaining touch scrolling elsewhere.
@@ -114,12 +115,16 @@ try {
   await page.getByRole('tab', { name: 'Timetable', exact: true }).click();
   await page.getByRole('tab', { name: 'Study hours', exact: true }).click();
   await click('Open time picker');
-  await page.getByLabel('Hour', { exact: true }).fill('14');
-  await page.getByLabel('Minute', { exact: true }).fill('55');
+  await page.getByRole('textbox', { name: 'Hour', exact: true }).fill('2');
+  const period = page.getByRole('button', { name: 'Switch AM or PM' });
+  if ((await period.textContent()) === 'AM') await period.click();
+  await page.getByRole('textbox', { name: 'Minute', exact: true }).fill('55');
   await click('+15 min');
   await shot('time-entry');
-  await page.getByLabel('Minute', { exact: true }).press('Enter');
-  assert.ok((await page.locator('.settings-frame input[type=time]').first().inputValue()).startsWith('15:10'));
+  await page.getByRole('textbox', { name: 'Minute', exact: true }).press('Enter');
+  assert.ok(
+    (await page.locator('.settings-frame input[type=time]').first().inputValue()).startsWith('15:10'),
+  );
   await wait(400);
   await click('Close dialog');
   await page.goto(base + 'subjects/data-interpretation');
