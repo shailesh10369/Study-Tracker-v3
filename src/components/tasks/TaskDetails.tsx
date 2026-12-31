@@ -3,15 +3,13 @@ import { Check, LoaderCircle, RotateCcw } from 'lucide-react';
 import { useTaskActions } from '@/features/tasks/useTaskActions';
 import { computeAccuracy, round1 } from '@/lib/calculations';
 import { toAppError } from '@/lib/errors';
-import { cn } from '@/lib/utils';
-import type { Task, TaskPatch, Topic } from '@/types/database.types';
+import type { Task, TaskPatch } from '@/types/database.types';
 
 interface Draft {
   actual: string;
   attempted: string;
   correct: string;
   incorrect: string;
-  topicId: string;
   notes: string;
 }
 
@@ -23,7 +21,6 @@ function toDraft(task: Task): Draft {
     attempted: task.attempted_questions ? String(task.attempted_questions) : '',
     correct: task.correct_answers ? String(task.correct_answers) : '',
     incorrect: task.incorrect_answers ? String(task.incorrect_answers) : '',
-    topicId: task.topic_id ?? '',
     notes: task.notes ?? '',
   };
 }
@@ -36,7 +33,6 @@ function nonNegativeInt(value: string): number {
 
 interface TaskDetailsProps {
   task: Task;
-  topicOptions: Topic[];
 }
 
 /**
@@ -45,7 +41,7 @@ interface TaskDetailsProps {
  * Only fields the user actually touched are sent, so timer minutes or
  * changes from another device are never overwritten by an untouched field.
  */
-export function TaskDetails({ task, topicOptions }: TaskDetailsProps) {
+export function TaskDetails({ task }: TaskDetailsProps) {
   const { updateTask } = useTaskActions();
   const [draft, setDraft] = useState<Draft>(() => toDraft(task));
   const [dirty, setDirty] = useState(false);
@@ -82,7 +78,6 @@ export function TaskDetails({ task, topicOptions }: TaskDetailsProps) {
       if (keys.has('attempted')) patch.attempted_questions = nonNegativeInt(snapshot.attempted);
       if (keys.has('correct')) patch.correct_answers = nonNegativeInt(snapshot.correct);
       if (keys.has('incorrect')) patch.incorrect_answers = nonNegativeInt(snapshot.incorrect);
-      if (keys.has('topicId')) patch.topic_id = snapshot.topicId || null;
       if (keys.has('notes')) patch.notes = snapshot.notes.trim() ? snapshot.notes : null;
 
       setStatus('saving');
@@ -173,7 +168,8 @@ export function TaskDetails({ task, topicOptions }: TaskDetailsProps) {
         {task.measured_seconds
           ? `Timer measured ${Math.floor(task.measured_seconds / 60)}m ${task.measured_seconds % 60}s. `
           : ''}
-        Edit actual minutes as a total including timed study. Estimates and timer minutes are never added together.
+        Edit actual minutes as a total including timed study. Estimates and timer minutes are never added
+        together.
       </p>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <label className="block">
@@ -238,27 +234,12 @@ export function TaskDetails({ task, topicOptions }: TaskDetailsProps) {
       ) : null}
       {mismatch ? (
         <p className="text-[11px] text-warning">
-          Correct + incorrect ({correct + incorrect}) does not equal attempted ({attempted}). You can still save.
+          Correct + incorrect ({correct + incorrect}) does not equal attempted ({attempted}). You can still
+          save.
         </p>
       ) : null}
 
-      <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <label className="block">
-          <span className="label">Topic</span>
-          <select
-            value={draft.topicId}
-            onChange={(event) => change('topicId', event.target.value)}
-            className={cn('field field-sm', topicOptions.length === 0 && 'text-faint')}
-            disabled={topicOptions.length === 0}
-          >
-            <option value="">No topic selected</option>
-            {topicOptions.map((topic) => (
-              <option key={topic.id} value={topic.id}>
-                {topic.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div>
         <label className="block">
           <span className="label">Short note</span>
           <textarea
@@ -275,8 +256,8 @@ export function TaskDetails({ task, topicOptions }: TaskDetailsProps) {
       {error ? <p className="text-[11px] leading-relaxed text-danger">{error}</p> : null}
       {task.original_task_id ? (
         <p className="text-[11px] text-faint">
-          This is a linked continuation. Its completion starts at 0%, while the original task keeps the earlier
-          credit.
+          This is a linked continuation. Its completion starts at 0%, while the original task keeps the
+          earlier credit.
         </p>
       ) : null}
     </div>

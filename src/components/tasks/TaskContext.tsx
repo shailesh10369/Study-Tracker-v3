@@ -1,6 +1,6 @@
 import { useTaskActions } from '@/features/tasks/useTaskActions';
 import { weeklyTopicFor, type WeeklyTopics } from '@/features/study-plan/weeklyTopics';
-import { formatDuration, formatTime12h, getDayOfWeek } from '@/lib/date-utils';
+import { formatDuration, formatTime12h, getDayOfWeek, getTodayKey } from '@/lib/date-utils';
 import type { Subject, Task, Topic } from '@/types/database.types';
 
 export function BreakStrip({ task }: { task: Task }) {
@@ -22,7 +22,8 @@ export function BreakStrip({ task }: { task: Task }) {
 function TopicChoice({ task, options }: { task: Task; options: Topic[] }) {
   const { updateTask, isUpdating } = useTaskActions();
   return (
-    <div className="relative z-10 min-w-0 max-w-full">
+    <label className="relative z-10 inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 text-xs text-muted">
+      {task.topic_id && (task.scheduled_date === getTodayKey() ? 'Today’s topic' : 'Day topic')}
       <select
         aria-label={'Choose topic for ' + task.activity_name}
         value={task.topic_id ?? ''}
@@ -47,7 +48,7 @@ function TopicChoice({ task, options }: { task: Task; options: Topic[] }) {
           </option>
         ))}
       </select>
-    </div>
+    </label>
   );
 }
 
@@ -56,26 +57,33 @@ export function TaskTopic({
   subject,
   topics,
   weeklyTopics,
+  dashboard = false,
 }: {
   task: Task;
   subject?: Subject;
   topics: Topic[];
   weeklyTopics: WeeklyTopics;
+  dashboard?: boolean;
 }) {
   if (task.is_break) return null;
   const selected = topics.find((t) => t.id === task.topic_id);
   const weekly = weeklyTopicFor(subject, getDayOfWeek(task.scheduled_date), weeklyTopics, task.topic_key);
+  // Maths practice shares the concept slot's topic_key for the selected date.
   const canPick =
-    (subject?.slug === 'english' || subject?.slug === 'general_awareness') && task.status !== 'rescheduled';
+    dashboard &&
+    task.status !== 'rescheduled' &&
+    (subject?.slug === 'general_awareness' ||
+      (subject?.slug === 'english' && /^English Learning\b/i.test(task.activity_name.trim())) ||
+      (subject?.slug === 'maths' && !/^(Practice questions|Same topic)/i.test(task.activity_name.trim())));
   return (
     <>
-      {!selected && weekly && (
-        <span className="min-w-0 break-words text-xs text-accent">Weekly focus · {weekly}</span>
-      )}
+      {weekly && <span className="min-w-0 break-words text-xs text-accent">Weekly focus · {weekly}</span>}
       {canPick ? (
         <TopicChoice task={task} options={topics.filter((t) => t.subject_id === task.subject_id)} />
       ) : selected ? (
-        <span className="min-w-0 break-words text-xs text-accent">Topic · {selected.name}</span>
+        <span className="min-w-0 break-words text-xs text-accent">
+          {task.scheduled_date === getTodayKey() ? 'Today’s topic' : 'Day topic'} · {selected.name}
+        </span>
       ) : null}
     </>
   );

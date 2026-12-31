@@ -205,7 +205,10 @@ export default function Progress() {
   const dataStart = firstNeeded < heatStart ? firstNeeded : heatStart;
   const { data: tasks = [], isLoading, isError, error, refetch } = useTasksRange(dataStart, today);
 
-  const restDates = useMemo(() => new Set(plans.filter((p) => p.is_rest_day).map((p) => p.plan_date)), [plans]);
+  const restDates = useMemo(
+    () => new Set(plans.filter((p) => p.is_rest_day).map((p) => p.plan_date)),
+    [plans],
+  );
   const isRestDay = (date: string) => restDates.has(date);
   const dates = useMemo(() => dateKeyRange(range.start, range.end), [range.start, range.end]);
   const heatDates = useMemo(() => dateKeyRange(heatStart, today), [heatStart, today]);
@@ -583,8 +586,8 @@ export default function Progress() {
 
       {todaySummary && todaySummary.isRestDay ? (
         <div className="rounded-xl border border-line bg-surface-2/50 px-4 py-2.5 text-xs text-muted">
-          Today is marked as a rest day, so there are no academic sessions to complete. The heatmap below still
-          shows your wider history.
+          Today is marked as a rest day, so there are no academic sessions to complete. The heatmap below
+          still shows your wider history.
         </div>
       ) : null}
 
@@ -700,7 +703,10 @@ export default function Progress() {
 
       {/* Mock trend + section accuracy */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7" aria-label="Mock score trend chart">
+        <section
+          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7"
+          aria-label="Mock score trend chart"
+        >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Mock score trend</h2>
@@ -854,7 +860,10 @@ export default function Progress() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Heatmap heatSeries={heatSeries} heatStart={heatStart} today={today} />
 
-        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5" aria-label="Subject-wise study time">
+        <section
+          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5"
+          aria-label="Subject-wise study time"
+        >
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Subject-wise time</h2>
@@ -882,7 +891,8 @@ export default function Progress() {
                     <div className="mb-1.5 flex items-baseline justify-between gap-3">
                       <span className="truncate text-[12.5px] font-medium text-ink">{item.name}</span>
                       <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-muted">
-                        {formatDuration(item.actual)} <span className="text-faint">· {Math.round(share)}%</span>
+                        {formatDuration(item.actual)}{' '}
+                        <span className="text-faint">· {Math.round(share)}%</span>
                       </span>
                     </div>
                     <ProgressBar
@@ -939,7 +949,10 @@ export default function Progress() {
             {TASK_STATUS_ORDER.map((status) => {
               const meta = TASK_STATUS_META[status];
               const isMissed =
-                status === 'not_done' || status === 'slept' || status === 'skipped' || status === 'distracted';
+                status === 'not_done' ||
+                status === 'slept' ||
+                status === 'skipped' ||
+                status === 'distracted';
               return (
                 <div
                   key={status}
@@ -1034,7 +1047,10 @@ function Heatmap({
   const [heatDate, setHeatDate] = useState('');
   const heatCells = useMemo(() => {
     const startPad = (getDayOfWeek(heatStart) + 6) % 7;
-    const cells: (DailySeriesPoint | null)[] = [...Array.from({ length: startPad }, () => null), ...heatSeries];
+    const cells: (DailySeriesPoint | null)[] = [
+      ...Array.from({ length: startPad }, () => null),
+      ...heatSeries,
+    ];
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
   }, [heatStart, heatSeries]);
@@ -1131,6 +1147,13 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
         date: formatShortDate(point.date),
         minutes: point.actualMinutes,
         planned: point.plannedMinutes,
+        absence: point.isFuture
+          ? 'Upcoming'
+          : point.isRestDay
+            ? 'Rest day'
+            : !point.academicCount
+              ? 'No plan saved'
+              : '',
       })),
     [series],
   );
@@ -1154,7 +1177,7 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
     );
     const observeTicks = () =>
       node
-        .querySelectorAll('.recharts-xAxis .recharts-cartesian-axis-tick')
+        .querySelectorAll('.recharts-xAxis .recharts-cartesian-axis-tick, .empty-study-days i')
         .forEach((el) => labels.observe(el));
     observeTicks();
     const mutations = new MutationObserver(observeTicks);
@@ -1204,8 +1227,12 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
           <div className="study-time-summary">
             <strong>{activeTime.date}</strong>
             <span>
-              <b className="text-info">{formatDuration(activeTime.minutes)}</b> /{' '}
-              {formatDuration(activeTime.planned)}
+              {activeTime.absence || (
+                <>
+                  <b className="text-info">{formatDuration(activeTime.minutes)}</b> /{' '}
+                  {formatDuration(activeTime.planned)}
+                </>
+              )}
             </span>
           </div>
         )}
@@ -1217,15 +1244,22 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
           ))}
         </div>
         <div className="study-pan" ref={scroller} role="region" tabIndex={0} aria-label="Daily study time">
-          <div style={{ minWidth: timeData.length * 36 + 10, height: '100%' }}>
+          <div style={{ minWidth: timeData.length * 66 + 10, height: '100%' }}>
+            <div className="empty-study-days" aria-hidden="true">
+              {timeData.map((day) => (
+                <span key={day.date}>
+                  {day.absence && <i>{day.absence === 'No plan saved' ? 'No plan' : day.absence}</i>}
+                </span>
+              ))}
+            </div>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 accessibilityLayer
                 data={timeData}
                 onMouseMove={inspectTime}
                 onClick={inspectTime}
-                barGap={3}
-                barCategoryGap="10%"
+                barGap={5}
+                barCategoryGap="9%"
                 margin={{ top: 9, right: 5, left: 5, bottom: 0 }}
               >
                 <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
@@ -1235,14 +1269,7 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
                     <stop offset="1" stopColor="#5869f6" />
                   </linearGradient>
                 </defs>
-                <XAxis
-                  dataKey="date"
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={18}
-                  interval="preserveStartEnd"
-                />
+                <XAxis dataKey="date" tick={AXIS_TICK} tickLine={false} axisLine={false} interval={0} />
                 <YAxis
                   hide
                   ticks={[0, ceiling / 4, ceiling / 2, ceiling * 0.75, ceiling]}
@@ -1251,10 +1278,11 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
                 <Tooltip isAnimationActive={false} content={() => null} cursor={TOOLTIP_CURSOR} />
                 <Bar
                   dataKey="minutes"
+                  minPointSize={(value) => ((value ?? 0) > 0 ? 4 : 0)}
                   activeBar={{ fill: 'rgb(var(--accent))' }}
                   fill="url(#daily-ink)"
                   radius={[5, 5, 1, 1]}
-                  maxBarSize={30}
+                  maxBarSize={36}
                   isAnimationActive={!reduceMotion}
                   animationDuration={300}
                 />
@@ -1263,7 +1291,7 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
                   activeBar={{ fill: 'rgb(var(--muted)/.75)' }}
                   fill="rgb(var(--faint) / 0.4)"
                   radius={[5, 5, 1, 1]}
-                  maxBarSize={30}
+                  maxBarSize={36}
                   isAnimationActive={!reduceMotion}
                   animationDuration={300}
                 />
@@ -1274,7 +1302,12 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
       </div>
       {(!edges.start || !edges.end) && (
         <div className="study-pan-controls">
-          <button type="button" aria-label="Earlier study days" disabled={edges.start} onClick={() => pan(-1)}>
+          <button
+            type="button"
+            aria-label="Earlier study days"
+            disabled={edges.start}
+            onClick={() => pan(-1)}
+          >
             <ChevronLeft size={16} />
           </button>
           <span>

@@ -166,8 +166,14 @@ function Settings({
           onPointerMove={(e) => {
             if (e.pointerType !== 'mouse') return;
             const box = e.currentTarget.getBoundingClientRect();
-            e.currentTarget.style.setProperty('--pull-x', (e.clientX - box.left - box.width / 2) * 0.11 + 'px');
-            e.currentTarget.style.setProperty('--pull-y', (e.clientY - box.top - box.height / 2) * 0.22 + 'px');
+            e.currentTarget.style.setProperty(
+              '--pull-x',
+              (e.clientX - box.left - box.width / 2) * 0.11 + 'px',
+            );
+            e.currentTarget.style.setProperty(
+              '--pull-y',
+              (e.clientY - box.top - box.height / 2) * 0.22 + 'px',
+            );
           }}
           onPointerLeave={(e) => {
             e.currentTarget.style.removeProperty('--pull-x');
@@ -346,7 +352,10 @@ function Settings({
             <p className="text-xs text-muted">{info}</p>
           )}
           {previous && (
-            <button className="text-sm text-accent py-1" onClick={() => start(previous.missed.map(toQuestion))}>
+            <button
+              className="text-sm text-accent py-1"
+              onClick={() => start(previous.missed.map(toQuestion))}
+            >
               Retry last missed set ({previous.missed.length})
             </button>
           )}
@@ -639,7 +648,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
             >
               {formatClock(seconds ? Math.max(0, seconds - elapsed) : elapsed)}
             </strong>
-            {game !== 'Classic' && paused === null && (
+            {paused === null && (
               <button className="lab-control" aria-label="Pause game" onClick={() => pause(Date.now())}>
                 <Pause size={16} />
               </button>
@@ -824,7 +833,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
               </p>
             )}
           </div>
-          <div className="drill-metrics">
+          <div className="drill-metrics in-round-stats">
             {[
               ['Correct', score.right],
               ['Incorrect', score.wrong],

@@ -1,3 +1,4 @@
+import { focusPanelOnTouch } from './touchFocus';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { forwardRef, type ComponentPropsWithoutRef, type ElementRef } from 'react';
@@ -13,8 +14,9 @@ export const DialogContent = forwardRef<
 >(function DialogContent({ className, children, hideClose = false, ...props }, ref) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-[92] bg-black/65 backdrop-blur-[2px] data-[state=open]:animate-[dialog-overlay-in_180ms_ease-out]" />
+      <DialogPrimitive.Overlay className="dialog-shade fixed inset-0 z-[92] bg-black/65 backdrop-blur-[2px] data-[state=open]:animate-[dialog-overlay-in_180ms_ease-out]" />
       <DialogPrimitive.Content
+        onOpenAutoFocus={focusPanelOnTouch}
         ref={ref}
         className={cn(
           'fixed left-1/2 top-1/2 z-[93] grid max-h-[88dvh] w-[calc(100vw-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 text-ink shadow-floating outline-none data-[state=open]:animate-[dialog-content-in_220ms_cubic-bezier(0.22,1,0.36,1)] sm:p-6',

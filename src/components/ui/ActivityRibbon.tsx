@@ -1,6 +1,6 @@
 // Adapted from React Bits ActivityRibbon-TS-TW. See public/REACT-BITS-LICENSE.txt.
 'use client';
-import { scheduleStamp } from '@/lib/scheduledProgress';
+import { scheduleStamp, timeInSlots, type ProgressPoint } from '@/lib/scheduledProgress';
 import {
   useState,
   useRef,
@@ -11,14 +11,7 @@ import {
   type PointerEvent,
 } from 'react';
 
-export type ActivityPoint = {
-  label: string;
-  value: number;
-  detail?: string;
-  badge?: string;
-  hours?: string[];
-  interval?: { start: number; end: number };
-};
+export type ActivityPoint = ProgressPoint;
 export interface ActivityRibbonProps {
   data: ActivityPoint[];
   recorded?: number;
@@ -79,7 +72,9 @@ function Readout({
     frame = requestAnimationFrame(count);
     return () => cancelAnimationFrame(frame);
   }, [value, formatValue, instant]);
-  return <span className="text-[34px] leading-[40px] font-medium tracking-[-.045em] tabular-nums" ref={node} />;
+  return (
+    <span className="text-[34px] leading-[40px] font-medium tracking-[-.045em] tabular-nums" ref={node} />
+  );
 }
 
 const compact = new Intl.NumberFormat('en-US', {
@@ -94,6 +89,7 @@ function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
   const tangent = y.map((v, i) => {
     const left = v - y[i - 1],
       right = y[i + 1] - v;
+    if (data[i]?.missing || data[i - 1]?.missing || data[i + 1]?.missing) return 0;
     if (i === 0) return right;
     if (i === last) return left;
     return left * right > 0 ? (2 * left * right) / (left + right) : 0;
@@ -102,13 +98,31 @@ function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
   // Short handles keep the slope close to a market line and soften
   // only the turns. Equal observations and local extrema stay exact.
   const handle = 0.14;
-  const d = y
-    .map((v, i) => {
-      if (i === 0) return `M0 ${v}`;
-      if (!rounded) return `L${i * step} ${v}`;
-      return `C${(i - 1 + handle) * step} ${y[i - 1] + tangent[i - 1] * handle} ${(i - handle) * step} ${v - tangent[i] * handle} ${i * step} ${v}`;
-    })
-    .join('');
+  let d = '',
+    area = '',
+    segment = '',
+    start = 0;
+  for (let i = 0; i <= last; i++) {
+    if (data[i].missing) continue;
+    const v = y[i];
+    if (!segment) {
+      start = i * step;
+      segment = `M${start} ${v}`;
+    } else if (!rounded) segment += `L${i * step} ${v}`;
+    else
+      segment += `C${(i - 1 + handle) * step} ${y[i - 1] + tangent[i - 1] * handle} ${(i - handle) * step} ${v - tangent[i] * handle} ${i * step} ${v}`;
+    if (i === last || data[i + 1].missing) {
+      let end = i * step;
+      if (start === end) {
+        start = Math.max(0, start - 6);
+        end = slots === 1 ? 1000 : Math.min(1000, end + 6);
+        segment = `M${start} ${v}H${end}`;
+      }
+      d += segment;
+      area += segment + `L${end} 100H${start}Z`;
+      segment = '';
+    }
+  }
   return {
     // Invert the monotone x coordinate before sampling that same cubic.
     sample(x: number) {
@@ -133,8 +147,8 @@ function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
         t ** 3 * y[i + 1];
       return Math.round((100 - height) * 10) / 10;
     },
-    end: slots === 1 ? 1000 : last === 0 ? 10 : last * step,
-    d: slots === 1 ? 'M0 ' + y[0] + 'H1000' : last === 0 ? 'M0 ' + y[0] + 'h10' : d,
+    area,
+    d,
     top,
   };
 }
@@ -181,17 +195,28 @@ export default function ActivityRibbon({
     const bounds = e.currentTarget.getBoundingClientRect();
     if (bounds.width) choose(((n - 1) * (e.clientX - bounds.left)) / bounds.width, true);
   };
-  const estimated = x < recorded - 1 && !Number.isInteger(x);
-  const interval = estimated ? data[Math.ceil(x)]?.interval : undefined;
-  const day = interval ? Math.ceil(x) : selected;
+  const between = x < recorded - 1 && !Number.isInteger(x);
+  const estimated = between && !data[Math.floor(x)]?.missing && !data[Math.ceil(x)]?.missing;
+  const day = estimated ? Math.ceil(x) : selected;
   const current = data[day];
   if (!current) return null;
-  const future = day >= recorded;
+  const future = day >= recorded || !!current.missing;
   const percentage = estimated ? graphic.sample(x) : current.value;
   const value = future ? '—' : formatValue(percentage);
-  const stamp = interval ? scheduleStamp(interval, x - Math.floor(x)) : current.label;
+  const part = estimated ? x - Math.floor(x) : 1;
+  const clock = current.slots
+    ? timeInSlots(current.slots, part)
+    : current.interval
+      ? scheduleStamp(current.interval, part)
+      : current.date
+        ? current.label
+        : '';
+  const stamp = [current.date ?? current.label, clock].filter(Boolean).join(' · ');
   const scale = [graphic.top, graphic.top / 2, 0];
-  const delta = !future && day > 0 ? Number((current.value - data[day - 1].value).toFixed(1)) : null;
+  const delta =
+    !future && day > 0 && !data[day - 1].missing
+      ? Number((current.value - data[day - 1].value).toFixed(1))
+      : null;
   const labels = n <= 3 ? data.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
 
   return (
@@ -251,13 +276,16 @@ export default function ActivityRibbon({
           formatValue={formatValue}
         />
         {estimated && (
-          <span className="text-xs text-muted" title="Estimated along the curve between scheduled observations">
+          <span
+            className="text-xs text-muted"
+            title="Estimated along the curve between scheduled observations"
+          >
             Estimate
           </span>
         )}
         {unit && <span className="text-[color:var(--ac-muted)] text-[13px]">{unit}</span>}
       </div>
-      <div className="flex gap-[13px] mb-[48px] text-[11px] leading-[14px] tracking-[-.01em]">
+      <div className="flex gap-[13px] mb-[55px] text-[11px] leading-[14px] tracking-[-.01em]">
         <div
           role="slider"
           aria-label={label}
@@ -304,7 +332,8 @@ export default function ActivityRibbon({
             point(e);
           }}
           onPointerLeave={(e) => {
-            if (e.pointerType === 'mouse' && !e.currentTarget.hasPointerCapture(e.pointerId)) setEngaged(false);
+            if (e.pointerType === 'mouse' && !e.currentTarget.hasPointerCapture(e.pointerId))
+              setEngaged(false);
           }}
           onLostPointerCapture={(e) => {
             if (e.pointerType === 'mouse' && !e.currentTarget.matches(':hover')) setEngaged(false);
@@ -326,6 +355,16 @@ export default function ActivityRibbon({
                 style={{ top: `${i * 50}%` }}
               />
             ))}
+          {data.map((p, i) =>
+            p.missing ? (
+              <span
+                aria-hidden="true"
+                className="missing-day"
+                key={i}
+                style={{ left: (100 * i) / (n - 1) + '%', width: 85 / (n - 1) + '%' }}
+              />
+            ) : null,
+          )}
           <svg
             aria-hidden="true"
             className="absolute inset-0 size-full block overflow-visible pointer-events-none"
@@ -353,7 +392,7 @@ export default function ActivityRibbon({
                 clipPath: 'inset(-10% calc(100% - var(--ac-x)) -10% -1%)',
               }}
             >
-              <path d={graphic.d + 'L' + graphic.end + ' 100H0Z'} fill={`url(#${id})`} />
+              <path d={graphic.area} fill={`url(#${id})`} />
               <path
                 d={graphic.d}
                 vectorEffect="non-scaling-stroke"
@@ -391,11 +430,11 @@ export default function ActivityRibbon({
             data-stamp=""
             style={{ transform: 'translateX(-' + fraction * 100 + '%)' }}
             hidden={!engaged}
-            className="absolute top-[calc(100%+13px)] py-[4px] truncate pointer-events-none left-[var(--ac-x)] text-[color:var(--ac-base)] bg-ink rounded-[7px] min-w-[49px] max-w-[100%] px-[7px] text-center font-[550]"
+            className="absolute w-max top-[calc(100%+13px)] py-[4px] truncate pointer-events-none left-[var(--ac-x)] text-[color:var(--ac-base)] bg-ink rounded-[7px] min-w-[49px] max-w-[100%] px-[7px] text-center font-[550]"
             aria-hidden="true"
           >
             {stamp}
-            {!future && ' · ' + value}
+            {future ? ' · ' + current.badge : ' · ' + value}
           </span>
         </div>
         {showGrid && (
@@ -409,15 +448,9 @@ export default function ActivityRibbon({
           </div>
         )}
       </div>
-      <p className="text-xs text-muted h-12 sm:h-9 mt-3 overflow-auto">
+      <p className="text-xs text-muted min-h-12 sm:min-h-9 mt-3">
         {current.detail} {current.badge?.includes('sessions done') && ' · ' + current.badge}
       </p>
-      <div className="session-strip" key={day}>
-        <span>Schedule · IST</span>
-        {current.hours?.map((hour, i) => (
-          <span key={i}>{hour}</span>
-        ))}
-      </div>
     </div>
   );
 }

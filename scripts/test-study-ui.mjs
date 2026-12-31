@@ -40,12 +40,24 @@ async function test(width, height) {
     } else await dial.hover();
     assert.equal(await dial.getAttribute('aria-valuenow'), original);
     assert.equal(await page.locator('.dial [role=slider]').count(), 0);
+    if (width < 600) {
+      const motion = await page
+        .locator('.mobile-sky')
+        .evaluate((el) => getComputedStyle(el, '::before').animationName);
+      assert.equal(motion, 'drift-light');
+    }
     console.log('Read-only gauge', width);
     const modal = page.getByRole('dialog', { name: 'Update status' });
     if (width === 1366) {
       await page.locator('.magic-rings canvas').waitFor({ state: 'attached' });
       await page.locator('.summit-actions canvas').first().waitFor({ state: 'attached' });
       await page.mouse.move(258, 110);
+      assert.ok(
+        await page
+          .locator('.daily-row button')
+          .first()
+          .evaluate((el) => getComputedStyle(el).cursor.includes('data:image/svg+xml')),
+      );
       const pointer = page.locator('.study-pointer:not([hidden])');
       await pointer.waitFor({ state: 'attached' });
       assert.equal(await pointer.evaluate((el) => getComputedStyle(el, '::before').width), '26px');
@@ -137,10 +149,14 @@ async function test(width, height) {
         .evaluateAll((els) => new Set(els.map((el) => getComputedStyle(el).backgroundImage)).size),
       4,
     );
-    assert.equal(await chart.evaluate((el) => getComputedStyle(el).cursor === 'crosshair'), width === 1366);
+    assert.equal(
+      await chart.evaluate((el) => getComputedStyle(el).cursor.includes('data:image/svg+xml')),
+      width === 1366,
+    );
 
     assert.equal(await page.locator('[aria-label="Day by day"] [role=img]').count(), 7);
     assert.ok((await page.locator('.water-meter').count()) >= 1);
+    assert.equal(await page.locator('.session-strip').count(), 0);
     await chart.press('End');
     await page.getByTitle(/Change in percentage points/).waitFor();
     for (const [name, days] of [
@@ -154,7 +170,7 @@ async function test(width, height) {
         await page.waitForFunction(
           (n) =>
             document.querySelectorAll('.study-pan .recharts-bar').length > 0 &&
-            document.querySelector('.study-pan > div').style.minWidth === n * 36 + 10 + 'px',
+            document.querySelector('.study-pan > div').style.minWidth === n * 66 + 10 + 'px',
           days,
         );
       // This profile only has today's scheduled sessions, even in a 30-day range.
@@ -284,6 +300,7 @@ async function test(width, height) {
       await click(game);
       await click('Start round');
       await btn('Finish').waitFor();
+      if (width < 600) assert.equal(await page.locator('.in-round-stats').isVisible(), false);
       const typing = !['Crystal rush', 'Circuit check'].includes(game);
       if (typing && width < 600) {
         const field = page.getByLabel('Answer', { exact: true });
@@ -309,6 +326,7 @@ async function test(width, height) {
       }
       await click('Finish');
       await btn('Change settings').waitFor();
+      await page.locator('.round-results .drill-metrics').first().waitFor();
       await fit();
       if (game === 'Orbit guard') await shot('results');
       await click('Change settings');

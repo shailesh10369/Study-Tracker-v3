@@ -28,10 +28,11 @@ try {
         el.scrollHeight,
         el.children.length,
       ]);
-      console.log('Inner scroll', overflow, height, full, items);
-      assert.equal(overflow, 'auto');
-      if (items > 7 || (await target.evaluate((el) => el.classList.contains('topic-scroll'))))
-        assert.ok(full > height);
+      const catalogue = await target.evaluate((el) => el.classList.contains('topic-scroll'));
+      assert.equal(overflow, catalogue ? 'auto' : 'visible');
+      if (catalogue && items > 0) assert.ok(full > height);
+      else assert.ok(full <= height + 2);
+      assert.equal(await target.locator('select[aria-label^="Choose topic for"]').count(), 0);
     };
     const first = page.locator('.task-face').first();
     const checkbox = first.getByRole('checkbox');
@@ -40,6 +41,26 @@ try {
     await page.goto(app, { timeout: 60000 });
     await first.waitFor({ timeout: 60000 });
     if (await dismiss.isVisible()) await dismiss.click();
+    if (width < 500) {
+      await first.getByRole('button', { name: /Edit activity/ }).tap();
+      const editPanel = page.locator('[role=dialog]').last();
+      await editPanel.waitFor();
+      const noKeyboard = async () => {
+        await page.waitForTimeout(350);
+        assert.equal(
+          await page.evaluate(() => document.activeElement.matches('textarea,input,[contenteditable=true]')),
+          false,
+        );
+      };
+      await noKeyboard();
+      await editPanel.getByRole('button', { name: 'Open time picker' }).first().tap();
+      await page.locator('.time-editor').first().waitFor();
+      await noKeyboard();
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(320);
+      await page.keyboard.press('Escape');
+      await editPanel.waitFor({ state: 'detached' });
+    }
     await checkbox.click();
     await first.locator('[aria-checked=true]').waitFor();
     assert.equal(await dialog.isVisible(), false);
@@ -67,6 +88,12 @@ try {
       const weekly = page.getByText('Weekly focus · ' + maths);
       await weekly.first().waitFor();
       assert.equal(await weekly.count(), 2);
+      const pick = page.locator('.daily-row select[aria-label^="Choose topic for"]');
+      assert.equal(await pick.count(), 3);
+      const mathsChoice = page.locator('select[aria-label^="Choose topic for Maths Concept Learning"]');
+      await mathsChoice.selectOption({ label: 'Average' });
+      await page.getByText('Today’s topic · Average').first().waitFor();
+      assert.equal(await weekly.count(), 2);
       const select = page.locator('select[aria-label^="Choose topic for English Learning"]');
       await select.scrollIntoViewIfNeeded();
       await shot('before-topic');
@@ -81,8 +108,8 @@ try {
       await select.waitFor({ state: 'attached', timeout: 45000 });
       await page.waitForFunction(
         () =>
-          document.querySelector('select[aria-label^="Choose topic for English Learning"]')?.selectedOptions[0]
-            ?.textContent === 'Grammar',
+          document.querySelector('select[aria-label^="Choose topic for English Learning"]')
+            ?.selectedOptions[0]?.textContent === 'Grammar',
         null,
         { timeout: 15000 },
       );
@@ -98,6 +125,12 @@ try {
       (await timer.innerText()).includes('20:00') || (await timer.locator('[aria-label*="20:00"]').count()),
     );
     await shot('countdown');
+    await timer.getByRole('button', { name: 'Start countdown', exact: true }).first().click();
+    await page.locator('.daily-row [data-live-task=true] .task-face').first().waitFor({ state: 'attached' });
+    assert.equal(await first.evaluate((el) => !!el.closest('[data-live-task=true]')), true);
+    console.log('Running timer highlighted', width);
+    await timer.getByRole('button', { name: 'Pause', exact: true }).first().click();
+    await timer.getByRole('button', { name: 'Finish', exact: true }).first().click();
     await page.goto(app + 'timer');
     await page
       .locator('.task-scroll .task-face')

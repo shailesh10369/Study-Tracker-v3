@@ -34,7 +34,15 @@ interface TimelineProps {
   onFocusTimer: (task: Task) => void;
 }
 
-export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, onFocusTimer }: TimelineProps) {
+export function TaskTimeline({
+  date,
+  past,
+  tasks,
+  subjects,
+  topics,
+  currentId,
+  onFocusTimer,
+}: TimelineProps) {
   const { user } = useAuth();
   const uid = user?.id ?? '';
   const { prefs } = usePreferences(uid);
@@ -42,6 +50,10 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
   const { resolved } = useTheme();
   const timer = useTimer(false, false);
   const active = timer.isIdle ? null : timer.state?.task_id;
+  const liveId =
+    timer.isRunning && timer.state?.phase === 'focus' && active && tasks.some((t) => t.id === active)
+      ? active
+      : currentId;
   const { toast } = useToast();
   const query = useQueryClient();
   const root = useRef<HTMLDivElement>(null);
@@ -322,7 +334,11 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
       if (ghost.current) {
         ghost.current.style.width = Math.min(440, rect.width - 20) + 'px';
         ghost.current.style.transform =
-          'translate3d(' + (rect.left + 10) + 'px,' + Math.max(5, Math.min(innerHeight - 60, y - 24)) + 'px,0)';
+          'translate3d(' +
+          (rect.left + 10) +
+          'px,' +
+          Math.max(5, Math.min(innerHeight - 60, y - 24)) +
+          'px,0)';
         ghost.current.style.visibility = 'visible';
       }
       frame = requestAnimationFrame(tick);
@@ -421,7 +437,9 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
             <div
               className="daily-row"
               data-source={drag?.from === i}
-              data-insert={drag?.to === i && drag.from !== i ? (drag.from < i ? 'after' : 'before') : undefined}
+              data-insert={
+                drag?.to === i && drag.from !== i ? (drag.from < i ? 'after' : 'before') : undefined
+              }
             >
               {!locked(task) && (
                 <button
@@ -446,7 +464,7 @@ export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, o
                 task={task}
                 subjects={subjects}
                 topics={topics}
-                isCurrent={task.id === currentId}
+                isCurrent={task.id === liveId}
                 onFocusTimer={onFocusTimer}
                 weeklyTopics={prefs.weeklyTopics}
                 onEdit={

@@ -1,7 +1,8 @@
+import { useLiveTaskId } from '@/features/tasks/useLiveTaskId';
 import { useAuth } from '@/features/auth/useAuth';
 import { usePreferences } from '@/features/records/usePreferences';
 import ShinyText from '@/components/ui/ShinyText';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { CalendarPlus, RefreshCw, Timer as TimerIcon, TriangleAlert } from 'lucide-react';
 import { FocusConsole, SessionHistory } from '@/components/timer/FocusConsole';
@@ -10,8 +11,7 @@ import { buttonVariants } from '@/components/ui/buttonVariants';
 import { Button } from '@/components/ui/button';
 import { EmptyState, PageSkeleton, Skeleton } from '@/components/ui/skeleton';
 import { useDay, useSubjectData } from '@/hooks/useStudyData';
-import { getCurrentAndNext } from '@/lib/calculations';
-import { formatDuration, getKolkataMinutes, getTodayKey } from '@/lib/date-utils';
+import { formatDuration, getTodayKey } from '@/lib/date-utils';
 import { toAppError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 
@@ -22,20 +22,13 @@ export default function TimerPage() {
   const [params, setParams] = useSearchParams();
   const preferredTaskId = params.get('task');
   const location = useLocation();
-  const [now, setNow] = useState<Date>(() => new Date());
   const { data: subjectData } = useSubjectData();
   const { data: day, isLoading, isError, error, refetch, isFetching } = useDay(todayKey);
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const nowMinutes = getKolkataMinutes(now);
   const tasks = useMemo(() => day?.tasks ?? [], [day?.tasks]);
   const subjects = subjectData?.subjects ?? [];
   const topics = subjectData?.topics ?? [];
-  const currentNext = useMemo(() => getCurrentAndNext(tasks, nowMinutes), [tasks, nowMinutes]);
+  const liveId = useLiveTaskId(tasks);
 
   const academic = useMemo(() => tasks.filter((t) => !t.is_break), [tasks]);
   const totals = useMemo(
@@ -147,7 +140,7 @@ export default function TimerPage() {
                   key={task.id}
                   task={task}
                   index={index}
-                  isCurrent={currentNext.current?.id === task.id}
+                  isCurrent={liveId === task.id}
                   subjects={subjects}
                   topics={topics}
                   onFocusTimer={(selected) => {

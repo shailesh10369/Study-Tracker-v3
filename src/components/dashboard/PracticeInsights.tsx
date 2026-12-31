@@ -52,20 +52,39 @@ export function PracticeInsights({
   );
   const suggestions = [recurringMiss(tasks), paceSuggestion(filteredRounds)].filter(Boolean);
   const attempted = p.right + p.wrong;
-  const series = p.trend.map((t) => ({
+  const [metric, setMetric] = useState<'accuracy' | 'speed'>('accuracy');
+  const accuracyMode = metric === 'accuracy';
+  const series = p.trend.map((t, i) => ({
     ...t,
-    label: formatShortDate(getTodayKey(new Date(t.at))),
+    round: i + 1,
+    label:
+      formatShortDate(getTodayKey(new Date(t.at))) +
+      ' · ' +
+      new Date(t.at).toLocaleTimeString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour: 'numeric',
+        minute: '2-digit',
+      }),
   }));
   const mockCount = mocks.reduce((n, m) => n + m.sections.reduce((a, s) => a + s.attempted_questions, 0), 0);
+  const subjectTotal = Math.max(
+    1,
+    subjects.reduce((sum, subject) => sum + subject.actual, 0),
+  );
   const colors = ['#6b9aff', '#43cdae', '#cf92ff', '#f5b66f', '#e5728a', '#44bdec', '#abb8d2'];
   return (
     <section className="surface-card space-y-5 p-5 text-[13px]">
-      <h2 className="text-base font-semibold">Practice and time patterns</h2>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h2 className="text-base font-semibold">Practice and time patterns</h2>
+        <span className="text-xs text-muted">
+          {formatShortDate(start)} – {formatShortDate(end)} · IST
+        </span>
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {Object.entries({
           'Pending & partial': p.pending,
-          'Sleep lost': formatDuration(p.sleep),
-          'Distraction lost': formatDuration(p.distraction),
+          'Missed due to sleep': formatDuration(p.sleep),
+          'Time distracted': formatDuration(p.distraction),
           'Practice attempts': p.practice,
           'Drill attempts': attempted,
           'Mock attempts': mockCount,
@@ -76,18 +95,21 @@ export function PracticeInsights({
           </div>
         ))}
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="practice-charts grid gap-3 lg:grid-cols-2">
         <div className="min-w-0">
-          {subjects.length ? (
-            <HourlyBars hours={p.hours} />
+          <h3 className="font-semibold">Study time by start hour</h3>
+          <p>Minutes recorded for tasks scheduled to start in each hour.</p>
+          {p.hours.some((h) => h.minutes > 0) ? (
+            <HourlyBars hours={p.hours.filter((h) => h.minutes > 0)} />
           ) : (
             <p className="text-muted">Finish a timer or log actual minutes to see your hourly pattern.</p>
           )}
         </div>
         <div className="min-w-0">
-          <h3 className="mb-2 font-semibold">Study time by subject</h3>
+          <h3 className="font-semibold">Study time by subject</h3>
+          <p>Share of your recorded study time for this period.</p>
           {subjects.length ? (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center justify-around gap-3">
               <PieChart width={150} height={150}>
                 <Pie
                   isAnimationActive={false}
@@ -114,7 +136,11 @@ export function PracticeInsights({
                 {subjects.map((s, i) => (
                   <p key={s.name}>
                     <span style={{ color: colors[i % colors.length] }}>● </span>
-                    {s.name} · {formatDuration(s.actual)}
+                    {s.name} · {formatDuration(s.actual)}{' '}
+                    <span className="text-muted">
+                      ({Math.round((s.actual * 100) / subjectTotal)}
+                      %)
+                    </span>
                   </p>
                 ))}
               </div>
@@ -124,46 +150,88 @@ export function PracticeInsights({
           )}
         </div>
         <div className="min-w-0">
-          <h3 className="mb-2 font-semibold">Speed drill trend</h3>
+          <h3 className="font-semibold">Speed drill trend</h3>
+          <p>
+            {accuracyMode
+              ? 'Correct answers as a percentage of attempts. Skips are excluded.'
+              : 'Questions attempted per minute in each round.'}
+          </p>
           {attempted ? (
-            <p className="mb-2">
-              <span className="text-success">{Math.round((p.right * 100) / attempted)}% accuracy</span> ·{' '}
-              <span className="text-accent">
-                {p.elapsed > 0 ? ((attempted * 60) / p.elapsed).toFixed(1) : '—'} attempts/min
-              </span>
-            </p>
+            <>
+              <div className="drill-measures" role="group" aria-label="Drill measure">
+                <button aria-pressed={accuracyMode} onClick={() => setMetric('accuracy')}>
+                  Accuracy <b>{Math.round((p.right * 100) / attempted)}%</b>
+                </button>
+                <button aria-pressed={!accuracyMode} onClick={() => setMetric('speed')}>
+                  Attempts/min <b>{p.elapsed > 0 ? ((attempted * 60) / p.elapsed).toFixed(1) : '—'}</b>
+                </button>
+              </div>
+              <ResponsiveContainer width="100%" height={155}>
+                <LineChart data={series} margin={{ right: 14, top: 10 }}>
+                  <XAxis
+                    dataKey="round"
+                    minTickGap={16}
+                    fontSize={10}
+                    stroke="rgb(var(--muted))"
+                    tickFormatter={(n) => '#' + n}
+                  />
+                  <YAxis
+                    width={39}
+                    fontSize={10}
+                    stroke="rgb(var(--muted))"
+                    domain={accuracyMode ? [0, 100] : [0, 'auto']}
+                    unit={accuracyMode ? '%' : ''}
+                  />
+                  <Tooltip
+                    isAnimationActive={false}
+                    contentStyle={tooltipStyle}
+                    labelFormatter={(round) =>
+                      'Round ' + round + ' · ' + (series[Number(round) - 1]?.label ?? '')
+                    }
+                    formatter={(v) => [
+                      v + (accuracyMode ? '%' : ''),
+                      accuracyMode ? 'Accuracy' : 'Attempts/min',
+                    ]}
+                  />
+                  <Line
+                    isAnimationActive={false}
+                    dataKey={metric}
+                    type="monotone"
+                    strokeWidth={2.5}
+                    dot={series.length < 10}
+                    activeDot={{ r: 4 }}
+                    stroke={accuracyMode ? 'rgb(var(--success))' : 'rgb(var(--accent))'}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+              <div className="text-center text-xs text-muted">Drill rounds · oldest to newest</div>
+            </>
           ) : (
-            <p className="text-muted">Complete a drill to see your accuracy and pace.</p>
-          )}
-          {series.length > 0 && (
-            <ResponsiveContainer width="100%" height={150}>
-              <LineChart data={series}>
-                <XAxis dataKey="label" fontSize={11} stroke="rgb(var(--muted))" />
-                <YAxis width={30} fontSize={11} stroke="rgb(var(--muted))" />
-                <Tooltip
-                  isAnimationActive={false}
-                  itemStyle={{ color: 'rgb(var(--ink))' }}
-                  contentStyle={tooltipStyle}
-                />
-                <Line isAnimationActive={false} dataKey="accuracy" stroke="rgb(var(--success))" />
-                <Line isAnimationActive={false} dataKey="speed" stroke="rgb(var(--accent))" />
-              </LineChart>
-            </ResponsiveContainer>
+            <p>Finish a speed drill to compare accuracy and pace.</p>
           )}
         </div>
         <div>
-          <h3 className="mb-2 font-semibold">Topics to revisit</h3>
+          <h3 className="font-semibold">Topics to revisit</h3>
+          <p>Below 85% accuracy after at least five attempts.</p>
           {p.weak.length ? (
             p.weak.map((t) => (
-              <p key={t.name} className="mb-2 flex justify-between gap-4">
-                {t.name}
-                <span className="text-warning">
-                  {t.correct}/{t.attempts} correct
-                </span>
-              </p>
+              <div key={t.name} className="mb-3">
+                <div className="flex justify-between gap-3">
+                  {t.name}
+                  <span className="text-warning">
+                    {t.correct}/{t.attempts} correct
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 rounded bg-surface-3">
+                  <div
+                    className="h-full rounded bg-warning"
+                    style={{ width: (t.correct * 100) / t.attempts + '%' }}
+                  />
+                </div>
+              </div>
             ))
           ) : (
-            <p className="text-muted">Topics appear after five attempts with accuracy below 85%.</p>
+            <p className="text-muted">No topics to revisit in this period.</p>
           )}
         </div>
       </div>
@@ -190,14 +258,14 @@ export function PracticeInsights({
 }
 
 function HourlyBars({ hours }: { hours: ReturnType<typeof practiceStats>['hours'] }) {
-  const [hour, setHour] = useState<number>();
+  const [hour, setHour] = useState(0);
   function inspectHour(state: { activeTooltipIndex?: number }) {
     if (state.activeTooltipIndex !== undefined) setHour(state.activeTooltipIndex);
   }
   return (
     <>
       <div className="mb-2 flex justify-between gap-2">
-        <h3 className="font-semibold">Time by scheduled start hour · IST</h3>
+        <span className="text-xs text-muted">Scheduled start · IST</span>
         {hour !== undefined && hours[hour] && (
           <span className="text-xs whitespace-nowrap text-accent">
             {hours[hour].hour} · {formatDuration(hours[hour].minutes)}
@@ -206,13 +274,20 @@ function HourlyBars({ hours }: { hours: ReturnType<typeof practiceStats>['hours'
       </div>
 
       <ResponsiveContainer width="100%" height={160}>
-        <BarChart data={hours} onMouseMove={inspectHour} onClick={inspectHour}>
+        <BarChart barCategoryGap="18%" data={hours} onMouseMove={inspectHour} onClick={inspectHour}>
           <defs>
             <linearGradient id="hour-ink" x1="0" y1="0" x2="0" y2="1">
               <stop stopColor="#4fe6c0" />
               <stop offset="1" stopColor="#2681da" />
             </linearGradient>
           </defs>
+          <YAxis
+            width={42}
+            fontSize={10}
+            stroke="rgb(var(--muted))"
+            tickFormatter={(n) => formatDuration(n)}
+            allowDecimals={false}
+          />
           <XAxis
             dataKey="hour"
             tickFormatter={(v: string) => v.replace(':00', '')}
@@ -227,6 +302,7 @@ function HourlyBars({ hours }: { hours: ReturnType<typeof practiceStats>['hours'
           />
           <Bar
             isAnimationActive={false}
+            maxBarSize={48}
             dataKey="minutes"
             activeBar={{ fill: 'rgb(var(--accent))' }}
             fill="url(#hour-ink)"

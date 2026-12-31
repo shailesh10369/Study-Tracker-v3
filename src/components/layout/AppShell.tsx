@@ -4,7 +4,8 @@ import { TimerRunner } from '@/components/timer/TimerRunner';
 import { QuickJump } from './QuickJump';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { SectionPage } from './SectionPage';
+import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Settings as SettingsIcon, Menu } from 'lucide-react';
 import { Sidebar } from './Sidebar';
@@ -28,6 +29,15 @@ const SettingsDialog = lazy(() =>
 );
 import { ReminderRunner } from '@/features/notifications/ReminderRunner';
 import { requireSupabase, supabaseConfig } from '@/lib/supabase';
+
+const sectionLoaders: Record<string, () => Promise<unknown>> = {
+  progress: () => import('@/pages/Progress'),
+  games: () => import('@/pages/Games'),
+  subjects: () => import('@/pages/SubjectPage'),
+  timer: () => import('@/pages/Timer'),
+  'study-plan': () => import('@/pages/StudyPlan'),
+  mocks: () => import('@/pages/MockTests'),
+};
 
 const SIDEBAR_KEY = 'bankprep.sidebar.collapsed';
 
@@ -120,7 +130,8 @@ export function AppShell() {
     return () => window.removeEventListener('sidebar-change', change);
   }, []);
   const [menu, setMenu] = useState(false);
-  const gestures = useSectionGestures(setMenu);
+  const { root, preview, arrived } = useSectionGestures(menu, setMenu);
+  const destination = preview && preview !== 'drawer' && preview !== location.pathname ? preview : null;
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   useRealtimeStudySync();
@@ -135,17 +146,9 @@ export function AppShell() {
     const warm = (e: Event) => {
       const href = (e.target instanceof Element && e.target.closest('a')?.hash) || '';
       const section = href.split('/')[1]?.split('?')[0];
-      const loaders: Record<string, () => Promise<unknown>> = {
-        progress: () => import('@/pages/Progress'),
-        games: () => import('@/pages/Games'),
-        subjects: () => import('@/pages/SubjectPage'),
-        timer: () => import('@/pages/Timer'),
-        'study-plan': () => import('@/pages/StudyPlan'),
-        mocks: () => import('@/pages/MockTests'),
-      };
-      if (loaded.has(section) || !Object.hasOwn(loaders, section)) return;
+      if (loaded.has(section) || !Object.hasOwn(sectionLoaders, section)) return;
       loaded.add(section);
-      void loaders[section]().catch(() => loaded.delete(section));
+      void sectionLoaders[section]().catch(() => loaded.delete(section));
     };
     document.addEventListener('pointerover', warm, { passive: true });
     document.addEventListener('focusin', warm);
@@ -157,12 +160,21 @@ export function AppShell() {
   }, []);
 
   useEffect(() => {
-    if (location.pathname !== '/mocks' && location.pathname !== '/progress') return;
-    const timer = setTimeout(() => {
-      void import('@/pages/Games').catch(() => undefined);
-    }, 350);
-    return () => clearTimeout(timer);
+    // Warm adjacent code only. No hidden pages, data requests or active timers.
+    const at = NAV_ITEMS.findIndex((item) => item.to === location.pathname);
+    if (at < 0 || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
+      return;
+    const idle = window.setTimeout(() => {
+      if (document.hidden || !matchMedia('(pointer:coarse), (max-width:767px)').matches) return;
+      const adjacent = new Set([NAV_ITEMS[at - 1]?.to.split('/')[1], NAV_ITEMS[at + 1]?.to.split('/')[1]]);
+      for (const section of adjacent) {
+        if (section && Object.hasOwn(sectionLoaders, section))
+          void sectionLoaders[section]().catch(() => undefined);
+      }
+    }, 650);
+    return () => clearTimeout(idle);
   }, [location.pathname]);
+
   const toggleCollapsed = () => {
     setCollapsed((value) => {
       const next = !value;
@@ -237,22 +249,38 @@ export function AppShell() {
           </header>
 
           <main
-            ref={gestures}
+            ref={root}
             className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-28 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:pt-6 md:pb-10"
           >
-            <Suspense
-              fallback={
-                <div
-                  className="h-48 animate-pulse rounded-xl bg-surface"
-                  role="status"
-                  aria-label="Loading page"
-                />
-              }
-            >
-              <div key={location.pathname} className="page-enter">
-                <Outlet />
+            {[location.pathname, ...(destination ? [destination] : [])].map((path, i) => (
+              <div
+                key={path}
+                ref={(node) => {
+                  if (node) node.inert = i > 0;
+                }}
+                className={i ? 'swipe-preview' : arrived === path ? 'swipe-arrived' : 'page-enter'}
+                data-pane={i ? 'preview' : 'current'}
+                aria-hidden={i ? true : undefined}
+              >
+                <SectionPage location={i ? path : location} />
               </div>
-            </Suspense>
+            ))}
+            {preview === 'drawer' && (
+              <div
+                className="drawer-preview"
+                aria-hidden="true"
+                ref={(node) => {
+                  if (node) node.inert = true;
+                }}
+              >
+                <div className="drawer-shadow" />
+                <div className="drawer-face bg-surface">
+                  <h2 className="text-base font-semibold">Study Tracker</h2>
+                  <p className="text-sm text-muted">Study tools and subjects</p>
+                  <DrawerLinks close={() => setMenu(false)} />
+                </div>
+              </div>
+            )}
           </main>
         </div>
 
@@ -261,19 +289,7 @@ export function AppShell() {
           <DialogContent className="section-drawer">
             <DialogTitle>Study Tracker</DialogTitle>
             <DialogDescription>Study tools and subjects</DialogDescription>
-            <nav>
-              {NAV_ITEMS.map((n) => (
-                <NavLink
-                  onClick={() => setMenu(false)}
-                  className="flex items-center gap-3 rounded-lg p-3 text-sm aria-[current=page]:bg-accent/15"
-                  key={n.to}
-                  to={n.to}
-                >
-                  <n.icon size={16} />
-                  {n.label}
-                </NavLink>
-              ))}
-            </nav>
+            <DrawerLinks close={() => setMenu(false)} />
           </DialogContent>
         </Dialog>
         {settingsOpen && (
@@ -283,5 +299,23 @@ export function AppShell() {
         )}
       </div>
     </Workspace>
+  );
+}
+
+function DrawerLinks({ close }: { close: () => void }) {
+  return (
+    <nav>
+      {NAV_ITEMS.map((n) => (
+        <NavLink
+          onClick={close}
+          className="flex items-center gap-3 rounded-lg p-3 text-sm aria-[current=page]:bg-accent/15"
+          key={n.to}
+          to={n.to}
+        >
+          <n.icon size={16} />
+          {n.label}
+        </NavLink>
+      ))}
+    </nav>
   );
 }

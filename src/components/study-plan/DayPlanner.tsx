@@ -1,3 +1,4 @@
+import { useLiveTaskId } from '@/features/tasks/useLiveTaskId';
 import { BreakStrip, TaskTopic } from '@/components/tasks/TaskContext';
 import { isRestSlot } from '@/features/tasks/isRestSlot';
 import { usePlannerScroll } from './usePlannerScroll';
@@ -72,7 +73,12 @@ function MonthPicker({ date, choose }: { date: string; choose: (day: string) => 
             timeZone: 'Asia/Kolkata',
           }).format(new Date(month.start))}
         </h2>
-        <Button size="icon" variant="ghost" aria-label="Next month" onClick={() => choose(shiftMonth(date, 1))}>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label="Next month"
+          onClick={() => choose(shiftMonth(date, 1))}
+        >
           <ChevronRight size={16} />
         </Button>
       </div>
@@ -160,6 +166,7 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
   const tasks = (past ? history.data : day.data?.tasks) ?? [];
   const { data: subjectData } = useSubjectData();
   const subjects = subjectData?.subjects ?? [];
+  const liveId = useLiveTaskId(tasks);
   const items = tasks.filter((t) => !filter || t.subject_id === filter);
   const total = items.reduce((sum, t) => sum + (t.is_break ? 0 : t.planned_minutes), 0);
   function choose(value: string) {
@@ -189,7 +196,9 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
   }
   async function refresh() {
     await Promise.all(
-      ['day', 'plans', 'task-range', 'streak'].map((key) => query.invalidateQueries({ queryKey: [key, uid] })),
+      ['day', 'plans', 'task-range', 'streak'].map((key) =>
+        query.invalidateQueries({ queryKey: [key, uid] }),
+      ),
     );
   }
   async function commit(entries: Slot[], snapshot: Task[]) {
@@ -210,7 +219,9 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
     }
   }
   function submit(entries: Slot[]) {
-    void commit(entries, tasks).catch((err) => toast({ variant: 'error', title: toAppError(err).userMessage }));
+    void commit(entries, tasks).catch((err) =>
+      toast({ variant: 'error', title: toAppError(err).userMessage }),
+    );
   }
   function move(a: number, b: number) {
     if (a === b || a < 0 || saving || filter) return;
@@ -413,6 +424,7 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
               return (
                 <li
                   key={task.id}
+                  data-live-task={liveId === task.id || undefined}
                   draggable={movable}
                   onDragStart={(e) => {
                     setDrag(index);
@@ -439,6 +451,11 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
                   <TaskStatusPicker task={task} compact />
                   <div className="min-w-0 flex-1 basis-40">
                     <p className="font-mono text-[11px] text-muted">
+                      {liveId === task.id && (
+                        <span className="mr-2 inline-flex items-center gap-2 font-semibold text-accent">
+                          <i className="live-dot size-1.5 rounded-full bg-accent" /> Live
+                        </span>
+                      )}
                       {formatTime12h(task.scheduled_start)} – {formatTime12h(task.scheduled_end)} ·{' '}
                       {formatDuration(task.planned_minutes)}
                     </p>

@@ -1,3 +1,4 @@
+import { touchLayout } from '@/components/ui/touchFocus';
 import { useState } from 'react';
 import { Layers3, Copy, Plus, Check, Pencil, Undo2, ListFilter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -232,7 +233,7 @@ export function WeekPicker({
               <label className="block">
                 <span className="label">Template name</span>
                 <input
-                  autoFocus
+                  autoFocus={!touchLayout()}
                   required
                   maxLength={60}
                   placeholder="e.g. Semester 2 · Physics"

@@ -1,3 +1,4 @@
+import { touchLayout } from '@/components/ui/touchFocus';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Zap, Sigma, History, ArrowUpRight } from 'lucide-react';
@@ -59,7 +60,7 @@ export function QuickJump() {
           <DialogDescription>Search subjects, tools and pages</DialogDescription>
           <input
             className="lab-control w-full"
-            autoFocus
+            autoFocus={!touchLayout()}
             placeholder="Search Study Tracker"
             aria-label="Search Study Tracker"
             value={q}

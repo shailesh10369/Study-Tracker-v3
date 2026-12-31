@@ -1,3 +1,4 @@
+import { touchLayout } from '@/components/ui/touchFocus';
 import { Picker } from '@/components/ui/Picker';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -71,7 +72,8 @@ export function PendingRevisionPanel() {
       revisions
         .filter((r) => r.status === 'pending')
         .sort(
-          (a, b) => a.revision_date.localeCompare(b.revision_date) || a.created_at.localeCompare(b.created_at),
+          (a, b) =>
+            a.revision_date.localeCompare(b.revision_date) || a.created_at.localeCompare(b.created_at),
         ),
     [revisions],
   );
@@ -106,7 +108,7 @@ export function PendingRevisionPanel() {
         behavior: 'smooth',
         block: 'center',
       });
-      titleInputRef.current?.focus({ preventScroll: true });
+      if (!touchLayout()) titleInputRef.current?.focus({ preventScroll: true });
     }, 50);
   };
 
@@ -429,7 +431,9 @@ export function PendingRevisionPanel() {
                             <p className="text-[13px] font-medium leading-snug text-ink">{revision.title}</p>
                             <p className="mt-0.5 text-[10.5px] text-faint">
                               <span className={rel.className}>{rel.label}</span>
-                              {subjectName(revision.subject_id) ? ` · ${subjectName(revision.subject_id)}` : ''}
+                              {subjectName(revision.subject_id)
+                                ? ` · ${subjectName(revision.subject_id)}`
+                                : ''}
                               {topicName(revision.topic_id) ? ` · ${topicName(revision.topic_id)}` : ''}
                             </p>
                           </div>

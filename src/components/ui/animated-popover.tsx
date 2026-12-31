@@ -1,3 +1,4 @@
+import { focusPanelOnTouch } from './touchFocus';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import type { ReactNode } from 'react';
@@ -31,7 +32,8 @@ export function AnimatedPopover({
   className,
   ariaLabel,
 }: AnimatedPopoverProps) {
-  const reduce = useReducedMotion() || ['Off', 'Reduced'].includes(document.documentElement.dataset.motion ?? '');
+  const reduce =
+    useReducedMotion() || ['Off', 'Reduced'].includes(document.documentElement.dataset.motion ?? '');
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
@@ -39,6 +41,7 @@ export function AnimatedPopover({
         {open ? (
           <PopoverPrimitive.Portal forceMount>
             <PopoverPrimitive.Content
+              onOpenAutoFocus={focusPanelOnTouch}
               asChild
               forceMount
               align={align}

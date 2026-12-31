@@ -1,3 +1,4 @@
+import { useLiveTaskId } from '@/features/tasks/useLiveTaskId';
 import ShinyText from '@/components/ui/ShinyText';
 import { lazy } from 'react';
 const SubjectNotebook = lazy(() =>
@@ -34,13 +35,7 @@ import { SUBJECT_SECTIONS, getSubjectSection } from '@/features/subjects/subject
 import { TOPIC_STATUS_META } from '@/features/tasks/statusMeta';
 import { useDay, useSubjectData } from '@/hooks/useStudyData';
 import { queryKeys, updateTopic } from '@/lib/database';
-import {
-  formatDayAndDate,
-  getDayOfWeek,
-  getKolkataMinutes,
-  getTodayKey,
-  timeToMinutes,
-} from '@/lib/date-utils';
+import { formatDayAndDate, getDayOfWeek, getTodayKey } from '@/lib/date-utils';
 import { toAppError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { TOPIC_STATUSES, type Topic, type TopicStatus } from '@/types/database.types';
@@ -60,7 +55,6 @@ export default function SubjectPage() {
   const { prefs } = usePreferences(userId);
   const todayKey = getTodayKey();
   const todayLabel = formatDayAndDate(todayKey);
-  const nowMinutes = getKolkataMinutes();
   const todayIndex = (getDayOfWeek(todayKey) + 6) % 7;
 
   const { data: subjectData, isLoading: subjectsLoading } = useSubjectData();
@@ -101,6 +95,7 @@ export default function SubjectPage() {
     () => tasks.filter((task) => task.subject_id && subjectIds.has(task.subject_id)),
     [tasks, subjectIds],
   );
+  const liveId = useLiveTaskId(subjectTasks);
   const academicTasks = useMemo(() => subjectTasks.filter((task) => !task.is_break), [subjectTasks]);
 
   const allTopics = groups.flatMap((group) => group.topics);
@@ -302,11 +297,7 @@ export default function SubjectPage() {
                           key={task.id}
                           task={task}
                           index={index}
-                          isCurrent={
-                            !task.is_break &&
-                            timeToMinutes(task.scheduled_start) <= nowMinutes &&
-                            nowMinutes < timeToMinutes(task.scheduled_end)
-                          }
+                          isCurrent={task.id === liveId}
                           subjects={subjects}
                           topics={topics}
                           onFocusTimer={(selected) => navigate(`/timer?task=${selected.id}`)}
@@ -508,10 +499,12 @@ export default function SubjectPage() {
                   <TimerIcon className="h-[18px] w-[18px]" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">Start a focus block</h2>
+                  <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">
+                    Start a focus block
+                  </h2>
                   <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                    Open the flip-clock timer. Pick today’s {config.shortLabel} session and every finished focus
-                    block adds real minutes to study time.
+                    Open the flip-clock timer. Pick today’s {config.shortLabel} session and every finished
+                    focus block adds real minutes to study time.
                   </p>
                   <Link to="/timer" className={cn(buttonVariants({ variant: 'subtle', size: 'sm' }), 'mt-3')}>
                     Open Focus Timer <ArrowUpRight className="h-3.5 w-3.5" />

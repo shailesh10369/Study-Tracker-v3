@@ -1,3 +1,4 @@
+import { touchLayout } from '@/components/ui/touchFocus';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { addCustomSubject } from '@/lib/database';
@@ -200,7 +201,10 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
                   const editing = editingId === topic.id;
                   const meta = TOPIC_STATUS_META[topic.status];
                   return (
-                    <div key={topic.id} className="rounded-xl border border-line/65 bg-surface-2/35 px-3 py-2">
+                    <div
+                      key={topic.id}
+                      className="rounded-xl border border-line/65 bg-surface-2/35 px-3 py-2"
+                    >
                       {editing ? (
                         <div className="space-y-2">
                           <input
@@ -208,7 +212,7 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
                             onChange={(event) => setEditName(event.target.value)}
                             className="field field-sm"
                             placeholder="Topic name"
-                            autoFocus
+                            autoFocus={!touchLayout()}
                           />
                           <input
                             value={editNote}
@@ -248,7 +252,9 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
                               id={`status-${topic.id}`}
                               value={topic.status}
                               disabled={busyId === topic.id}
-                              onChange={(event) => void changeStatus(topic, event.target.value as TopicStatus)}
+                              onChange={(event) =>
+                                void changeStatus(topic, event.target.value as TopicStatus)
+                              }
                               className={cn(
                                 'h-7 max-w-[136px] cursor-pointer rounded-full border px-2.5 text-[11px] font-medium outline-none transition-colors focus:ring-2 focus:ring-accent/25 disabled:opacity-60',
                                 meta.className,
@@ -291,7 +297,13 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
                   className="field field-sm min-w-0 flex-1"
                   maxLength={80}
                 />
-                <Button type="submit" size="sm" variant="secondary" loading={adding} disabled={!newName.trim()}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="secondary"
+                  loading={adding}
+                  disabled={!newName.trim()}
+                >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </Button>
               </form>
@@ -349,8 +361,8 @@ export function SubjectsPanel() {
         <div>
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Subjects & topics</h2>
           <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-            Tap a subject to open its list. Set status as you learn, practice or revise. Add an optional note or
-            link with the pencil button for English vocabulary, grammar or GA updates.
+            Tap a subject to open its list. Set status as you learn, practice or revise. Add an optional note
+            or link with the pencil button for English vocabulary, grammar or GA updates.
           </p>
         </div>
         <div className="hidden gap-1.5 sm:flex">
@@ -417,7 +429,9 @@ export function SubjectsPanel() {
                     subject={subject}
                     topics={topics.filter((t) => t.subject_id === subject.id)}
                     expanded={expanded === subject.slug}
-                    onToggle={() => setExpanded((current) => (current === subject.slug ? null : subject.slug))}
+                    onToggle={() =>
+                      setExpanded((current) => (current === subject.slug ? null : subject.slug))
+                    }
                     userId={userId}
                   />
                 ))}

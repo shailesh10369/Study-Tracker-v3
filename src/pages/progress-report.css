@@ -58,7 +58,7 @@
   align-items: start;
 }
 .ribbon-plot {
-  height: clamp(145px, 34vw, 245px) !important;
+  height: clamp(168px, 37vw, 340px) !important;
 }
 .daily-collage .recharts-wrapper {
   max-width: 100%;
@@ -149,7 +149,7 @@
 .study-bars {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  height: 164px;
+  height: clamp(208px, 24vh, 268px);
   gap: 6px;
   margin-top: 10px;
 }
@@ -195,21 +195,46 @@
   background: rgb(var(--accent) / 0.15);
 }
 
-.session-strip {
-  display: flex;
-  align-items: center;
-  overflow-x: auto;
-  gap: 6px;
-  height: 36px;
-  font-size: 11px;
-  color: rgb(var(--muted));
-  white-space: nowrap;
+.study-pan > div {
+  position: relative;
 }
-.session-strip span + span {
-  padding: 5px 9px;
-  border-radius: 7px;
-  color: rgb(var(--ink));
-  background: rgb(var(--surface-2));
+.empty-study-days {
+  position: absolute;
+  inset: 9px 5px 30px;
+  display: flex;
+  pointer-events: none;
+}
+.empty-study-days span {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.empty-study-days i {
+  z-index: 1;
+  padding: 3px;
+  background: rgb(var(--surface));
+  border-radius: 5px;
+  color: rgb(var(--muted));
+  font-size: 10px;
+  text-align: center;
+  font-style: normal;
+  max-width: 49px;
+  overflow-wrap: anywhere;
+}
+.missing-day {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(125deg, rgb(var(--muted) / 0.09) 0 2px, transparent 2px 7px);
+  pointer-events: none;
+}
+.ribbon-plot [data-stamp] {
+  width: max-content;
+  white-space: normal;
+  line-height: 14px;
+  z-index: 2;
 }
 .study-pan:focus:not(:focus-visible),
 .study-pan :focus:not(:focus-visible) {
@@ -220,4 +245,47 @@
 .study-pan :focus-visible {
   outline: 2px solid rgb(var(--accent) / 0.65);
   outline-offset: -2px;
+}
+
+.practice-charts > div {
+  min-width: 0;
+  background: linear-gradient(135deg, rgb(var(--surface-2) / 0.7), rgb(var(--bg) / 0.32));
+  border: 1px solid rgb(var(--line) / 0.7);
+  border-radius: 16px;
+  padding: clamp(12px, 1.6vw, 20px);
+}
+.practice-charts h3 {
+  font-size: 15px;
+}
+.practice-charts > div > p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgb(var(--muted));
+  margin: 4px 0 16px;
+}
+.drill-measures {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.drill-measures button {
+  flex: 1;
+  padding: 6px 4px;
+  border-radius: 10px;
+  font-size: 11px;
+  border: 1px solid rgb(var(--line));
+  color: rgb(var(--muted));
+}
+.drill-measures b {
+  display: block;
+  font-size: 17px;
+}
+.drill-measures [aria-pressed='true'] {
+  color: rgb(var(--accent));
+  border-color: currentColor;
+  background: rgb(var(--accent) / 0.1);
+}
+.drill-measures button:first-child[aria-pressed='true'] {
+  color: rgb(var(--success));
+  background: rgb(var(--success) / 0.09);
 }

@@ -519,7 +519,8 @@ body .revision-frame[aria-label='speed drill']::backdrop {
   gap: 12px;
   padding: 12px clamp(10px, 2vw, 22px);
   background:
-    radial-gradient(ellipse at 90% 140%, #18587477, transparent 55%), linear-gradient(115deg, #102546, #101c35);
+    radial-gradient(ellipse at 90% 140%, #18587477, transparent 55%),
+    linear-gradient(115deg, #102546, #101c35);
   color: #edfaff;
   border-block: 1px solid #68beff33;
   transition: filter 0.3s;
@@ -585,5 +586,28 @@ body .revision-frame[aria-label='speed drill']::backdrop {
   .game-setup .game-tile::before,
   .game-setup .game-tile::after {
     animation: none;
+  }
+}
+
+/* Keep the answer controls in reach. Results still include the full breakdown. */
+@media (pointer: coarse), (max-width: 767px) {
+  .math-lab .revision-frame .in-round-stats.drill-metrics,
+  .math-lab .revision-frame .drill-key-hint,
+  .math-lab .revision-frame .round-toolbar > span {
+    display: none !important;
+  }
+  .math-lab .revision-frame .drill-run:has(.drill-pad) .drill-form [aria-label='Number pad'] {
+    display: none;
+  }
+  .math-lab .revision-frame .drill-run:has(.drill-pad) .drill-form {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  @media (orientation: portrait) {
+    .math-lab .revision-frame[data-expanded='false'] .game-run:has(.drill-pad) .playfield {
+      height: clamp(130px, calc(100dvh - 510px), 350px);
+    }
+  }
+  .math-lab .revision-frame[data-expanded='true'] .game-run:has(.drill-pad) .playfield {
+    height: clamp(134px, calc(100dvh - 355px), 515px);
   }
 }

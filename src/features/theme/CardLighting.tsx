@@ -49,15 +49,19 @@ export function CardLighting() {
     let pending = 0;
     let pointer: PointerEvent | null = null;
 
-    function clear() {
+    function releaseLighting() {
       if (pending) cancelAnimationFrame(pending);
       pending = 0;
       pointer = null;
-      cursor.hidden = true;
       control?.removeAttribute('data-track');
       control = null;
       active?.removeAttribute('data-lit');
       active = null;
+    }
+
+    function clear() {
+      releaseLighting();
+      cursor.hidden = true;
     }
 
     function disabled() {
@@ -73,7 +77,10 @@ export function CardLighting() {
       const { target, clientX, clientY } = pointer;
       cursor.hidden = false;
       cursor.style.transform = 'translate3d(' + clientX + 'px,' + clientY + 'px,0)';
-      cursor.classList.toggle('pointing', target instanceof Element && !!target.closest('button,a,[role=tab]'));
+      cursor.classList.toggle(
+        'pointing',
+        target instanceof Element && !!target.closest('button,a,[role=tab]'),
+      );
 
       const chart = target instanceof Element && !!target.closest('.ribbon-plot,.recharts-wrapper');
       if (chart) prioritizeInput();
@@ -122,25 +129,31 @@ export function CardLighting() {
       pointer = event;
       if (!pending) pending = requestAnimationFrame(light);
     }
-    document.addEventListener('pointermove', move, { passive: true });
+    document.addEventListener('pointermove', move, { passive: true, capture: true });
     document.documentElement.addEventListener('pointerleave', clear);
     window.addEventListener('blur', clear);
     const scroll = () => {
       prioritizeInput();
-      if (active || control) clear();
+      if (active || control) releaseLighting();
     };
     window.addEventListener('scroll', scroll, true);
     return () => {
       clear();
       cursor.remove();
-      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointermove', move, true);
       document.documentElement.removeEventListener('pointerleave', clear);
       window.removeEventListener('blur', clear);
       window.removeEventListener('scroll', scroll, true);
     };
   }, [lite]);
   if (!motion) return null;
-  if (lite) return <div className={'sky-layer mobile-sky ' + (palette === 'live' ? 'mobile-aurora' : '')} aria-hidden="true" />;
+  if (lite)
+    return (
+      <div
+        className={'sky-layer mobile-sky ' + (palette === 'live' ? 'mobile-aurora' : '')}
+        aria-hidden="true"
+      />
+    );
   const light = resolved === 'light';
   if (palette !== 'live')
     return (

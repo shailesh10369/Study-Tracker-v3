@@ -11,19 +11,11 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { useAuth } from '@/features/auth/useAuth';
 import { SyncProvider } from '@/features/sync/SyncProvider';
 import { isNetworkError } from '@/lib/errors';
-import Dashboard from '@/pages/Dashboard';
 const Login = lazy(() => import('@/pages/Login'));
 
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const SetupRequired = lazy(() => import('@/pages/SetupRequired'));
 
-const GamesPage = lazy(() => import('@/pages/Games'));
-const TimerPage = lazy(() => import('@/pages/Timer'));
-
-const Progress = lazy(() => import('@/pages/Progress'));
-const SubjectPage = lazy(() => import('@/pages/SubjectPage'));
-const StudyPlan = lazy(() => import('@/pages/StudyPlan'));
-const MockTests = lazy(() => import('@/pages/MockTests'));
 const Practice = lazy(() => import('./Practice'));
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -148,17 +140,8 @@ function AppRoutes() {
         <Route path="/login" element={<Login />} />
       </Route>
       <Route element={<ProtectedRoute />}>
-        <Route element={<AppShell />}>
-          <Route index element={<Dashboard />} />
-          <Route path="/games" element={<GamesPage />} />
-          <Route path="/timer" element={<TimerPage />} />
-          <Route path="/subjects/:slug" element={<SubjectPage />} />
-          <Route path="/study-plan" element={<StudyPlan />} />
-          <Route path="/mocks" element={<MockTests />} />
-          <Route path="/progress" element={<Progress />} />
-        </Route>
+        <Route path="/*" element={<AppShell />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

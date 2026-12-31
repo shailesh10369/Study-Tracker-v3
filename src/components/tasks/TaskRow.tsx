@@ -42,10 +42,10 @@ export function TaskRow({
 }: TaskRowProps) {
   const [expanded, setExpanded] = useState(false);
   const subject = task.subject_id ? subjects.find((s) => s.id === task.subject_id) : undefined;
-  const topicOptions = task.subject_id ? topics.filter((t) => t.subject_id === task.subject_id) : topics;
   const reason = task.missed_reason ? REASON_LABELS[task.missed_reason] : null;
   const completed = task.status === 'completed';
 
+  const live = isCurrent && !task.is_break && !['completed', 'skipped', 'rescheduled'].includes(task.status);
   const Row = embedded ? motion.div : motion.li;
   if (isRestSlot(task))
     return (
@@ -55,6 +55,7 @@ export function TaskRow({
     );
   return (
     <Row
+      data-live-task={live || undefined}
       layout={embedded ? false : 'position'}
       initial={embedded ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
@@ -65,13 +66,13 @@ export function TaskRow({
       }}
       className={cn(
         'group relative overflow-hidden rounded-xl border transition-colors duration-200',
-        isCurrent
+        live
           ? 'border-accent/35 bg-accent/[0.055] shadow-[inset_0_0_0_1px_rgb(var(--accent)/0.08)]'
           : 'border-line/70 bg-surface/55 hover:border-line hover:bg-surface-2/55',
         task.is_break && 'border-dashed bg-transparent hover:bg-surface-2/35',
       )}
     >
-      {isCurrent ? (
+      {live ? (
         <motion.span
           layoutId="timeline-current-bar"
           className="absolute bottom-3 left-0 top-3 w-[3px] rounded-r-full bg-accent"
@@ -95,10 +96,10 @@ export function TaskRow({
             <span className="font-mono text-[10.5px] tabular-nums tracking-[-0.01em] text-faint">
               {formatTime12h(task.scheduled_start)} – {formatTime12h(task.scheduled_end)}
             </span>
-            {isCurrent ? (
+            {live ? (
               <Badge variant="accent" className="gap-1 py-0 pl-1.5 pr-2">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-                Now
+                <span className="live-dot h-1.5 w-1.5 rounded-full bg-accent" />
+                Live
               </Badge>
             ) : null}
             {task.is_break ? <Badge variant="outline">Optional</Badge> : null}
@@ -126,7 +127,13 @@ export function TaskRow({
                 {subject.short_name || subject.name}
               </span>
             ) : null}
-            <TaskTopic task={task} subject={subject} topics={topics} weeklyTopics={weeklyTopics} />
+            <TaskTopic
+              dashboard={embedded}
+              task={task}
+              subject={subject}
+              topics={topics}
+              weeklyTopics={weeklyTopics}
+            />
             {task.original_task_id ? <Badge variant="info">Moved</Badge> : null}
             <span className="text-[11px] text-faint">{formatDuration(task.planned_minutes)} planned</span>
             {task.status !== 'partial' && task.status !== 'not_started' && (
@@ -189,7 +196,7 @@ export function TaskRow({
           <button
             type="button"
             onClick={() => setExpanded((value) => !value)}
-            title={expanded ? 'Hide details' : 'Add details (duration, questions, topic, notes)'}
+            title={expanded ? 'Hide details' : 'Add details (duration, questions, notes)'}
             aria-label={
               expanded ? `Hide details for ${task.activity_name}` : `Show details for ${task.activity_name}`
             }
@@ -214,7 +221,7 @@ export function TaskRow({
             className="overflow-hidden"
           >
             <div className="border-t border-line/70 px-3 pb-4 pt-3 sm:px-4 sm:pl-[3.4rem]">
-              <TaskDetails task={task} topicOptions={topicOptions} />
+              <TaskDetails task={task} />
             </div>
           </motion.div>
         ) : null}

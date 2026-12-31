@@ -246,3 +246,65 @@ body .study-topbar.sticky {
     transform: scaleX(1);
   }
 }
+
+main[data-sliding='section'] > [data-pane] {
+  animation: none !important;
+  will-change: translate;
+  pointer-events: none;
+}
+main:has(> [data-pane]),
+.section-drawer {
+  touch-action: pan-y pinch-zoom;
+}
+.swipe-preview {
+  position: fixed;
+  z-index: 5;
+  top: 56px;
+  left: var(--slide-left);
+  width: var(--slide-width);
+  height: calc(100dvh - 56px);
+  overflow: clip;
+  padding: 16px;
+}
+@media (min-width: 640px) {
+  .swipe-preview {
+    padding: 20px 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .swipe-preview {
+    padding: 24px 32px;
+  }
+}
+@media (max-width: 767px) {
+  .swipe-preview {
+    padding-inline: 13px;
+  }
+}
+.drawer-preview,
+.drawer-shadow,
+.drawer-face {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.drawer-preview {
+  z-index: 94;
+}
+.drawer-shadow {
+  background: #000a;
+}
+.drawer-face {
+  right: auto;
+  width: min(86vw, 340px);
+  border-radius: 0 20px 20px 0;
+  border: 1px solid rgb(var(--line));
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: max(24px, env(safe-area-inset-top)) 20px 20px;
+}
+html[data-swiped-drawer] .section-drawer[data-state='open'],
+html[data-swiped-drawer] .dialog-shade[data-state='open'] {
+  animation: none !important;
+}

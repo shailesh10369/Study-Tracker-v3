@@ -747,16 +747,13 @@ body:has(.task-dialog) [data-notice='success'] {
   visibility: hidden;
 }
 
-/* Keep long session and topic lists in view without trapping page scrolling at their ends. */
+/* Dashboard owns the only nested task scroller. Subject catalogues stay bounded. */
 .task-scroll {
-  max-height: clamp(280px, 65dvh, 680px);
   min-width: 0;
-  overflow-y: auto;
   padding-block: 3px;
-  scroll-padding-block: 12px;
-  overscroll-behavior-y: auto;
 }
 .task-scroll.topic-scroll {
+  overflow-y: auto;
   max-height: min(48dvh, 420px);
   padding-block: 12px;
 }

@@ -177,7 +177,11 @@ html .recharts-default-tooltip :is(.recharts-tooltip-item, .recharts-tooltip-lab
     z-index: 2;
     padding: 1.5px;
     border-radius: inherit;
-    background: radial-gradient(65px circle at var(--track-x) var(--track-y), rgb(var(--accent)), transparent);
+    background: radial-gradient(
+      65px circle at var(--track-x) var(--track-y),
+      rgb(var(--accent)),
+      transparent
+    );
     mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -235,14 +239,16 @@ html[data-palette='live']:not([data-motion='Off'], [data-motion='Reduced']) .liv
 .study-pointer {
   display: none;
 }
-@media (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='Off'], [data-motion='Reduced']) body {
+@media (any-pointer: fine) {
+  html {
     --study-arrow:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26'%3E%3Cpath d='M2 2 L20 15 L12 16 L7 23 Z' fill='%232979df' stroke='white' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E")
         2 2,
       auto;
     cursor: var(--study-arrow);
   }
+}
+@media (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
   html:not([data-motion='Off'], [data-motion='Reduced']) .study-pointer:not([hidden]) {
     display: block;
     position: fixed;
@@ -298,32 +304,15 @@ html:is([data-motion='Off'], [data-motion='Reduced'])
   animation: none !important;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  html:not([data-motion='Off'], [data-motion='Reduced'])
-    body
-    :is(
-      .bp-side a,
-      .study-topbar button,
-      .subject-link,
-      [role='tab'],
-      .mobile-nav a,
-      main h1,
-      .games-intro h2,
-      .focus-dial-button,
-      .recharts-wrapper,
-      .recharts-wrapper *
-    ) {
-    cursor: var(--study-arrow, auto) !important;
-  }
-  body :is(.ribbon-plot, .ribbon-plot *) {
-    cursor: crosshair !important;
-  }
-  body:has(.ribbon-plot:hover) .study-pointer {
-    visibility: hidden;
-  }
-  body
-    :is(.bp-side a, .study-topbar button, .subject-link, [role='tab'], main h1, .focus-dial-button)
-    :is(span, svg, strong, b, path, small) {
+@media (any-pointer: fine) {
+  html,
+  html body,
+  html body #root,
+  html body #root *,
+  html body [role='dialog'] *,
+  html body *,
+  html body *::before,
+  html body *::after {
     cursor: var(--study-arrow, auto) !important;
   }
 }
@@ -354,7 +343,13 @@ html[data-motion='Reduced'] .page-enter {
 .sky-layer.mobile-sky:not(:has(canvas)) {
   animation: none;
   background:
-    radial-gradient(ellipse 65% 46% at 78% 20%, #6156ff18 57%, #796fff49 57.5%, #6258ff17 59%, transparent 64%),
+    radial-gradient(
+      ellipse 65% 46% at 78% 20%,
+      #6156ff18 57%,
+      #796fff49 57.5%,
+      #6258ff17 59%,
+      transparent 64%
+    ),
     radial-gradient(ellipse 70% 48% at 78% 20%, transparent 70%, #4458ec30 71%, transparent 76%),
     radial-gradient(ellipse 80% 64% at 8% 90%, #7966ff20, transparent 78%);
 }
@@ -396,4 +391,74 @@ html[data-motion='Reduced'] .page-enter {
   body .bp-full-clock .clock-contours {
     animation: none;
   }
+}
+
+/* Small, composited layers float over the stationary mobile gradient. */
+.mobile-sky::before {
+  content: '';
+  position: absolute;
+  top: -9%;
+  right: -28%;
+  width: min(94vw, 540px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 53%,
+    rgb(var(--accent) / 0.15) 60%,
+    rgb(var(--accent) / 0.42) 61%,
+    transparent 63%
+  );
+  animation: drift-light 11s ease-in-out alternate infinite;
+}
+.mobile-sky.mobile-aurora::before {
+  background: radial-gradient(ellipse closest-side, #51f3db4a, #347aff21 64%, transparent);
+}
+@keyframes drift-light {
+  from {
+    transform: translate3d(5%, -4%, 0) scale(0.94);
+    opacity: 0.56;
+  }
+  to {
+    transform: translate3d(-54%, 52%, 0) scale(1.15);
+    opacity: 1;
+  }
+}
+@keyframes live-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.86;
+  }
+  85%,
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+body [data-live-task='true'] {
+  border-color: rgb(var(--accent) / 0.7);
+  background: linear-gradient(110deg, rgb(var(--accent) / 0.14), transparent 90%), rgb(var(--surface));
+  box-shadow:
+    inset 3px 0 rgb(var(--accent)),
+    0 0 16px rgb(var(--accent) / 0.1);
+}
+.live-dot {
+  position: relative;
+}
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: live-ping 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after {
+    animation: none;
+  }
+}
+html[data-motion='Off'] .live-dot::after,
+html[data-motion='Reduced'] .live-dot::after {
+  animation: none;
 }
