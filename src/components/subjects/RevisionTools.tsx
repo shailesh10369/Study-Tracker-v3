@@ -1,3 +1,4 @@
+import { useGlide } from '@/components/ui/useGlide';
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import { ArrowUpRight, Dices, Eye, EyeOff, ListChecks, Shuffle, Star } from 'lucide-react';
 import { persistPreferences, readPreferences, type DrillConfig } from '@/features/subjects/drill';
@@ -100,6 +101,7 @@ export function Tables({ id, open }: ToolProps) {
         ]
       : [{ a, offset: 0 }],
   );
+  const strip = useGlide<HTMLDivElement>(custom ? 'custom' : String(lo));
   function hide(value: Mask) {
     setMask(value);
     select([0, 0]);
@@ -121,7 +123,7 @@ export function Tables({ id, open }: ToolProps) {
   return (
     <RevisionFrame title="tables">
       <div className="math-toolbar">
-        <div className="matrix-ranges" aria-label="Table range">
+        <div ref={strip} data-tab-strip className="matrix-ranges" aria-label="Table range">
           {presets.map(([a, b]) => (
             <button
               key={a}
@@ -228,7 +230,8 @@ export function Tables({ id, open }: ToolProps) {
                   const b = row + offset;
                   if (b > multiplier) return <th key={a + '-pad'} aria-hidden="true" />;
                   const key = 1000 * b + a;
-                  const hidden = (mask === 'all' || (mask === 'random' && missing.has(key))) && !revealed.has(key);
+                  const hidden =
+                    (mask === 'all' || (mask === 'random' && missing.has(key))) && !revealed.has(key);
                   return (
                     <td key={key} data-cross={a === x || b === y}>
                       <button
@@ -458,11 +461,11 @@ export function Roots({ open }: Pick<ToolProps, 'open'>) {
               ) : (
                 <>
                   {' '}
-                  For a quick estimate near a nonzero square, divide the gap by twice its root and add the signed
-                  result.
+                  For a quick estimate near a nonzero square, divide the gap by twice its root and add the
+                  signed result.
                   <span className="block mt-2 font-mono text-ink">
-                    √{n} ≈ {nearest} {n > nearest ** 2 ? '+' : '−'} {Math.abs(n - nearest ** 2)} ÷ {2 * nearest} ≈{' '}
-                    {(nearest + (n - nearest ** 2) / (2 * nearest)).toFixed(4)}
+                    √{n} ≈ {nearest} {n > nearest ** 2 ? '+' : '−'} {Math.abs(n - nearest ** 2)} ÷{' '}
+                    {2 * nearest} ≈ {(nearest + (n - nearest ** 2) / (2 * nearest)).toFixed(4)}
                   </span>
                 </>
               )}
@@ -473,8 +476,8 @@ export function Roots({ open }: Pick<ToolProps, 'open'>) {
         </p>
         {cube && (
           <p className="mt-2 text-muted">
-            For perfect cubes, group digits in threes from the right. In 12,167 the left group lies between 2³ and
-            3³, so start with 2. Only 3³ ends in 7 among single digits, giving ∛12167 = 23.
+            For perfect cubes, group digits in threes from the right. In 12,167 the left group lies between 2³
+            and 3³, so start with 2. Only 3³ ends in 7 among single digits, giving ∛12167 = 23.
           </p>
         )}
       </div>

@@ -1,7 +1,7 @@
 import { useGlide } from '@/components/ui/useGlide';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { BookOpen, ChartNoAxesCombined, Grid3X3, Zap } from 'lucide-react';
+import { BookOpen, ChartNoAxesCombined, Grid3X3, ListChecks, Zap } from 'lucide-react';
 import { Waves } from '@/components/ui/Waves';
 import {
   accuracy,
@@ -16,11 +16,13 @@ import { Drill } from './Drill';
 import { History } from './PracticeHistory';
 import './calculation.css';
 
+const SimplificationMock = lazy(() => import('./SimplificationMock'));
 const MentalMaths = lazy(() => import('./MentalMaths'));
 const FractionTools = lazy(() => import('./FractionTools'));
 const FormulaBook = lazy(() => import('./FormulaBook').then((m) => ({ default: m.FormulaBook })));
 const tabs = [
   'Tables',
+  'Simplification',
   'Squares',
   'Cubes',
   'Roots',
@@ -30,7 +32,7 @@ const tabs = [
   'Speed drill',
   'History',
 ];
-const icons = [Grid3X3, null, null, null, null, null, BookOpen, Zap, ChartNoAxesCombined];
+const icons = [Grid3X3, ListChecks, null, null, null, null, null, BookOpen, Zap, ChartNoAxesCombined];
 
 export function CalculationSheet({ id, initial = 'Tables' }: { id: string; initial?: string }) {
   const [tab, setTab] = useState(
@@ -140,7 +142,7 @@ export function CalculationSheet({ id, initial = 'Tables' }: { id: string; initi
         <motion.div
           key={tab}
           className="math-panel"
-          initial={{ opacity: 0, y: 4 }}
+          initial={tab === 'Simplification' ? false : { opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18 }}
         >
@@ -151,6 +153,7 @@ export function CalculationSheet({ id, initial = 'Tables' }: { id: string; initi
               </p>
             }
           >
+            {tab === 'Simplification' && <SimplificationMock id={id} />}
             {tab === 'Tables' && <Tables id={id} open={open} />}
             {(tab === 'Squares' || tab === 'Cubes') && <Powers id={id} category={tab} open={open} />}
             {tab === 'Roots' && <Roots open={open} />}

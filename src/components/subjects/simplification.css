@@ -1,0 +1,355 @@
+.smock {
+  scroll-margin-top: 72px;
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+  --edge: rgb(var(--line));
+  --tint: rgb(var(--accent) / 0.1);
+  --positive: #30c99b;
+  --negative: #ff7489;
+}
+.smock h3 {
+  font-size: clamp(19px, 3vw, 25px);
+  font-weight: 650;
+  letter-spacing: -0.036em;
+}
+.smock p,
+.smock-caption {
+  color: rgb(var(--muted));
+  font-size: 13px;
+  max-width: 62ch;
+  line-height: 1.6;
+}
+.smock-label {
+  color: rgb(var(--accent));
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+}
+.smock button,
+.smock-time,
+.smock-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.smock-time {
+  border-radius: 12px;
+  padding: 8px 12px;
+  font:
+    600 18px ui-monospace,
+    monospace;
+  background: var(--tint);
+  color: rgb(var(--accent));
+}
+.smock-time[data-low='true'] {
+  color: var(--negative);
+}
+.smock button {
+  border-radius: 11px;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+  padding: 9px 13px;
+  min-height: 42px;
+  font-weight: 550;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+.smock button:not(:disabled):hover,
+.smock button:focus-visible {
+  border-color: rgb(var(--accent));
+  transform: translateY(-1px);
+}
+.smock button:disabled {
+  opacity: 0.45;
+}
+.smock .smock-go {
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-ink, 7 23 37));
+  font-weight: 700;
+}
+.smock .smock-submit {
+  background: var(--tint);
+  color: rgb(var(--accent));
+  width: 100%;
+}
+.smock :is(header, footer, .smock-tools) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.smock-meter {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(var(--line) / 0.65);
+  margin-bottom: -8px;
+}
+.smock-meter div {
+  height: 100%;
+  background: linear-gradient(95deg, rgb(var(--accent)), #30c99b);
+  transition: width 0.28s ease;
+}
+.smock-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(248px, 25%, 320px);
+  gap: 16px;
+  align-items: start;
+}
+.smock-question,
+.smock aside,
+.smock-score {
+  display: grid;
+  gap: 16px;
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  background: rgb(var(--surface-2) / 0.46);
+  min-width: 0;
+}
+.smock-expression {
+  font-size: clamp(21px, 2.2vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-align: center;
+  padding: 20px 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.smock-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr));
+  gap: 8px;
+}
+.smock-choices button {
+  justify-content: start;
+  gap: 10px;
+  font-size: 16px;
+  padding: 11px;
+}
+.smock-choices button span {
+  font:
+    600 12px ui-monospace,
+    monospace;
+  background: rgb(var(--line) / 0.6);
+  border-radius: 7px;
+  padding: 6px 8px;
+}
+.smock button[aria-pressed='true'],
+.smock [data-status='answered'] {
+  background: var(--tint);
+  color: rgb(var(--accent));
+  border-color: rgb(var(--accent) / 0.7);
+}
+.smock-choices button:disabled {
+  opacity: 1;
+}
+.smock footer {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.smock aside {
+  padding: 15px;
+  gap: 12px;
+}
+.smock-palette {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.smock-palette button {
+  padding: 0;
+  position: relative;
+  min-height: 38px;
+  border-radius: 9px;
+}
+.smock [aria-current='step'] {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 1px;
+}
+.smock [data-marked='true']::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: #ffb94b;
+}
+.smock button[data-status='correct'] {
+  background: #30c99b22;
+  border-color: var(--positive);
+  color: inherit;
+}
+.smock button[data-status='incorrect'] {
+  background: #ff748922;
+  border-color: var(--negative);
+  color: inherit;
+}
+.smock-score {
+  grid-template-columns: repeat(6, 1fr);
+  font-size: 12px;
+  color: rgb(var(--muted));
+}
+.smock-score b {
+  display: block;
+  font-size: clamp(15px, 1.5vw, 19px);
+  color: rgb(var(--ink));
+}
+.smock-solution {
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.smock-solution ol {
+  list-style: decimal;
+  padding-left: 20px;
+}
+@media (min-width: 1250px) {
+  .smock-choices {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .smock-choices button {
+    padding: 10px 7px;
+    gap: 5px;
+    justify-content: center;
+  }
+}
+@media (max-width: 950px) {
+  .smock-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .smock-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .smock-choices button {
+    gap: 6px;
+    padding: 8px;
+    font-size: 14px;
+  }
+  .smock-expression {
+    padding: 6px 0;
+  }
+  .smock .smock-tools button,
+  .smock footer button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .smock-score {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+  }
+  .smock-question {
+    gap: 12px;
+  }
+}
+
+.smock-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(245px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.smock-setup fieldset {
+  min-width: 0;
+}
+.smock-setup legend {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.smock-types,
+.smock-size {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.smock-size {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.smock-types button span {
+  color: rgb(var(--accent));
+  font-size: 19px;
+  line-height: 1;
+}
+.smock-types button,
+.smock-size button {
+  padding: 7px;
+  min-height: 41px;
+}
+.smock-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 13px;
+  color: rgb(var(--muted));
+}
+.smock-custom input.field {
+  width: 92px;
+  text-align: center;
+}
+.smock-allocation {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.smock-allocation > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--tint);
+  border-radius: 10px;
+}
+.smock-allocation b {
+  color: rgb(var(--accent));
+}
+@media (max-width: 780px) {
+  .smock-setup-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .smock-setup .smock-question,
+  .smock-setup aside {
+    padding: 12px;
+    gap: 12px;
+  }
+  .smock-setup aside {
+    gap: 8px;
+  }
+  .smock-setup aside .smock-go {
+    order: -1;
+    min-height: 44px;
+  }
+  .smock-types button,
+  .smock-size button {
+    font-size: 12px;
+    gap: 4px;
+    padding: 6px 2px;
+  }
+  .smock-types button span {
+    font-size: 16px;
+  }
+  .smock-setup .smock-allocation > div {
+    padding: 5px 8px;
+  }
+}
+@media (max-width: 380px) {
+  .smock-types button span {
+    display: none;
+  }
+  .smock-setup h3 {
+    font-size: 17px;
+  }
+}

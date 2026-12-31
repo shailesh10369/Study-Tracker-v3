@@ -51,9 +51,9 @@ export function SlotEditor({
     topics &&
     original &&
     !slot.is_break &&
-    (subject?.slug === 'general_awareness' ||
-      (subject?.slug === 'english' && /^English Learning\b/i.test(slot.activity_name.trim())) ||
-      (subject?.slug === 'maths' && !/^(Practice questions|Same topic)/i.test(slot.activity_name.trim())));
+    subject &&
+    (subject.slug !== 'english' || /^English Learning\b/i.test(slot.activity_name.trim())) &&
+    (subject.slug !== 'maths' || !/^(Practice questions|Same topic)/i.test(slot.activity_name.trim()));
   const options = topics?.filter((t) => t.subject_id === slot.subject_id) ?? [];
   function topicChange(): DailyTopicChange | undefined {
     if (!allowTopic) return;
@@ -147,15 +147,20 @@ export function SlotEditor({
               <label className="block">
                 <span className="label">Today’s topic</span>
                 <select className="field" value={choice} onChange={(e) => setChoice(e.target.value)}>
-                  <option value="">Use weekly default</option>
+                  <option value="">Select a subject topic</option>
                   <option value="custom">+ Add a new topic</option>
-                  {options.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
+                  <optgroup label={subject.name}>
+                    {options.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
               </label>
+              <p className="text-xs text-muted">
+                Study Plan · {subject.name} · {options.length} topics
+              </p>
               {choice === 'custom' && (
                 <input
                   className="field"

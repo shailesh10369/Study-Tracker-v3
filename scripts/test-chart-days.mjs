@@ -32,7 +32,7 @@ try {
       const actual = page.getByLabel('Actual minutes', { exact: true }).first();
       await actual.fill('19');
       await actual.blur();
-      await page.waitForTimeout(1500);
+      await page.locator('.daily-row').first().getByText('Saved', { exact: true }).waitFor();
     }
   }
   await page.evaluate(async () => {
@@ -44,9 +44,9 @@ try {
         mode: 'Squares',
         seconds: 60,
         elapsed: 60,
-        right: 4 + (i % 6),
-        wrong: 4 - (i % 4),
-        skipped: 0,
+        right: i === 4 ? 0 : 4 + (i % 6),
+        wrong: i === 4 ? 0 : 4 - (i % 4),
+        skipped: i === 4 ? 2 : 0,
         streak: 3,
         missed: [],
       });
@@ -83,8 +83,12 @@ try {
     .getByRole('button', { name: /Accuracy/ })
     .first()
     .click();
+  await page.waitForTimeout(700);
   await page.locator('.practice-charts .recharts-bar').first().waitFor();
   await page.locator('.practice-charts .recharts-pie').first().waitFor();
+  const trend = page.locator('.practice-charts .recharts-line-curve').first();
+  await trend.waitFor();
+  assert.equal((await trend.getAttribute('d')).split('M').length, 2);
   console.log('Practice charts populated, accuracy and pace toggle passed');
   await page.waitForTimeout(700);
   await page.screenshot({ path: join(tmpdir(), 'study-patterns.png') });

@@ -1,3 +1,4 @@
+import { useGlide } from '@/components/ui/useGlide';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { question, revision } from '@/features/subjects/examQuestions';
 import { working } from '@/features/subjects/working';
@@ -179,6 +180,7 @@ export function FormulaBook({ id }: { id: string }) {
   const [topic, setTopic] = useState('Percentages');
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<View>('Read');
+  const strip = useGlide<HTMLDivElement>(mode);
   const [shown, setShown] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const [full, setFull] = useState(false);
@@ -359,6 +361,8 @@ export function FormulaBook({ id }: { id: string }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
+          ref={strip}
+          data-tab-strip
           className="inline-flex max-w-full overflow-x-auto items-center rounded-xl bg-surface-2 p-1 [&>button]:shrink-0 no-scrollbar"
           aria-label="Reading mode"
           role="group"

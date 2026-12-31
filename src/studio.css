@@ -580,13 +580,10 @@ body .settings-frame {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
   overflow: hidden;
-  height: min(88dvh, 860px);
-  padding-inline: clamp(12px, 2vw, 24px);
 }
 body .settings-frame > .settings-view {
   overflow-y: auto;
   min-height: 0;
-  padding: 2px;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
 }
@@ -758,11 +755,6 @@ body .week-picker .lab-control {
 body .squash-switch[data-state='checked']:active span {
   transform: translateX(11px) scaleX(0.95);
 }
-@media (max-width: 480px) {
-  body .settings-frame {
-    padding: 13px;
-  }
-}
 
 body:has(.task-dialog) [data-notice='success'] {
   visibility: hidden;
@@ -860,5 +852,90 @@ body:has(.task-dialog) [data-notice='success'] {
   }
   body .daily-list [role='list'] {
     touch-action: pan-y pinch-zoom;
+  }
+}
+
+[data-tab-strip] {
+  position: relative;
+}
+[data-center-tabs] > button:first-child {
+  margin-inline-start: var(--strip-start, 0px);
+}
+[data-center-tabs] > button:last-child {
+  margin-inline-end: var(--strip-end, 0px);
+}
+:is([data-fade-start], [data-fade-end]) {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-start),
+    black calc(100% - var(--fade-end)),
+    transparent
+  );
+}
+[data-fade-start] {
+  --fade-start: 32px;
+}
+[data-fade-end] {
+  --fade-end: 32px;
+}
+body .settings-frame {
+  width: min(1080px, calc(100vw - 32px));
+  height: min(850px, 90dvh);
+  padding: 0;
+  gap: 0;
+  border-radius: 22px;
+}
+.settings-heading {
+  padding: 22px 62px 16px 24px;
+}
+.settings-nav {
+  min-width: 0;
+  padding: 0 24px 16px;
+  border-bottom: 1px solid rgb(var(--line));
+}
+.settings-nav [role='tablist'] {
+  display: flex;
+  width: 100%;
+}
+.settings-nav [role='tablist'] button {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-height: 36px;
+}
+body .settings-frame > .settings-view {
+  padding: 22px 24px 32px;
+  background: rgb(var(--bg) / 0.32);
+  scrollbar-gutter: stable;
+}
+.settings-view > .settings-inner {
+  max-width: 850px;
+  margin-inline: auto;
+}
+.settings-view > .settings-inner[data-panel='timetable'] {
+  max-width: none;
+}
+@media (max-width: 767px) {
+  body .settings-frame {
+    width: calc(100vw - 18px);
+    height: 92dvh;
+    border-radius: 19px;
+  }
+  .settings-heading {
+    padding: 16px 46px 13px 15px;
+  }
+  .settings-nav {
+    padding: 0 12px 12px;
+  }
+  body .settings-frame > .settings-view {
+    padding: 14px 12px 24px;
+    scrollbar-gutter: auto;
+  }
+  body .week-picker select.field {
+    min-width: 0;
+    padding-right: 32px;
+    text-overflow: ellipsis;
   }
 }

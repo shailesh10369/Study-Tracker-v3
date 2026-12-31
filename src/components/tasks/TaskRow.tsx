@@ -50,7 +50,7 @@ export function TaskRow({
   if (isRestSlot(task))
     return (
       <Row>
-        <BreakStrip task={task} />
+        <BreakStrip task={task} active={isCurrent} />
       </Row>
     );
   return (

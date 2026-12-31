@@ -465,7 +465,7 @@ export function TaskTimeline({
                 task={task}
                 subjects={subjects}
                 topics={topics}
-                isCurrent={task.id === liveId}
+                isCurrent={task.id === (task.is_break ? currentId : liveId)}
                 onFocusTimer={onFocusTimer}
                 weeklyTopics={prefs.weeklyTopics}
                 onEdit={

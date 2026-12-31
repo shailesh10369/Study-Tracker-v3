@@ -110,7 +110,7 @@ export function WeekPicker({
               .map((t) => (
                 <option key={t.id} value={t.plan_name}>
                   {t.plan_name}
-                  {t.plan_name === active ? ' · Default' : ''}
+                  {t.plan_name === active && name !== active ? ' · Default' : ''}
                 </option>
               ))}
           </select>

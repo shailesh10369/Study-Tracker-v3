@@ -56,6 +56,10 @@ export function PracticeInsights({
   const accuracyMode = metric === 'accuracy';
   const series = p.trend.map((t, i) => ({
     ...t,
+    accuracy: t.accuracy ?? 0,
+    speed: t.speed ?? 0,
+    noAnswers: t.accuracy == null,
+    noTime: t.speed == null,
     round: i + 1,
     label:
       formatShortDate(getTodayKey(new Date(t.at))) +
@@ -156,11 +160,11 @@ export function PracticeInsights({
               ? 'Correct answers as a percentage of attempts. Skips are excluded.'
               : 'Questions attempted per minute in each round.'}
           </p>
-          {attempted ? (
+          {series.length ? (
             <>
               <div className="drill-measures" role="group" aria-label="Drill measure">
                 <button aria-pressed={accuracyMode} onClick={() => setMetric('accuracy')}>
-                  Accuracy <b>{Math.round((p.right * 100) / attempted)}%</b>
+                  Accuracy <b>{attempted ? Math.round((p.right * 100) / attempted) : 0}%</b>
                 </button>
                 <button aria-pressed={!accuracyMode} onClick={() => setMetric('speed')}>
                   Attempts/min <b>{p.elapsed > 0 ? ((attempted * 60) / p.elapsed).toFixed(1) : '—'}</b>
@@ -188,8 +192,12 @@ export function PracticeInsights({
                     labelFormatter={(round) =>
                       'Round ' + round + ' · ' + (series[Number(round) - 1]?.label ?? '')
                     }
-                    formatter={(v) => [
-                      v + (accuracyMode ? '%' : ''),
+                    formatter={(v, _key, point) => [
+                      point.payload.noAnswers
+                        ? 'No answers'
+                        : !accuracyMode && point.payload.noTime
+                          ? 'No time logged'
+                          : v + (accuracyMode ? '%' : ''),
                       accuracyMode ? 'Accuracy' : 'Attempts/min',
                     ]}
                   />
@@ -198,7 +206,7 @@ export function PracticeInsights({
                     dataKey={metric}
                     type="monotone"
                     strokeWidth={2.5}
-                    dot={series.length < 10}
+                    dot={series.length === 1}
                     activeDot={{ r: 4 }}
                     stroke={accuracyMode ? 'rgb(var(--success))' : 'rgb(var(--accent))'}
                   />

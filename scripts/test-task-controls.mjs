@@ -112,6 +112,7 @@ try {
         await editor.waitFor({ state: 'hidden' });
       };
       await openActivity('Maths Concept Learning');
+      assert.equal(await choose.locator('optgroup option').count(), 22);
       await choose.selectOption({ label: 'Average' });
       await shot('before-topic');
       await save();
@@ -181,6 +182,10 @@ try {
     await scroll(page.locator('ol.task-scroll').first());
     await page.getByRole('tab', { name: 'Subjects', exact: true }).click();
     const topics = page.locator('.topic-scroll').first();
+    const firstSubject = page.getByRole('button', { name: /Quantitative Aptitude.*completed/ }).first();
+    await firstSubject.waitFor();
+    assert.equal(await topics.count(), 0);
+    await firstSubject.click();
     await topics.waitFor();
     await topics.evaluate((el) => el.parentElement.parentElement.scrollIntoView({ block: 'center' }));
     await shot('subjects');

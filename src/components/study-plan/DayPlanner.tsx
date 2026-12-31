@@ -417,7 +417,7 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
               if (isRestSlot(task))
                 return (
                   <li key={task.id}>
-                    <BreakStrip task={task} />
+                    <BreakStrip task={task} active={liveId === task.id} />
                   </li>
                 );
               const movable = !locked && !saving && !filter;

@@ -325,7 +325,7 @@ export function SubjectsPanel() {
   const userId = user?.id ?? '';
   const { data, isLoading } = useSubjectData();
   const [params] = useSearchParams();
-  const [expanded, setExpanded] = useState<string | null>(params.get('subject') || 'maths');
+  const [expanded, setExpanded] = useState<string | null>(params.get('subject') || null);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();

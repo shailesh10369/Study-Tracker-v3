@@ -50,7 +50,25 @@ try {
   await shot('new-progress');
   await checkStrip(page.locator('[aria-label="Progress date range"]'));
   assert.equal(page.url(), base + 'progress');
-  await page.getByRole('tab', { name: 'Custom', exact: true }).tap();
+  const dates = page.locator('[aria-label="Progress date range"]');
+  async function centered(list, label) {
+    const tab = list.getByRole('tab', { name: label, exact: true });
+    await tab.tap();
+    await page.waitForTimeout(850);
+    const offset = await tab.evaluate((el) => {
+      const t = el.getBoundingClientRect();
+      const parent = el.parentElement.getBoundingClientRect();
+      return Math.abs(t.left + t.width / 2 - parent.left - parent.width / 2);
+    });
+    assert.ok(offset < 3, label + ' center offset ' + offset);
+  }
+  await centered(dates, 'Previous month');
+  assert.ok(
+    await dates.evaluate((el) => el.hasAttribute('data-fade-start') && el.hasAttribute('data-fade-end')),
+  );
+  await shot('centered');
+  await centered(dates, 'Custom');
+  assert.equal(await dates.getAttribute('data-fade-end'), null);
   const box = await rail.boundingBox();
   assert.equal(await offset(), 0);
   await swipe(300, box.y + 23, -245);
@@ -76,7 +94,7 @@ try {
   await dialog.waitFor();
   await page.waitForTimeout(600);
   const start = await dialog.boundingBox();
-  await page.getByRole('tab', { name: 'Timetable', exact: true }).tap();
+  await centered(page.locator('[data-glide-group="settings-tab-pill"]'), 'Timetable');
   await page.locator('.week-switcher').waitFor();
   await page.waitForTimeout(500);
   await shot('new-settings');
@@ -100,6 +118,15 @@ try {
     for (const href of links) {
       await page.goto(href);
       await page.waitForTimeout(700);
+      // Wait for the footer to finish sliding after the viewport changes orientation.
+      await page.waitForFunction(
+        () => {
+          const box = document.querySelector('.section-rail [aria-current=page]')?.getBoundingClientRect();
+          return box && box.left >= 0 && box.right <= innerWidth + 1;
+        },
+        null,
+        { timeout: 2500 },
+      );
       const stats = await page.evaluate(() => {
         const pane = document.querySelector('[data-pane=current]');
         const rect = pane.getBoundingClientRect();

@@ -462,3 +462,32 @@ html[data-motion='Off'] .live-dot::after,
 html[data-motion='Reduced'] .live-dot::after {
   animation: none;
 }
+
+/* Keep the complete row visible behind the interactive face and the drag handle. */
+body .daily-list .daily-item:has([data-live-task='true']),
+body .week-handoff [data-live-task='true'],
+body [data-live-task='true'] .task-face {
+  background: linear-gradient(105deg, rgb(var(--accent) / 0.23), rgb(var(--accent) / 0.09));
+  box-shadow:
+    inset 0 0 0 1.5px rgb(var(--accent) / 0.74),
+    inset 4px 0 rgb(var(--accent));
+  border-radius: 12px;
+}
+body .daily-item:has([data-live-task='true']) .group,
+body .daily-item:has([data-live-task='true']) .task-face {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+body [data-rest][data-live-break='true'] {
+  min-height: 48px;
+  border-radius: 12px;
+  color: rgb(var(--ink));
+  background: linear-gradient(104deg, rgb(251 163 47/0.23), rgb(249 163 55/0.08));
+  box-shadow:
+    inset 0 0 0 1.5px rgb(245 162 47/0.7),
+    inset 4px 0 #ee9c2b;
+}
+body [data-live-break] strong {
+  color: rgb(var(--orange));
+}

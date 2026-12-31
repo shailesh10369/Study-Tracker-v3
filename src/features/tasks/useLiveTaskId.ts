@@ -23,7 +23,6 @@ export function useLiveTaskId(tasks: Task[]) {
   return tasks.find(
     (t) =>
       t.scheduled_date === date &&
-      !t.is_break &&
       !['completed', 'rescheduled', 'skipped'].includes(t.status) &&
       (live
         ? t.id === live

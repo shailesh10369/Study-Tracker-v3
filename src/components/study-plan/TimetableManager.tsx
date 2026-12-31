@@ -130,7 +130,7 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
   const dayMinutes = orderedDays.map((day) =>
     day.items.reduce((sum, slot) => sum + (slot.is_break ? 0 : slot.planned_minutes), 0),
   );
-  const longestDay = Math.max(1, ...dayMinutes);
+
   const template = templates.find((t) => t.day_of_week === selectedDay) ?? null;
   const items = template?.items ?? [];
   const breakMinutes = items.filter((i) => i.is_break).reduce((sum, i) => sum + i.planned_minutes, 0);
@@ -449,13 +449,6 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
                         : 'border-line/80 bg-surface-2/40 text-muted hover:border-line hover:bg-surface-2 hover:text-ink',
                     )}
                   >
-                    <span className="day-load" aria-hidden="true">
-                      <span
-                        style={{
-                          height: (dayMinutes[index] * 100) / longestDay + '%',
-                        }}
-                      />
-                    </span>
                     <span className={cn('font-semibold text-xs', weekend && 'text-orange')}>
                       {DAY_SHORT[dayTemplate.day_of_week]}
                     </span>

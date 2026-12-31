@@ -406,7 +406,17 @@ export function History({ rows, open }: { rows: Round[]; open: (c: Partial<Drill
                   </button>
                 </td>
                 {[
-                  r.gameResult ? r.config?.game + ' · ' + r.mode : r.mode,
+                  r.gameResult?.startsWith('Quant mock · ')
+                    ? r.gameResult +
+                      ' · ' +
+                      r.mode +
+                      ' · ' +
+                      (r.right - r.wrong / 4) +
+                      ' / ' +
+                      (r.right + r.wrong + r.skipped)
+                    : r.gameResult
+                      ? r.config?.game + ' · ' + r.mode
+                      : r.mode,
                   r.right,
                   r.wrong,
                   r.skipped,
