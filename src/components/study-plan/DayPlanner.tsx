@@ -1,4 +1,6 @@
-import {usePlannerScroll} from './usePlannerScroll'
+import { BreakStrip, TaskTopic } from '@/components/tasks/TaskContext';
+import { isRestSlot } from '@/features/tasks/isRestSlot';
+import { usePlannerScroll } from './usePlannerScroll';
 import { Picker } from '@/components/ui/Picker';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -64,9 +66,11 @@ function MonthPicker({ date, choose }: { date: string; choose: (day: string) => 
           <ChevronLeft size={16} />
         </Button>
         <h2 className="font-semibold">
-          {new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(
-            new Date(month.start),
-          )}
+          {new Intl.DateTimeFormat('en-IN', {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata',
+          }).format(new Date(month.start))}
         </h2>
         <Button size="icon" variant="ghost" aria-label="Next month" onClick={() => choose(shiftMonth(date, 1))}>
           <ChevronRight size={16} />
@@ -139,7 +143,7 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
   const [holiday, setHoliday] = useState('');
   const [filter, setFilter] = useState('');
   const [drag, setDrag] = useState(-1);
-  usePlannerScroll(drag>=0);
+  usePlannerScroll(drag >= 0);
   const [saving, setSaving] = useState(false);
   const { user } = useAuth();
   const uid = user?.id ?? '';
@@ -177,7 +181,11 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
             subject_id: task?.subject_id ?? null,
             is_break: task?.is_break ?? false,
           };
-    setDraft({ slot, minutes: String(task ? durationOf(toSlot(task)) : 30), snapshot: tasks });
+    setDraft({
+      slot,
+      minutes: String(task ? durationOf(toSlot(task)) : 30),
+      snapshot: tasks,
+    });
   }
   async function refresh() {
     await Promise.all(
@@ -226,14 +234,24 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
     try {
       if (restore) await setDayOverride({ date, isRestDay: false });
       else {
-        const { error } = await requireSupabase().rpc('set_holiday_range', { p_start: date, p_end: end });
+        const { error } = await requireSupabase().rpc('set_holiday_range', {
+          p_start: date,
+          p_end: end,
+        });
         if (error) throw error;
       }
       setHoliday('');
       await refresh();
-      toast({ variant: 'success', title: restore ? 'Template restored' : 'Rest scheduled' });
+      toast({
+        variant: 'success',
+        title: restore ? 'Template restored' : 'Rest scheduled',
+      });
     } catch (err) {
-      toast({ variant: 'error', title: 'Plan unchanged', description: toAppError(err).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Plan unchanged',
+        description: toAppError(err).userMessage,
+      });
     } finally {
       setSaving(false);
     }
@@ -241,7 +259,10 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
   return (
     <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <aside
-        className={cn('min-w-0 space-y-4 xl:col-start-2 xl:row-start-1', !calendar && 'order-last xl:order-none')}
+        className={cn(
+          'min-w-0 space-y-4 xl:col-start-2 xl:row-start-1',
+          !calendar && 'order-last xl:order-none',
+        )}
       >
         {calendar && <MonthPicker date={date} choose={choose} />}
         <section className="surface-card min-w-0 p-4 sm:p-5">
@@ -250,11 +271,21 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
             Day settings
           </h2>
           <p className="mt-2 text-xs text-muted">
-            Library hours · {formatTime12h(prefs.start)} – {formatTime12h(prefs.end)}
+            {tasks.length
+              ? 'Scheduled · ' +
+                formatTime12h(tasks[0].scheduled_start) +
+                ' – ' +
+                formatTime12h(tasks[tasks.length - 1].scheduled_end)
+              : 'Library hours · ' + formatTime12h(prefs.start) + ' – ' + formatTime12h(prefs.end)}
           </p>
           <label className="mt-4 block">
             <span className="label">Plan date</span>
-            <Picker type="date" className="field min-w-0" value={date} onChange={(e) => choose(e.target.value)} />
+            <Picker
+              type="date"
+              className="field min-w-0"
+              value={date}
+              onChange={(e) => choose(e.target.value)}
+            />
           </label>
           {!past && (
             <div className="mt-4 border-t border-line pt-4">
@@ -365,13 +396,19 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
                   : 'Add an activity to begin.'}
           </p>
         ) : (
-          <ol className="divide-y divide-line/70 px-3 sm:px-4">
+          <ol className="task-scroll divide-y divide-line/70 px-3 sm:px-4">
             {items.map((task, index) => {
               const locked =
                 past ||
                 task.status !== 'not_started' ||
                 Boolean(task.actual_minutes || task.measured_seconds || task.attempted_questions);
               const subject = subjects.find((s) => s.id === task.subject_id);
+              if (isRestSlot(task))
+                return (
+                  <li key={task.id}>
+                    <BreakStrip task={task} />
+                  </li>
+                );
               const movable = !locked && !saving && !filter;
               return (
                 <li
@@ -405,12 +442,24 @@ export function DayPlanner({ calendar }: { calendar: boolean }) {
                       {formatTime12h(task.scheduled_start)} – {formatTime12h(task.scheduled_end)} ·{' '}
                       {formatDuration(task.planned_minutes)}
                     </p>
-                    <p className="mt-0.5 break-words text-sm font-medium">{task.activity_name}</p>
+                    <p className="mt-0.5 break-words text-sm font-medium">
+                      {task.activity_name.replace(/ · choose your topic$/i, '')}
+                    </p>
+                    <div className="mt-1">
+                      <TaskTopic
+                        task={task}
+                        subject={subject}
+                        topics={subjectData?.topics ?? []}
+                        weeklyTopics={prefs.weeklyTopics}
+                      />
+                    </div>
                     {subject && (
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
                         <i
                           className="size-1.5 rounded-full"
-                          style={{ background: subject.color ?? 'currentColor' }}
+                          style={{
+                            background: subject.color ?? 'currentColor',
+                          }}
                         />
                         {subject.name}
                       </p>

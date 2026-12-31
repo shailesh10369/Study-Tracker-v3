@@ -1,6 +1,6 @@
 // Adapted from React Bits ActivityRibbon-TS-TW. See public/REACT-BITS-LICENSE.txt.
 'use client';
-import { formatTime12h, minutesToTime } from '@/lib/date-utils';
+import { scheduleStamp } from '@/lib/scheduledProgress';
 import {
   useState,
   useRef,
@@ -17,7 +17,7 @@ export type ActivityPoint = {
   detail?: string;
   badge?: string;
   hours?: string[];
-  untilMinute?: number;
+  interval?: { start: number; end: number };
 };
 export interface ActivityRibbonProps {
   data: ActivityPoint[];
@@ -79,9 +79,7 @@ function Readout({
     frame = requestAnimationFrame(count);
     return () => cancelAnimationFrame(frame);
   }, [value, formatValue, instant]);
-  return (
-    <span className="text-[34px] leading-[40px] font-medium tracking-[-.045em] tabular-nums" ref={node} />
-  );
+  return <span className="text-[34px] leading-[40px] font-medium tracking-[-.045em] tabular-nums" ref={node} />;
 }
 
 const compact = new Intl.NumberFormat('en-US', {
@@ -101,26 +99,37 @@ function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
     return left * right > 0 ? (2 * left * right) / (left + right) : 0;
   });
   const step = 1000 / Math.max(1, slots - 1);
+  // Short handles keep the slope close to a market line and soften
+  // only the turns. Equal observations and local extrema stay exact.
+  const handle = 0.14;
   const d = y
     .map((v, i) => {
       if (i === 0) return `M0 ${v}`;
       if (!rounded) return `L${i * step} ${v}`;
-      return `C${(i - 2 / 3) * step} ${y[i - 1] + tangent[i - 1] / 3} ${(i - 1 / 3) * step} ${v - tangent[i] / 3} ${i * step} ${v}`;
+      return `C${(i - 1 + handle) * step} ${y[i - 1] + tangent[i - 1] * handle} ${(i - handle) * step} ${v - tangent[i] * handle} ${i * step} ${v}`;
     })
     .join('');
   return {
-    // The SVG's control points are one third of a day apart. Its x
-    // coordinate is linear in t, so evaluate the same cubic at the cursor.
+    // Invert the monotone x coordinate before sampling that same cubic.
     sample(x: number) {
       const i = Math.floor(x),
-        t = x - i;
-      if (!t || i >= last) return values[i];
-      if (!rounded) return values[i] + (values[i + 1] - values[i]) * t;
-      const u = 1 - t;
+        offset = x - i;
+      if (!offset || i >= last) return values[i];
+      if (!rounded) return values[i] + (values[i + 1] - values[i]) * offset;
+      let lo = 0,
+        hi = 1;
+      for (let step = 0; step < 16; step++) {
+        const mid = (lo + hi) / 2;
+        const position = 3 * (1 - mid) * mid * ((1 - mid) * handle + mid * (1 - handle)) + mid ** 3;
+        if (position < offset) lo = mid;
+        else hi = mid;
+      }
+      const t = (lo + hi) / 2,
+        u = 1 - t;
       const height =
         u ** 3 * y[i] +
-        3 * u * u * t * (y[i] + tangent[i] / 3) +
-        3 * u * t * t * (y[i + 1] - tangent[i + 1] / 3) +
+        3 * u * u * t * (y[i] + tangent[i] * handle) +
+        3 * u * t * t * (y[i + 1] - tangent[i + 1] * handle) +
         t ** 3 * y[i + 1];
       return Math.round((100 - height) * 10) / 10;
     },
@@ -173,18 +182,16 @@ export default function ActivityRibbon({
     if (bounds.width) choose(((n - 1) * (e.clientX - bounds.left)) / bounds.width, true);
   };
   const estimated = x < recorded - 1 && !Number.isInteger(x);
-  const day = estimated ? Math.ceil(x) : selected;
+  const interval = estimated ? data[Math.ceil(x)]?.interval : undefined;
+  const day = interval ? Math.ceil(x) : selected;
   const current = data[day];
   if (!current) return null;
   const future = day >= recorded;
   const percentage = estimated ? graphic.sample(x) : current.value;
   const value = future ? '—' : formatValue(percentage);
-  const time = estimated
-    ? formatTime12h(minutesToTime(Math.round((x % 1) * (current.untilMinute ?? 1439))))
-    : '';
-  const stamp = current.label + (estimated ? ' · ' + time : '');
+  const stamp = interval ? scheduleStamp(interval, x - Math.floor(x)) : current.label;
   const scale = [graphic.top, graphic.top / 2, 0];
-  const delta = !future && day > 0 ? Number((percentage - data[day - 1].value).toFixed(1)) : null;
+  const delta = !future && day > 0 ? Number((current.value - data[day - 1].value).toFixed(1)) : null;
   const labels = n <= 3 ? data.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
 
   return (
@@ -197,7 +204,7 @@ export default function ActivityRibbon({
         } as CSSProperties
       }
     >
-      <div className="flex items-center justify-between gap-[12px]">
+      <div className="flex h-7 items-center justify-between gap-2 whitespace-nowrap">
         <span className="flex items-center gap-[8px] text-[13px] font-medium leading-[22px] [&>svg]:text-[color:var(--ac-muted)]">
           <svg
             width="16"
@@ -231,7 +238,7 @@ export default function ActivityRibbon({
           </span>
         ) : (
           current.badge && (
-            <span className="text-right font-medium text-xs py-1 px-2 rounded-lg text-accent bg-accent/10">
+            <span className="truncate text-right font-medium text-xs py-1 px-2 rounded-lg text-accent bg-accent/10">
               {current.badge}
             </span>
           )
@@ -244,7 +251,7 @@ export default function ActivityRibbon({
           formatValue={formatValue}
         />
         {estimated && (
-          <span className="text-xs text-muted" title="Estimated along the curve between daily totals">
+          <span className="text-xs text-muted" title="Estimated along the curve between scheduled observations">
             Estimate
           </span>
         )}
@@ -297,8 +304,7 @@ export default function ActivityRibbon({
             point(e);
           }}
           onPointerLeave={(e) => {
-            if (e.pointerType === 'mouse' && !e.currentTarget.hasPointerCapture(e.pointerId))
-              setEngaged(false);
+            if (e.pointerType === 'mouse' && !e.currentTarget.hasPointerCapture(e.pointerId)) setEngaged(false);
           }}
           onLostPointerCapture={(e) => {
             if (e.pointerType === 'mouse' && !e.currentTarget.matches(':hover')) setEngaged(false);
@@ -403,19 +409,15 @@ export default function ActivityRibbon({
           </div>
         )}
       </div>
-      <p className="text-xs text-muted min-h-8 mt-3">
+      <p className="text-xs text-muted h-12 sm:h-9 mt-3 overflow-auto">
         {current.detail} {current.badge?.includes('sessions done') && ' · ' + current.badge}
       </p>
-      {!!current.hours?.length && (
-        <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-muted">
-          <span className="py-1">By scheduled start · IST</span>
-          {current.hours.map((hour) => (
-            <span className="rounded-md bg-surface-2 px-2 py-1 text-ink" key={hour}>
-              {hour}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="session-strip" key={day}>
+        <span>Schedule · IST</span>
+        {current.hours?.map((hour, i) => (
+          <span key={i}>{hour}</span>
+        ))}
+      </div>
     </div>
   );
 }

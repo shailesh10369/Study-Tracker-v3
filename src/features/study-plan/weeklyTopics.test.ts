@@ -14,6 +14,14 @@ describe('Weekly topics', () => {
     expect(weeklyTopicFor(calculation, 0, topics)).toBe('Sunday');
     expect(weeklyTopicFor(calculation, 6, topics)).toBe('Saturday');
   });
+  it('shows default topics on linked sessions without overriding manual choices', () => {
+    const reasoning = { slug: 'reasoning', id: 'r' };
+    expect(weeklyTopicFor(maths, 3, {}, 'maths_focus')).toBe('Average');
+    expect(weeklyTopicFor(reasoning, 2, {}, 'reasoning_focus')).toBe('Blood Relations + Direction + Ranking');
+    expect(weeklyTopicFor(reasoning, 0, {}, 'reasoning_focus')).toBe('Mixed Reasoning / Weak Areas');
+    expect(weeklyTopicFor(maths, 3, topics, 'maths_focus')).toBe('Wednesday');
+    expect(weeklyTopicFor(calculation, 1, {})).toBeUndefined();
+  });
   it('keeps custom subjects distinct and honors days left blank', () => {
     expect(topicGroup(subject)).toBe('custom-code');
     expect(weeklyTopicFor(subject, 1, topics)).toBe('JavaScript');

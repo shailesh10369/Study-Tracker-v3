@@ -34,7 +34,7 @@ try {
   if (await button('Dismiss').isVisible()) await click('Dismiss');
   assert.equal(await page.locator('html').getAttribute('data-gloss'), 'on');
   assert.equal(await page.locator('.st-check,.st-sky,.st-reactor').count(), 0);
-  await page.locator('.task-state button[aria-label^="Change status"] svg').first().waitFor();
+  await page.locator('.task-state button[role="checkbox"] svg').first().waitFor();
   await click('Switch to light theme');
   await button('Switch to dark theme').waitFor();
   await wait(710);

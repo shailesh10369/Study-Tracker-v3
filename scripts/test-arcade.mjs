@@ -65,8 +65,11 @@ try {
   await click('Change settings');
   await click('Neon rally');
   await click('10 Q');
-  await click('Start full screen');
+  await click('Full screen');
   await page.locator('[data-expanded=true]').waitFor();
+  await button('Start round').waitFor();
+  assert.equal(await page.locator('.drill-run').count(), 0);
+  await click('Start round');
   await answer();
   await answer();
   await fit();

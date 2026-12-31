@@ -126,6 +126,10 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
       ) as TimetableTemplateWithItems[],
     [templates],
   );
+  const dayMinutes = orderedDays.map((day) =>
+    day.items.reduce((sum, slot) => sum + (slot.is_break ? 0 : slot.planned_minutes), 0),
+  );
+  const longestDay = Math.max(1, ...dayMinutes);
   const template = templates.find((t) => t.day_of_week === selectedDay) ?? null;
   const items = template?.items ?? [];
   const breakMinutes = items.filter((i) => i.is_break).reduce((sum, i) => sum + i.planned_minutes, 0);
@@ -140,7 +144,9 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
   }, [overrideDate, overrideRest, overrideTemplateId, templates]);
 
   const refreshTemplates = async () => {
-    await queryClient.invalidateQueries({ queryKey: queryKeys.templates(userId) });
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.templates(userId),
+    });
   };
 
   // --- Add / edit dialog --------------------------------------------------
@@ -180,7 +186,9 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
     try {
       const existing = subjects.find((s) => s.name.toLowerCase() === label.toLowerCase());
       const row = existing ?? (await addCustomSubject(userId, label));
-      await queryClient.invalidateQueries({ queryKey: queryKeys.subjects(userId) });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.subjects(userId),
+      });
       setValue('subject_id', row.id, { shouldDirty: true });
       setNewSubject('');
     } catch {
@@ -273,8 +281,7 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
 
   // --- Reorder and drag / drop ------------------------------------------
   const moveContent = async (fromIndex: number, toIndex: number) => {
-    if (reordering || fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || toIndex >= items.length)
-      return;
+    if (reordering || fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || toIndex >= items.length) return;
     setReordering(true);
     try {
       const direction = toIndex > fromIndex ? 'down' : 'up';
@@ -305,7 +312,10 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
       await deleteTimetableItem(userId, itemId);
       await refreshTemplates();
       setConfirmingId(null);
-      toast({ variant: 'success', title: 'Activity removed from this template' });
+      toast({
+        variant: 'success',
+        title: 'Activity removed from this template',
+      });
     } catch (error) {
       toast({
         variant: 'error',
@@ -322,7 +332,10 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
       return;
     }
     if (!overrideRest && !overrideTemplateId) {
-      toast({ variant: 'warning', title: 'Choose a template or mark the day as rest.' });
+      toast({
+        variant: 'warning',
+        title: 'Choose a template or mark the day as rest.',
+      });
       return;
     }
     if (
@@ -346,7 +359,11 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
         description: 'Only this date changed. Templates and other days stay the same.',
       });
     } catch (error) {
-      toast({ variant: 'error', title: 'Override not applied', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Override not applied',
+        description: toAppError(error).userMessage,
+      });
     } finally {
       setApplyingOverride(false);
     }
@@ -376,7 +393,7 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
       />
       <div className="week-handoff grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="surface-card min-w-0 overflow-hidden">
-          <div className="border-b border-line/70 p-4 sm:p-5">
+          <div className="border-b border-line/70 p-3 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">
@@ -403,11 +420,11 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
             </div>
 
             <div
-              className="no-scrollbar -mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-0.5"
+              className="week-switcher no-scrollbar -mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-0.5"
               role="tablist"
               aria-label="Templates by weekday"
             >
-              {orderedDays.map((dayTemplate) => {
+              {orderedDays.map((dayTemplate, index) => {
                 const active = dayTemplate.day_of_week === selectedDay;
                 const weekend = dayTemplate.is_weekend;
                 return (
@@ -416,19 +433,29 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
                     type="button"
                     role="tab"
                     aria-selected={active}
+                    title={
+                      DAY_SHORT[dayTemplate.day_of_week] + ' · ' + formatDuration(dayMinutes[index]) + ' study'
+                    }
                     onClick={() => setSelectedDay(dayTemplate.day_of_week)}
                     className={cn(
-                      'focus-ring relative flex h-[52px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border text-center transition-colors',
+                      'study-week-day focus-ring relative flex h-[62px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border text-center transition-colors',
                       active
                         ? 'border-accent/35 bg-accent/10 text-ink'
                         : 'border-line/80 bg-surface-2/40 text-muted hover:border-line hover:bg-surface-2 hover:text-ink',
                     )}
                   >
-                    <span className="text-[12.5px] font-semibold">{DAY_SHORT[dayTemplate.day_of_week]}</span>
-                    <span className={cn('text-[10px]', weekend ? 'text-orange' : 'text-faint')}>
-                      {dayTemplate.items.length
-                        ? dayTemplate.items.length + (dayTemplate.items.length === 1 ? ' item' : ' items')
-                        : 'Open'}
+                    <span className="day-load" aria-hidden="true">
+                      <span
+                        style={{
+                          height: (dayMinutes[index] * 100) / longestDay + '%',
+                        }}
+                      />
+                    </span>
+                    <span className={cn('font-semibold text-xs', weekend && 'text-orange')}>
+                      {DAY_SHORT[dayTemplate.day_of_week]}
+                    </span>
+                    <span className="day-hours">
+                      {dayMinutes[index] ? formatDuration(dayMinutes[index]) : 'Open'}
                     </span>
                     {active ? (
                       <motion.span
@@ -451,12 +478,10 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
                 </p>
               </div>
             ) : (
-              <ol className="space-y-2">
+              <ol className="task-scroll space-y-2">
                 {items.map((item, index) => {
-                  const subject = item.subject_id
-                    ? subjects.find((s) => s.id === item.subject_id)
-                    : undefined;
-                  const focus = weeklyTopicFor(subject, selectedDay, prefs.weeklyTopics);
+                  const subject = item.subject_id ? subjects.find((s) => s.id === item.subject_id) : undefined;
+                  const focus = weeklyTopicFor(subject, selectedDay, prefs.weeklyTopics, item.topic_key);
                   const confirming = confirmingId === item.id;
                   return (
                     <li
@@ -537,7 +562,9 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
                             <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
                               <span
                                 className="h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: subject.color ?? 'rgb(var(--accent))' }}
+                                style={{
+                                  backgroundColor: subject.color ?? 'rgb(var(--accent))',
+                                }}
                               />
                               {subject.short_name || subject.name}
                             </span>
@@ -651,8 +678,8 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
             Rest day or borrowed template
           </h3>
           <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-            Change one date only. If that day already has recorded progress, it will stay untouched and you
-            will see a message.
+            Change one date only. If that day already has recorded progress, it will stay untouched and you will
+            see a message.
           </p>
 
           <div className="mt-4 space-y-3">

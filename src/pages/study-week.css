@@ -1,0 +1,64 @@
+.week-switcher {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.week-switcher .study-week-day {
+  width: 100%;
+  height: 102px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.day-hours {
+  font-size: 10px;
+  color: rgb(var(--muted));
+}
+.study-week-day .day-load {
+  width: min(42%, 26px);
+  height: 46px;
+  margin-bottom: 4px;
+  border-radius: 6px 6px 3px 3px;
+  display: flex;
+  align-items: flex-end;
+  background: rgb(var(--muted) / 0.08);
+}
+.day-load span {
+  display: block;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(to top, rgb(var(--muted) / 0.3), rgb(var(--muted) / 0.7));
+  transition:
+    height 0.4s,
+    filter 0.24s,
+    transform 0.28s;
+  transform-origin: bottom;
+}
+.study-week-day:is(:hover, :focus-visible, [aria-selected='true']) .day-load span {
+  background: linear-gradient(#6eebdc, rgb(var(--accent)));
+  box-shadow: 0 0 16px rgb(var(--accent) / 0.14);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .study-week-day:hover .day-load span {
+    filter: brightness(1.16);
+    transform: scaleX(1.15);
+  }
+}
+@media (max-width: 640px) {
+  .week-switcher {
+    gap: 3px;
+  }
+  .week-switcher .study-week-day {
+    height: 86px;
+    border-radius: 8px;
+  }
+  .study-week-day .day-load {
+    height: 38px;
+  }
+  .day-hours {
+    display: none;
+  }
+  .week-handoff .lift-slot {
+    gap: 6px;
+    padding: 10px;
+  }
+}

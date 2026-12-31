@@ -177,11 +177,7 @@ html .recharts-default-tooltip :is(.recharts-tooltip-item, .recharts-tooltip-lab
     z-index: 2;
     padding: 1.5px;
     border-radius: inherit;
-    background: radial-gradient(
-      65px circle at var(--track-x) var(--track-y),
-      rgb(var(--accent)),
-      transparent
-    );
+    background: radial-gradient(65px circle at var(--track-x) var(--track-y), rgb(var(--accent)), transparent);
     mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -351,5 +347,53 @@ html[data-motion='Reduced'] .page-enter {
       opacity: 1;
       transform: none;
     }
+  }
+}
+
+/* Single painted backdrop on touch screens, with no canvas render loop. */
+.sky-layer.mobile-sky:not(:has(canvas)) {
+  animation: none;
+  background:
+    radial-gradient(ellipse 65% 46% at 78% 20%, #6156ff18 57%, #796fff49 57.5%, #6258ff17 59%, transparent 64%),
+    radial-gradient(ellipse 70% 48% at 78% 20%, transparent 70%, #4458ec30 71%, transparent 76%),
+    radial-gradient(ellipse 80% 64% at 8% 90%, #7966ff20, transparent 78%);
+}
+.sky-layer.mobile-sky.mobile-aurora:not(:has(canvas)) {
+  background:
+    radial-gradient(ellipse 55% 70% at 10% 10%, #1587863d, transparent),
+    radial-gradient(ellipse 75% 52% at 70% 10%, #455cd645, transparent),
+    radial-gradient(ellipse 64% 54% at 90% 80%, #26678038, transparent);
+}
+.mobile-aurora::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#a7f7ff99 1px, transparent 1.5px) 0 0 / 103px 89px;
+  animation: mobile-twinkle 7s ease-in-out infinite alternate;
+}
+@keyframes mobile-twinkle {
+  from {
+    opacity: 0.24;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+@media (pointer: coarse), (hover: none), (max-width: 767px) {
+  body .study-topbar,
+  body .mobile-nav,
+  body .bp-bottom,
+  body .surface-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  body .study-topbar {
+    background-color: rgb(var(--surface) / 0.97);
+  }
+  body .lab-waves,
+  body .animate-pulse,
+  body .bp-console .clock-contours,
+  body .bp-full-clock .clock-contours {
+    animation: none;
   }
 }

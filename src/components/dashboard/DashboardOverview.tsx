@@ -29,7 +29,7 @@ export function DashboardOverview({
 }) {
   const { user } = useAuth();
   const { prefs } = usePreferences(user!.id);
-  const timer = useTimer();
+  const timer = useTimer(false, false);
   const today = todayKey === dateKey;
   const current = today ? cn.current : null;
   const upcoming = today ? cn.next : dateKey > todayKey ? tasks[0] : null;

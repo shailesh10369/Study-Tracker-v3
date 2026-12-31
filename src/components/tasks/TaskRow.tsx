@@ -1,3 +1,6 @@
+import { BreakStrip, TaskTopic } from './TaskContext';
+import { isRestSlot } from '@/features/tasks/isRestSlot';
+import type { WeeklyTopics } from '@/features/study-plan/weeklyTopics';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { ChevronDown, Pencil, Timer } from 'lucide-react';
@@ -18,7 +21,7 @@ interface TaskRowProps {
   topics: Topic[];
   onFocusTimer?: (task: Task) => void;
   onEdit?: () => void;
-  weeklyTopic?: string;
+  weeklyTopics: WeeklyTopics;
 }
 
 /**
@@ -35,22 +38,31 @@ export function TaskRow({
   topics,
   onFocusTimer,
   onEdit,
-  weeklyTopic,
+  weeklyTopics,
 }: TaskRowProps) {
   const [expanded, setExpanded] = useState(false);
   const subject = task.subject_id ? subjects.find((s) => s.id === task.subject_id) : undefined;
-  const topic = task.topic_id ? topics.find((t) => t.id === task.topic_id) : undefined;
   const topicOptions = task.subject_id ? topics.filter((t) => t.subject_id === task.subject_id) : topics;
   const reason = task.missed_reason ? REASON_LABELS[task.missed_reason] : null;
   const completed = task.status === 'completed';
 
   const Row = embedded ? motion.div : motion.li;
+  if (isRestSlot(task))
+    return (
+      <Row>
+        <BreakStrip task={task} />
+      </Row>
+    );
   return (
     <Row
       layout={embedded ? false : 'position'}
       initial={embedded ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, delay: Math.min(index * 0.025, 0.22), ease: [0.22, 1, 0.36, 1] }}
+      transition={{
+        duration: 0.24,
+        delay: Math.min(index * 0.025, 0.22),
+        ease: [0.22, 1, 0.36, 1],
+      }}
       className={cn(
         'group relative overflow-hidden rounded-xl border transition-colors duration-200',
         isCurrent
@@ -75,11 +87,11 @@ export function TaskRow({
         )}
       >
         <div className="task-state pt-0.5">
-          <TaskStatusPicker coverRow task={task} compact={task.is_break} />
+          <TaskStatusPicker task={task} compact={task.is_break} />
         </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="task-main min-w-0 flex-1">
+          <div className="task-time flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-mono text-[10.5px] tabular-nums tracking-[-0.01em] text-faint">
               {formatTime12h(task.scheduled_start)} – {formatTime12h(task.scheduled_end)}
             </span>
@@ -89,7 +101,7 @@ export function TaskRow({
                 Now
               </Badge>
             ) : null}
-            {task.is_break ? <Badge variant="outline">Break · optional</Badge> : null}
+            {task.is_break ? <Badge variant="outline">Optional</Badge> : null}
           </div>
 
           <p
@@ -99,7 +111,7 @@ export function TaskRow({
               completed && !task.is_break && 'text-ink/75',
             )}
           >
-            {task.activity_name}
+            {task.activity_name.replace(/ · choose your topic$/i, '')}
           </p>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -107,27 +119,24 @@ export function TaskRow({
               <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
                 <span
                   className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: subject.color ?? 'rgb(var(--accent))' }}
+                  style={{
+                    backgroundColor: subject.color ?? 'rgb(var(--accent))',
+                  }}
                 />
                 {subject.short_name || subject.name}
               </span>
             ) : null}
-            {topic ? (
-              <Badge variant="default" className="max-w-[180px] truncate">
-                {topic.name}
-              </Badge>
-            ) : null}
+            <TaskTopic task={task} subject={subject} topics={topics} weeklyTopics={weeklyTopics} />
             {task.original_task_id ? <Badge variant="info">Moved</Badge> : null}
-            {!topic && weeklyTopic && (
-              <span className="min-w-0 break-words text-xs text-accent">Weekly focus · {weeklyTopic}</span>
-            )}
             <span className="text-[11px] text-faint">{formatDuration(task.planned_minutes)} planned</span>
             {task.status !== 'partial' && task.status !== 'not_started' && (
               <span className={cn('text-xs font-medium', TASK_STATUS_META[task.status].textClass)}>
                 {TASK_STATUS_META[task.status].label}
               </span>
             )}
-            {Boolean(task.lost_minutes) && <span className="text-xs text-muted">{task.lost_minutes}m lost</span>}
+            {Boolean(task.lost_minutes) && (
+              <span className="text-xs text-muted">{task.lost_minutes}m lost</span>
+            )}
             {task.status === 'partial' ? (
               <Badge variant="warning">{task.completion_percentage}% completed</Badge>
             ) : null}
@@ -154,7 +163,7 @@ export function TaskRow({
           ) : null}
         </div>
 
-        <div className="relative z-10 flex shrink-0 flex-col items-center gap-0.5 pt-0.5 min-[480px]:flex-row">
+        <div className="task-tools relative z-10 flex shrink-0 items-center gap-0.5">
           {onEdit && (
             <button
               type="button"
@@ -187,7 +196,9 @@ export function TaskRow({
             aria-expanded={expanded}
             className="focus-ring grid h-8 w-8 place-items-center rounded-lg text-faint transition-colors hover:bg-surface-3 hover:text-ink active:scale-95"
           >
-            <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')} />
+            <ChevronDown
+              className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')}
+            />
           </button>
         </div>
       </div>

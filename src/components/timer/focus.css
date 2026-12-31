@@ -63,7 +63,8 @@ body .focus-dial-button {
   pointer-events: auto;
 }
 .focus-dial-button .view-Ring .focus-face {
-  clip-path: circle(49%);
+  /* The tip extends 158.5 units from centre. Keep its stroke inside the 160-unit hit circle. */
+  clip-path: circle(50%);
 }
 .focus-dial-button .orbit {
   pointer-events: none;

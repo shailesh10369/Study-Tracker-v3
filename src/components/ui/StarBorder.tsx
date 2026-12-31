@@ -1,7 +1,7 @@
 // React Bits StarBorder TS-TW, adapted for Study Tracker. See public/REACT-BITS-LICENSE.txt.
 'use client';
 
-import { useSceneMotion } from '@/hooks/useSceneMotion';
+import { useLightEffects, useSceneMotion } from '@/hooks/useSceneMotion';
 import React, { useEffect, useRef } from 'react';
 
 export type StarBorderTheme = 'dark' | 'light';
@@ -232,7 +232,8 @@ const StarBorder = <T extends React.ElementType = 'button'>({
   const tag = as || 'button';
   const Component = tag as unknown as React.FC<Record<string, unknown>>;
   const rootRef = useRef<HTMLElement>(null);
-  const enabled = useSceneMotion();
+  const lite = useLightEffects();
+  const enabled = useSceneMotion() && !lite;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
   const palette = THEMES[theme] ?? THEMES.dark;

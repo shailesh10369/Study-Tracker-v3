@@ -38,9 +38,7 @@ export function useSectionGestures(openMenu: (open: boolean) => void) {
     let drag = 0;
     let start: { x: number; y: number; time: number; scroll: number } | undefined;
     const blocked = () =>
-      document.querySelector(
-        '[role=dialog],dialog[open],.drill-run,.game-run,.daily-wrap[data-dragging=true]',
-      );
+      document.querySelector('[role=dialog],dialog[open],.drill-run,.game-run,.daily-wrap[data-dragging=true]');
     const begin = (event: TouchEvent) => {
       const p = event.touches[0];
       if (start) cancel();
@@ -54,6 +52,10 @@ export function useSectionGestures(openMenu: (open: boolean) => void) {
         scroll: scrollY,
       };
     };
+    // A swipe from the left of Home pulls out the drawer. A swipe
+    // from the right keeps the normal Home → Timer navigation.
+    const drawerSwipe = (origin: number) =>
+      pathname === '/' && innerWidth < 768 && origin <= Math.min(128, innerWidth * 0.34);
     function move(e: TouchEvent) {
       if (!start) return;
       if (e.touches.length !== 1) return cancel();
@@ -61,7 +63,7 @@ export function useSectionGestures(openMenu: (open: boolean) => void) {
         y = e.touches[0].clientY - start.y;
       if (Math.max(Math.abs(x), Math.abs(y)) < 9) return;
       if (Math.abs(y) > Math.abs(x) || Math.abs(scrollY - start.scroll) > 6) return cancel();
-      if (!motion || (pathname === '/' && x > 0)) return;
+      if (!motion || (pathname === '/' && x > 0 && !drawerSwipe(start.x))) return;
       prioritizeInput();
       drag = Math.sign(x) * Math.min(Math.abs(x) * 0.68, innerWidth * 0.42);
       main!.style.translate = drag + 'px 0';
@@ -97,7 +99,7 @@ export function useSectionGestures(openMenu: (open: boolean) => void) {
         blocked()
       )
         return cancel();
-      if (pathname === '/' && innerWidth < 768 && x < 0) {
+      if (drawerSwipe(from.x) && x > 0) {
         cancel();
         if (event.cancelable) event.preventDefault();
         openMenu(true);
@@ -112,7 +114,10 @@ export function useSectionGestures(openMenu: (open: boolean) => void) {
         navigate(next.to);
       } else cancel();
     };
-    main.addEventListener('touchstart', begin, { passive: true, capture: true });
+    main.addEventListener('touchstart', begin, {
+      passive: true,
+      capture: true,
+    });
     main.addEventListener('touchmove', move, { passive: true });
     main.addEventListener('touchend', end, { passive: false });
     main.addEventListener('touchcancel', cancel);

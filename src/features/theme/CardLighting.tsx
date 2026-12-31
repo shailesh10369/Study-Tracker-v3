@@ -1,7 +1,7 @@
 import { prioritizeInput } from '@/lib/sceneBudget';
 import { lazy, Suspense, useEffect } from 'react';
 import { useTheme } from './useTheme';
-import { useSceneMotion } from '@/hooks/useSceneMotion';
+import { useLightEffects, useSceneMotion } from '@/hooks/useSceneMotion';
 import './card-lighting.css';
 const MagicRings = lazy(() => import('@/components/ui/MagicRings'));
 const Particles = lazy(() => import('@/components/ui/Particles'));
@@ -20,6 +20,7 @@ const cards = [
   'div.rounded-2xl.border',
   '.task-face',
   '.week-picker',
+  '.study-week-day',
   '.alpine',
   'article.rounded-xl',
   'article.rounded-2xl',
@@ -30,8 +31,10 @@ const cards = [
 
 export function CardLighting() {
   const { palette, resolved } = useTheme();
+  const lite = useLightEffects();
   const motion = useSceneMotion();
   useEffect(() => {
+    if (lite) return;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const cursor = document.createElement('span');
     cursor.className = 'study-pointer';
@@ -70,10 +73,7 @@ export function CardLighting() {
       const { target, clientX, clientY } = pointer;
       cursor.hidden = false;
       cursor.style.transform = 'translate3d(' + clientX + 'px,' + clientY + 'px,0)';
-      cursor.classList.toggle(
-        'pointing',
-        target instanceof Element && !!target.closest('button,a,[role=tab]'),
-      );
+      cursor.classList.toggle('pointing', target instanceof Element && !!target.closest('button,a,[role=tab]'));
 
       const chart = target instanceof Element && !!target.closest('.ribbon-plot,.recharts-wrapper');
       if (chart) prioritizeInput();
@@ -138,8 +138,9 @@ export function CardLighting() {
       window.removeEventListener('blur', clear);
       window.removeEventListener('scroll', scroll, true);
     };
-  }, []);
+  }, [lite]);
   if (!motion) return null;
+  if (lite) return <div className={'sky-layer mobile-sky ' + (palette === 'live' ? 'mobile-aurora' : '')} aria-hidden="true" />;
   const light = resolved === 'light';
   if (palette !== 'live')
     return (

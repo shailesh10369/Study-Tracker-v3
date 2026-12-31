@@ -435,6 +435,7 @@ const AnimatedList = ({
     resizeObserver.observe(track);
 
     const onScroll = () => {
+      if (current === 'none' && !settingsRef.current.showGradients) return;
       updateFades();
       reveal(false);
     };

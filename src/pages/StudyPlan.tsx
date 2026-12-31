@@ -1,3 +1,4 @@
+import './study-week.css';
 import ShinyText from '@/components/ui/ShinyText';
 import { motion } from 'motion/react';
 import { useSearchParams } from 'react-router-dom';

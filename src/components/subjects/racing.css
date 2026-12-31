@@ -199,3 +199,17 @@ html:is([data-motion='Off'], [data-motion='Reduced']) .boost-hint {
     animation: none;
   }
 }
+
+.racing-track[data-lite='true'] .retro-road {
+  animation: none;
+  transform: translateX(var(--steer, 0px)) rotateX(63deg);
+  transition: transform .16s ease-out;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .racing-track[data-lite='true'][data-boost='true'] .retro-road {
+    animation: road-boost .6s ease-out;
+  }
+  @keyframes road-boost {
+    50% { transform: translateX(var(--steer, 0px)) rotateX(63deg) scale(1.16); }
+  }
+}

@@ -127,9 +127,11 @@ export function AppShell() {
   useEffect(() => {
     // Load a section on intent, without blocking the first dashboard paint.
     const loaded = new Set<string>();
-    const preload = window.setTimeout(() => {
-      void import('@/pages/Progress').catch(() => undefined);
-    }, 1600);
+    const preload = matchMedia('(pointer: coarse), (max-width: 767px)').matches
+      ? undefined
+      : window.setTimeout(() => {
+          void import('@/pages/Progress').catch(() => undefined);
+        }, 1600);
     const warm = (e: Event) => {
       const href = (e.target instanceof Element && e.target.closest('a')?.hash) || '';
       const section = href.split('/')[1]?.split('?')[0];

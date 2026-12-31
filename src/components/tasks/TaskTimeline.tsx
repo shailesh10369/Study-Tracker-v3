@@ -1,3 +1,4 @@
+import { useLightEffects } from '@/hooks/useSceneMotion';
 import {
   useEffect,
   useLayoutEffect,
@@ -18,8 +19,7 @@ import { requireSupabase } from '@/lib/supabase';
 import { toAppError } from '@/lib/errors';
 import { durationOf, reorder, toSlot, type Slot } from '@/features/study-plan/schedule';
 import { SlotEditor, type Draft } from '@/components/study-plan/SlotEditor';
-import { weeklyTopicFor } from '@/features/study-plan/weeklyTopics';
-import { getDayOfWeek } from '@/lib/date-utils';
+import { isRestSlot } from '@/features/tasks/isRestSlot';
 import type { Task, Subject, Topic } from '@/types/database.types';
 import AnimatedList from '@/components/ui/AnimatedList';
 import { TaskRow } from './TaskRow';
@@ -34,20 +34,13 @@ interface TimelineProps {
   onFocusTimer: (task: Task) => void;
 }
 
-export function TaskTimeline({
-  date,
-  past,
-  tasks,
-  subjects,
-  topics,
-  currentId,
-  onFocusTimer,
-}: TimelineProps) {
+export function TaskTimeline({ date, past, tasks, subjects, topics, currentId, onFocusTimer }: TimelineProps) {
   const { user } = useAuth();
   const uid = user?.id ?? '';
   const { prefs } = usePreferences(uid);
+  const lite = useLightEffects();
   const { resolved } = useTheme();
-  const timer = useTimer();
+  const timer = useTimer(false, false);
   const active = timer.isIdle ? null : timer.state?.task_id;
   const { toast } = useToast();
   const query = useQueryClient();
@@ -60,6 +53,8 @@ export function TaskTimeline({
     if (!list || !card) return;
     const abort = new AbortController();
     const { signal } = abort;
+    let wheelTarget = 0;
+    let lastWheel = 0;
     let destination: number | undefined;
     let started = 0;
     const target = () => {
@@ -68,13 +63,7 @@ export function TaskTimeline({
       const top = scrollY + rect.top + rect.height / 2 - midpoint;
       return Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, top));
     };
-    const sync = () => {
-      const aligned = Math.abs(target() - scrollY) < 12;
-      if (aligned) destination = undefined;
-      const overflow = aligned ? 'auto' : 'hidden';
-      if (list.style.overflowY !== overflow) list.style.overflowY = overflow;
-    };
-    const center = (event: WheelEvent | TouchEvent, delta: number) => {
+    const center = (event: WheelEvent, delta: number) => {
       if (
         !event.cancelable ||
         !delta ||
@@ -103,55 +92,89 @@ export function TaskTimeline({
     card.addEventListener(
       'wheel',
       (e) => {
-        if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) center(e, e.deltaY);
+        if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        if (center(e, e.deltaY) || !e.cancelable || e.defaultPrevented || innerWidth < 768) return;
+        const inList = e.target instanceof Node && list.contains(e.target);
+        const stepWheel =
+          e.deltaMode === 1 || (e.deltaMode === 0 && Math.abs(e.deltaY) >= 90 && e.deltaY % 10 === 0);
+        if (inList && !stepWheel) return;
+        if (
+          card.querySelector('[data-dragging=true]') ||
+          (e.target instanceof Element && e.target.closest('input, textarea, select, [role=dialog]'))
+        )
+          return;
+        // Trackpads can keep sending wheel events to the page/header they
+        // started over, even after the list moves underneath the pointer.
+        const room = e.deltaY > 0 ? list.scrollHeight - list.clientHeight - list.scrollTop : list.scrollTop;
+        if (room <= 1 || Math.abs(target() - scrollY) > 24) return;
+        e.preventDefault();
+        const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? list.clientHeight : 1;
+        const reduced = prefs.motion !== 'Full' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!stepWheel || reduced) {
+          list.scrollTop += e.deltaY * unit;
+          return;
+        }
+        // Smooth discrete mouse notches. Leave high-resolution trackpad deltas native.
+        const now = performance.now();
+        if (now - lastWheel > 220 || (wheelTarget - list.scrollTop) * e.deltaY < 0)
+          wheelTarget = list.scrollTop;
+        lastWheel = now;
+        wheelTarget = Math.min(
+          list.scrollHeight - list.clientHeight,
+          Math.max(0, wheelTarget + e.deltaY * unit * 0.85),
+        );
+        list.scrollTo({ top: wheelTarget, behavior: 'smooth' });
       },
       { passive: false, signal },
     );
+    // Let the browser keep momentum and chain scroll at list boundaries.
+    // Reposition the page once per vertical gesture, never intercept touchmove.
     let finger: Touch | undefined;
-    let captured = false;
     card.addEventListener(
       'touchstart',
-      (e) => {
-        captured = false;
-        finger = e.touches.length === 1 ? e.touches[0] : undefined;
+      (event) => {
+        finger =
+          event.touches.length === 1 &&
+          !card.querySelector('[data-dragging=true]') &&
+          !(
+            event.target instanceof Element &&
+            event.target.closest('.task-grip, input, textarea, select, [role=dialog]')
+          )
+            ? event.touches[0]
+            : undefined;
       },
       { passive: true, signal },
     );
     card.addEventListener(
       'touchmove',
-      (e) => {
-        if (e.touches.length !== 1) return;
-        if (captured) {
-          if (e.cancelable) e.preventDefault();
-          return;
-        }
-        if (!finger) return;
-        const dy = finger.clientY - e.touches[0].clientY;
-        const dx = finger.clientX - e.touches[0].clientX;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
+      (event) => {
+        if (!finger || event.touches.length !== 1) return;
+        const delta = finger.clientY - event.touches[0].clientY;
+        const dx = finger.clientX - event.touches[0].clientX;
+        if (Math.max(Math.abs(delta), Math.abs(dx)) < 8) return;
         finger = undefined;
-        if (Math.abs(dy) > Math.abs(dx)) captured = center(e, dy);
+        if (Math.abs(delta) <= Math.abs(dx) || list.scrollHeight <= list.clientHeight + 1) return;
+        if (delta < 0 ? list.scrollTop <= 1 : list.scrollTop + list.clientHeight >= list.scrollHeight - 1)
+          return;
+        const top = target();
+        if (Math.abs(top - scrollY) < 40 || (top - scrollY) * delta <= 0) return;
+        const reduced =
+          matchMedia('(prefers-reduced-motion: reduce)').matches ||
+          document.documentElement.matches('[data-motion=Reduced],[data-motion=Off]');
+        window.scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
       },
-      { passive: false, signal },
+      { passive: true, signal },
     );
-    // The timeline can be the final grid row. Leave enough room below it
-    // to reach the middle of the space between the header and viewport edge.
-    const size = () => {
+    const observer = new ResizeObserver(() => {
       card.style.setProperty('--timeline-half', card.offsetHeight / 2 + 'px');
-      sync();
-    };
-    size();
-    const observer = new ResizeObserver(size);
+    });
     observer.observe(card);
-    observer.observe(document.body);
-    window.addEventListener('scroll', sync, { passive: true, signal });
-    window.addEventListener('resize', sync, { signal });
     return () => {
       card.style.removeProperty('--timeline-half');
       abort.abort();
       observer.disconnect();
     };
-  }, []);
+  }, [prefs.motion]);
   const ghost = useRef<HTMLDivElement>(null);
   const cancel = useRef<(() => void) | null>(null);
   const dragged = useRef(false);
@@ -188,6 +211,7 @@ export function TaskTimeline({
   useEffect(() => () => cancel.current?.(), [tasks, active]);
   const locked = (task: Task) =>
     past ||
+    isRestSlot(task) ||
     task.id === active ||
     task.status !== 'not_started' ||
     Boolean(
@@ -298,11 +322,7 @@ export function TaskTimeline({
       if (ghost.current) {
         ghost.current.style.width = Math.min(440, rect.width - 20) + 'px';
         ghost.current.style.transform =
-          'translate3d(' +
-          (rect.left + 10) +
-          'px,' +
-          Math.max(5, Math.min(innerHeight - 60, y - 24)) +
-          'px,0)';
+          'translate3d(' + (rect.left + 10) + 'px,' + Math.max(5, Math.min(innerHeight - 60, y - 24)) + 'px,0)';
         ghost.current.style.visibility = 'visible';
       }
       frame = requestAnimationFrame(tick);
@@ -386,7 +406,9 @@ export function TaskTimeline({
         maxHeight="clamp(380px,65vh,680px)"
         fadeSize={24}
         displayScrollbar={false}
-        animation={prefs.motion === 'Full' ? 'pop' : 'none'}
+        animation={!lite && prefs.motion === 'Full' ? 'pop' : 'none'}
+        selectOnHover={!lite}
+        showGradients={!lite}
         theme={resolved}
         stagger={0.025}
         accentColor="rgb(var(--accent))"
@@ -399,9 +421,7 @@ export function TaskTimeline({
             <div
               className="daily-row"
               data-source={drag?.from === i}
-              data-insert={
-                drag?.to === i && drag.from !== i ? (drag.from < i ? 'after' : 'before') : undefined
-              }
+              data-insert={drag?.to === i && drag.from !== i ? (drag.from < i ? 'after' : 'before') : undefined}
             >
               {!locked(task) && (
                 <button
@@ -428,15 +448,7 @@ export function TaskTimeline({
                 topics={topics}
                 isCurrent={task.id === currentId}
                 onFocusTimer={onFocusTimer}
-                weeklyTopic={
-                  !past && !task.is_break && task.status === 'not_started'
-                    ? weeklyTopicFor(
-                        subjects.find((s) => s.id === task.subject_id),
-                        getDayOfWeek(date),
-                        prefs.weeklyTopics,
-                      )
-                    : undefined
-                }
+                weeklyTopics={prefs.weeklyTopics}
                 onEdit={
                   locked(task) || saving
                     ? undefined

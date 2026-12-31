@@ -82,7 +82,11 @@ body .clock-trigger {
 .focus-strip > div {
   background: linear-gradient(110deg, rgb(var(--accent)), rgb(var(--info)), rgb(var(--accent)));
   background-size: 200%;
-  animation: strip-wave 3s linear infinite;
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .focus-strip.is-running > div {
+    animation: strip-wave 3s linear infinite;
+  }
 }
 @keyframes strip-wave {
   to {

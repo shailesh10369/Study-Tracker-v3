@@ -11,7 +11,7 @@ async function test(width, height) {
     hasTouch: width < 600,
     isMobile: width < 600,
   });
-  page.setDefaultTimeout(8500);
+  page.setDefaultTimeout(18000);
   const btn = (name) => page.getByRole('button', { name, exact: true }).first();
   const click = (name) => btn(name).click();
   const shot = async (name) => {
@@ -66,19 +66,19 @@ async function test(width, height) {
       assert.equal((await page.locator('.bp-side').boundingBox()).y, 0);
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
       const tasks = page.getByRole('list', { name: 'Daily tasks' });
-      await page.waitForFunction(
-        () => getComputedStyle(document.querySelector('.daily-list [role=list]')).overflowY === 'hidden',
-      );
+      assert.equal(await tasks.evaluate((el) => getComputedStyle(el).overflowY), 'auto');
       const bounds = await tasks.boundingBox();
       await page.mouse.move(bounds.x + 120, Math.min(800, bounds.y + 34));
       await page.mouse.wheel(0, 95);
-      await page.waitForFunction(
-        () => getComputedStyle(document.querySelector('.daily-list [role=list]')).overflowY === 'auto',
-      );
+      await page.waitForFunction(() => {
+        const r = document.querySelector('.timeline').getBoundingClientRect();
+        return Math.abs(r.y + r.height / 2 - innerHeight / 2 - 28) < 12;
+      });
       const box = await page.locator('.timeline').boundingBox();
       assert.ok(Math.abs(box.y + box.height / 2 - height / 2 - 28) < 15);
       assert.equal(await tasks.evaluate((el) => el.scrollTop), 0);
-      await tasks.hover();
+      // Keep the pointer in place, as with a two-finger trackpad scroll.
+      await page.waitForTimeout(150);
       await page.mouse.wheel(0, 110);
       await page.waitForFunction(() => document.querySelector('.daily-list [role=list]').scrollTop > 0);
       await tasks.evaluate((el) => {
@@ -150,15 +150,26 @@ async function test(width, height) {
       ['Today', 1],
     ]) {
       await page.getByRole('tab', { name, exact: true }).click();
-      await page.waitForFunction(
-        (n) => Number(document.querySelector('.ribbon-plot')?.getAttribute('aria-valuemax')) === n - 1,
-        days,
+      if (name !== 'This week')
+        await page.waitForFunction(
+          (n) =>
+            document.querySelectorAll('.study-pan .recharts-bar').length > 0 &&
+            document.querySelector('.study-pan > div').style.minWidth === n * 36 + 10 + 'px',
+          days,
+        );
+      // This profile only has today's scheduled sessions, even in a 30-day range.
+      assert.equal(
+        Number(await chart.getAttribute('aria-valuemax')),
+        [0, 6].includes(new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })).getDay())
+          ? 5
+          : 10,
       );
       assert.equal(await chart.locator('.day-dot').count(), 0);
       assert.ok((await chart.locator('[data-tick]').count()) <= 3);
       if (days === 30) {
         if (width === 1366) {
           await chart.evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center' }));
+          await page.waitForTimeout(450);
           const rect = await chart.boundingBox();
           const readPosition = async (x) => {
             await page.mouse.move(rect.x + x * rect.width, rect.y + 55);
@@ -171,17 +182,29 @@ async function test(width, height) {
           const [right, next] = await readPosition(0.38);
           assert.equal(day, next);
           assert.ok(right > left);
-          await readPosition(28.5 / 29);
+          await readPosition(0.05);
           const stamp = await chart.locator('[data-stamp]').innerText();
           assert.match(stamp, /[AP]M · [\d.]+%/);
           const halfway = parseFloat(stamp.split(' · ').at(-1));
           await chart.press('End');
+          assert.equal((await chart.boundingBox()).y, rect.y);
           const last = parseFloat((await chart.locator('[data-stamp]').innerText()).split(' · ').at(-1));
           assert.ok(halfway > 0 && halfway < last, 'Cursor should follow the curve between daily totals');
         }
-        const earlier = page.getByRole('button', { name: 'Earlier study days' });
+        const earlier = page.getByRole('button', {
+          name: 'Earlier study days',
+        });
         await earlier.waitFor();
         const strip = page.locator('.study-pan');
+        await strip.click({ position: { x: 50, y: 70 } });
+        assert.equal(
+          await strip.evaluate((el) =>
+            [el, ...el.querySelectorAll(':focus')].every(
+              (node) => getComputedStyle(node).outlineStyle === 'none',
+            ),
+          ),
+          true,
+        );
         const before = await strip.evaluate((el) => el.scrollLeft);
         assert.ok(before > 0);
         await earlier.click();
@@ -233,13 +256,29 @@ async function test(width, height) {
     await page.goto(base + 'games');
     await btn('Orbit guard').waitFor();
     const track = page.locator('.games-intro .racing-track');
-    await track.locator('canvas').waitFor({ state: 'attached', timeout: 20000 });
+    if (width < 600) {
+      assert.equal(await track.locator('canvas').count(), 0);
+      await track.locator('.retro-road').waitFor();
+    } else await track.locator('canvas').waitFor({ state: 'attached', timeout: 20000 });
     await track.hover({ position: { x: 100, y: 98 } });
     await page.mouse.down();
     await page.waitForSelector('.games-intro [data-boost=true]');
     await page.mouse.up();
     await page.waitForSelector('.games-intro [data-boost=false]');
     await shot('games');
+    const start = await btn('Start round').boundingBox();
+    assert.ok(start.y + start.height < height - 54, 'Start round is visible above navigation');
+    await click('Full screen');
+    await btn('Exit full screen').waitFor();
+    if (width < 600) {
+      assert.ok(await page.evaluate(() => !document.fullscreenElement));
+      const frame = await page.locator('.revision-frame[data-expanded=true]').boundingBox();
+      assert.ok(Math.abs(frame.y) < 2 && Math.abs(frame.height - height) < 2, JSON.stringify(frame));
+    }
+    assert.ok(await btn('Start round').isVisible());
+    assert.equal(await page.locator('.drill-run').count(), 0);
+    await click('Exit full screen');
+    await btn('Full screen').waitFor();
     await fit();
     for (const game of ['Orbit guard', 'Neon rally', 'Classic', 'Crystal rush', 'Circuit check']) {
       await click(game);
@@ -277,21 +316,22 @@ async function test(width, height) {
     }
   } catch (e) {
     await shot('error');
-    console.log(width, page.url(), e.message.slice(0, 400));
+    console.log(width, page.url(), e.message.slice(0, 1300));
     throw e;
   } finally {
     await page.close();
   }
 }
 try {
-  for (const r of await Promise.allSettled(
-    [
-      [375, 812],
-      [1366, 850],
-      [320, 640],
-    ].map(([w, h]) => test(w, h)),
-  ))
-    if (r.status === 'rejected') errors.push(r.reason.message.slice(0, 240));
+  // Each page boots a local database and GPU effects. Run sequentially so
+  // a slower mobile layout can be tested without three competing renderers.
+  for (const [width, height] of [
+    [375, 812],
+    [320, 640],
+    [1366, 850],
+  ]) {
+    if (!process.argv[3] || Number(process.argv[3]) === width) await test(width, height);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

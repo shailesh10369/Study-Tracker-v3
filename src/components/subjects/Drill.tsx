@@ -160,6 +160,29 @@ function Settings({
           <option value=" ">Skip with Space</option>
         </select>
       </div>
+      <div className="game-launch">
+        <button
+          className="lab-action magnetic-launch"
+          onPointerMove={(e) => {
+            if (e.pointerType !== 'mouse') return;
+            const box = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty('--pull-x', (e.clientX - box.left - box.width / 2) * 0.11 + 'px');
+            e.currentTarget.style.setProperty('--pull-y', (e.clientY - box.top - box.height / 2) * 0.22 + 'px');
+          }}
+          onPointerLeave={(e) => {
+            e.currentTarget.style.removeProperty('--pull-x');
+            e.currentTarget.style.removeProperty('--pull-y');
+          }}
+          disabled={unavailable}
+          onClick={() => start()}
+        >
+          <Play size={15} fill="currentColor" /> Start round
+        </button>
+        <button className="lab-control launch-wide" onClick={launch}>
+          <Maximize size={14} />
+          Full screen
+        </button>
+      </div>
       <ArcadePicker game={c.game ?? 'Classic'} pick={(game) => patch({ game })} />
       <div className="drill-layout">
         <div className="space-y-4 min-w-0">
@@ -322,38 +345,8 @@ function Settings({
           {(rules.arcade || rules.race) && c.challenge !== 'Practice' && (
             <p className="text-xs text-muted">{info}</p>
           )}
-          <button
-            className="lab-action magnetic-launch"
-            onPointerMove={(e) => {
-              if (e.pointerType !== 'mouse') return;
-              const box = e.currentTarget.getBoundingClientRect();
-              e.currentTarget.style.setProperty(
-                '--pull-x',
-                (e.clientX - box.left - box.width / 2) * 0.11 + 'px',
-              );
-              e.currentTarget.style.setProperty(
-                '--pull-y',
-                (e.clientY - box.top - box.height / 2) * 0.22 + 'px',
-              );
-            }}
-            onPointerLeave={(e) => {
-              e.currentTarget.style.removeProperty('--pull-x');
-              e.currentTarget.style.removeProperty('--pull-y');
-            }}
-            disabled={unavailable}
-            onClick={() => start()}
-          >
-            <Play size={15} fill="currentColor" /> Start round
-          </button>
-          <button className="lab-control launch-wide" disabled={unavailable} onClick={launch}>
-            <Maximize size={14} />
-            Start full screen
-          </button>
           {previous && (
-            <button
-              className="text-sm text-accent py-1"
-              onClick={() => start(previous.missed.map(toQuestion))}
-            >
+            <button className="text-sm text-accent py-1" onClick={() => start(previous.missed.map(toQuestion))}>
               Retry last missed set ({previous.missed.length})
             </button>
           )}
@@ -560,7 +553,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
     const el = input.current;
     if (padOnly) el?.blur();
     else if (!tap) el?.focus({ preventScroll: true });
-    // Launch buttons sit below setup. When setup collapses, the old scroll
+    // When the game picker collapses, the old scroll
     // offset can leave the question behind the sticky header.
     const frame = arenaRef.current?.closest<HTMLElement>('.revision-frame');
     const align = () => {
@@ -618,10 +611,7 @@ export function Drill({ onRunning, id, initial, rows, onSave, visible }: Props) 
           config={config}
           change={setConfig}
           start={start}
-          launch={() => {
-            expand.current?.();
-            start();
-          }}
+          launch={() => expand.current?.()}
           facts={facts}
           previous={rows.find((r) => r.missed.length > 0)}
           favourite={readPreferences(id).favourite}

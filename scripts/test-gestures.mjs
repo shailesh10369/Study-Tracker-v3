@@ -32,17 +32,37 @@ try {
     const main = await page.locator('main').boundingBox();
     await page.waitForTimeout(350);
     if (width < 768) {
-      await swipe(56, main.y + 10, 195);
-      await page.waitForTimeout(350);
+      await swipe(190, main.y + 10, 135);
+      await page.waitForTimeout(320);
       assert.equal(await page.locator('.section-drawer').count(), 0);
-    }
-    await swipe(width - 52, main.y + 10, -width * 0.5);
-    if (width < 768) {
+      await swipe(width - 52, main.y + 10, -width * 0.5);
+      await page.waitForURL('**/#/timer');
+      assert.equal(await page.locator('.section-drawer').count(), 0);
+      await page.locator('.focus-face').waitFor();
+      await page.waitForTimeout(850);
+      await swipe(42, 105, 192);
+      await page.waitForURL('**/#/');
+      await page.locator('.task-hit').first().waitFor();
+      await page.waitForTimeout(700);
+      assert.equal(await page.locator('.section-drawer').count(), 0);
+      await swipe(42, main.y + 10, 195);
       await page.locator('.section-drawer').waitFor();
       await page.locator('.section-drawer a[href="#/timer"]').click();
-    }
+    } else await swipe(width - 52, main.y + 10, -width * 0.5);
     await page.waitForURL('**/#/timer');
-    await page.locator('.timer-spiral canvas').first().waitFor({ state: 'attached' });
+    await page.locator('.clock-contours').first().waitFor({ state: 'attached' });
+    assert.equal(await page.locator('.timer-spiral canvas').count(), 0);
+    const radius = await page.locator('.orbit-tip circle').evaluate((node) => {
+      const box = node.getBoundingClientRect(),
+        face = node.closest('.focus-face').getBoundingClientRect();
+      return (
+        Math.hypot(
+          box.x + box.width / 2 - face.x - face.width / 2,
+          box.y + box.height / 2 - face.y - face.height / 2,
+        ) / face.width
+      );
+    });
+    assert.ok(radius < 0.474);
     await shot('spiral-' + width);
     const face = await page.locator('.focus-face').boundingBox();
     await page.touchscreen.tap(face.x + 6, face.y + 8);

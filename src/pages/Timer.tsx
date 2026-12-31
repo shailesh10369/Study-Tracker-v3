@@ -1,6 +1,8 @@
+import { useAuth } from '@/features/auth/useAuth';
+import { usePreferences } from '@/features/records/usePreferences';
 import ShinyText from '@/components/ui/ShinyText';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { CalendarPlus, RefreshCw, Timer as TimerIcon, TriangleAlert } from 'lucide-react';
 import { FocusConsole, SessionHistory } from '@/components/timer/FocusConsole';
 import { TaskRow } from '@/components/tasks/TaskRow';
@@ -14,9 +16,12 @@ import { toAppError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 
 export default function TimerPage() {
+  const { user } = useAuth();
+  const { prefs } = usePreferences(user?.id ?? '');
   const todayKey = getTodayKey();
   const [params, setParams] = useSearchParams();
   const preferredTaskId = params.get('task');
+  const location = useLocation();
   const [now, setNow] = useState<Date>(() => new Date());
   const { data: subjectData } = useSubjectData();
   const { data: day, isLoading, isError, error, refetch, isFetching } = useDay(todayKey);
@@ -77,7 +82,13 @@ export default function TimerPage() {
         topics={topics}
         key={todayKey}
         tasks={tasks}
-        onTaskChange={(id) => setParams(id ? { task: id } : {}, { replace: true })}
+        clockRequest={preferredTaskId && !location.state?.manual ? location.key : undefined}
+        onTaskChange={(id) =>
+          setParams(id ? { task: id } : {}, {
+            replace: true,
+            state: { manual: true },
+          })
+        }
         preferredTaskId={preferredTaskId}
       />
 
@@ -117,15 +128,22 @@ export default function TimerPage() {
               title="No sessions planned for today"
               description="Start a standalone timer above, or add a study activity to track your time."
               action={
-                <Link to="/study-plan" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                <Link
+                  to="/study-plan"
+                  className={buttonVariants({
+                    variant: 'secondary',
+                    size: 'sm',
+                  })}
+                >
                   <CalendarPlus className="h-3.5 w-3.5" /> Open Study Plan
                 </Link>
               }
             />
           ) : (
-            <ol className="space-y-2">
+            <ol className="task-scroll space-y-2">
               {tasks.map((task, index) => (
                 <TaskRow
+                  weeklyTopics={prefs.weeklyTopics}
                   key={task.id}
                   task={task}
                   index={index}
@@ -147,9 +165,21 @@ export default function TimerPage() {
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Today at a glance</h2>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[
-                { label: 'Saved', value: formatDuration(totals.actual), className: 'text-success' },
-                { label: 'Planned', value: formatDuration(totals.planned), className: 'text-ink' },
-                { label: 'Done', value: `${totals.done}/${academic.length}`, className: 'text-accent' },
+                {
+                  label: 'Saved',
+                  value: formatDuration(totals.actual),
+                  className: 'text-success',
+                },
+                {
+                  label: 'Planned',
+                  value: formatDuration(totals.planned),
+                  className: 'text-ink',
+                },
+                {
+                  label: 'Done',
+                  value: `${totals.done}/${academic.length}`,
+                  className: 'text-accent',
+                },
               ].map((item) => (
                 <div
                   key={item.label}

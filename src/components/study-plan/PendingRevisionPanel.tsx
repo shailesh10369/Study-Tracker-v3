@@ -1,4 +1,4 @@
-import { Picker } from '@/components/ui/Picker'
+import { Picker } from '@/components/ui/Picker';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, Check, ListChecks, Plus, SkipForward, Trash2, Undo2, X } from 'lucide-react';
@@ -59,7 +59,8 @@ export function PendingRevisionPanel() {
         .filter((t) => !t.is_break && UNFINISHED_STATUSES.has(t.status))
         .sort(
           (a, b) =>
-            b.scheduled_date.localeCompare(a.scheduled_date) || b.scheduled_start.localeCompare(a.scheduled_start),
+            b.scheduled_date.localeCompare(a.scheduled_date) ||
+            b.scheduled_start.localeCompare(a.scheduled_start),
         ),
     [tasks],
   );
@@ -88,7 +89,9 @@ export function PendingRevisionPanel() {
   const subjectTopics = topics.filter((t) => (subjectId ? t.subject_id === subjectId : false));
 
   const refreshRevisions = async () => {
-    await queryClient.invalidateQueries({ queryKey: queryKeys.revisions(userId) });
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.revisions(userId),
+    });
   };
 
   const prefillFromTask = (task: Task) => {
@@ -99,7 +102,10 @@ export function PendingRevisionPanel() {
     setTopicId(task.topic_id ?? '');
     setLinkedTaskId(task.id);
     window.setTimeout(() => {
-      titleInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      titleInputRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
       titleInputRef.current?.focus({ preventScroll: true });
     }, 50);
   };
@@ -180,12 +186,18 @@ export function PendingRevisionPanel() {
 
   const relative = (revision: Revision): { label: string; className: string } => {
     if (revision.status !== 'pending')
-      return { label: revision.status === 'done' ? 'Done' : 'Skipped', className: 'text-faint' };
+      return {
+        label: revision.status === 'done' ? 'Done' : 'Skipped',
+        className: 'text-faint',
+      };
     if (revision.revision_date < todayKey) return { label: 'Overdue', className: 'text-danger' };
     const rel = relativeDayLabel(revision.revision_date, todayKey);
     if (rel === 'Today') return { label: 'Today', className: 'text-accent' };
     if (rel === 'Tomorrow') return { label: 'Tomorrow', className: 'text-info' };
-    return { label: formatShortDate(revision.revision_date), className: 'text-faint' };
+    return {
+      label: formatShortDate(revision.revision_date),
+      className: 'text-faint',
+    };
   };
 
   return (
@@ -218,7 +230,7 @@ export function PendingRevisionPanel() {
               description="Pending, partial and missed sessions will appear here. You can schedule a revision from any of them."
             />
           ) : (
-            <ul className="space-y-2">
+            <ul className="task-scroll space-y-2">
               {shownUnfinished.map((task) => {
                 const meta = TASK_STATUS_META[task.status];
                 return (
@@ -396,7 +408,7 @@ export function PendingRevisionPanel() {
             ) : (
               <div className="space-y-3">
                 {pendingRevisions.length > 0 ? (
-                  <ul className="space-y-2">
+                  <ul className="task-scroll space-y-2">
                     {pendingRevisions.map((revision) => {
                       const rel = relative(revision);
                       const confirming = confirmDeleteId === revision.id;

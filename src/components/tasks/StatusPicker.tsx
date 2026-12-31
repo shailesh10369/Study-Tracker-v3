@@ -20,13 +20,12 @@ import type { MissedReason, Task, TaskPatch, TaskStatus } from '@/types/database
 interface StatusPickerProps {
   task: Task;
   compact?: boolean;
-  coverRow?: boolean;
 }
 
 const REASON_VALUES = Object.keys(REASON_LABELS) as MissedReason[];
 
 // Save a complete choice immediately. Reopen the task to adjust optional details.
-export function TaskStatusPicker({ task, compact = false, coverRow = false }: StatusPickerProps) {
+export function TaskStatusPicker({ task, compact = false }: StatusPickerProps) {
   const { updateTask, rescheduleTask, isUpdating } = useTaskActions();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -58,8 +57,8 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
       lost_minutes: task.lost_minutes ?? 0,
     };
     try {
-      const result = await updateTask({ task, patch });
       setOpen(false);
+      const result = await updateTask({ task, patch });
 
       const nextStatus = patch.status ?? task.status;
       const title =
@@ -165,8 +164,12 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
   const trigger = (
     <button
       type="button"
-      aria-label={`Change status for ${task.activity_name}. Current status: ${meta.label}`}
-      title={`Status: ${meta.label}`}
+      role="checkbox"
+      aria-checked={task.status === 'completed'}
+      aria-label={task.activity_name}
+      disabled={isUpdating}
+      onClick={() => void handleStatusClick(task.status === 'completed' ? 'not_started' : 'completed')}
+      title={task.status === 'completed' ? 'Mark incomplete' : 'Mark complete'}
       className={cn(
         'focus-ring -ml-1 grid shrink-0 place-items-center rounded-full transition-colors hover:bg-surface-3 active:scale-95',
         compact ? 'h-8 w-8' : 'h-9 w-9',
@@ -214,10 +217,7 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
               />
               <span className="min-w-0 flex-1">
                 <span
-                  className={cn(
-                    'block text-[13px] font-medium leading-4',
-                    active ? 'text-ink' : 'text-ink/90',
-                  )}
+                  className={cn('block text-[13px] font-medium leading-4', active ? 'text-ink' : 'text-ink/90')}
                 >
                   {item.label}
                 </span>
@@ -388,21 +388,20 @@ export function TaskStatusPicker({ task, compact = false, coverRow = false }: St
     </div>
   );
 
-  const rowTrigger = coverRow && (
+  const rowTrigger = (
     <button
       type="button"
       className="task-hit"
       aria-haspopup="dialog"
       aria-expanded={open}
-      aria-label={'Choose status for ' + task.activity_name}
+      aria-label={`Change status for ${task.activity_name}. Current status: ${meta.label}`}
       disabled={isUpdating}
-      onClick={() => openPicker(true)}
     />
   );
   return (
     <Dialog open={open} onOpenChange={openPicker}>
-      {rowTrigger}
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogTrigger asChild>{rowTrigger}</DialogTrigger>
+      {trigger}
       {open && (
         <DialogContent className="task-dialog max-w-md gap-3 p-4 sm:p-5">
           <div className="pr-8">

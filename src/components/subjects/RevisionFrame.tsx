@@ -17,10 +17,17 @@ export function RevisionFrame({
   useEffect(() => {
     if (!expanded) return;
     const root = ref.current!;
+    // A top-layer viewport avoids Android's mandatory native fullscreen
+    // toast, and escapes transforms on the animated page and theme cards.
+    const touchGame = title === 'speed drill' && matchMedia('(pointer: coarse), (max-width: 768px)').matches;
+    if (touchGame && root.showPopover) {
+      root.popover = 'manual';
+      root.showPopover();
+    }
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const sync = () => {
-      if (document.fullscreenElement !== root) setExpanded(false);
+      if (!touchGame && document.fullscreenElement !== root) setExpanded(false);
     };
     const exit = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -45,16 +52,26 @@ export function RevisionFrame({
     document.addEventListener('fullscreenchange', sync);
     document.addEventListener('keydown', exit, true);
     return () => {
+      if (root.popover === 'manual') {
+        root.hidePopover();
+        root.removeAttribute('popover');
+      }
       document.body.style.overflow = oldOverflow;
       document.removeEventListener('fullscreenchange', sync);
       document.removeEventListener('keydown', exit, true);
     };
-  }, [expanded]);
+  }, [expanded, title]);
   const toggle = () => {
     const el = ref.current!;
     if (expanded && document.fullscreenElement === el) void document.exitFullscreen();
     // iOS and embedded WebViews may lack or deny the native fullscreen API.
-    else if (!expanded && el.requestFullscreen) void el.requestFullscreen().catch(() => undefined);
+    else if (
+      !expanded &&
+      el.requestFullscreen &&
+      !(title === 'speed drill' && matchMedia('(pointer: coarse), (max-width: 768px)').matches)
+    )
+      void el.requestFullscreen().catch(() => undefined);
+    el.scrollTop = 0;
     setExpanded(!expanded);
   };
   useImperativeHandle(expandRef, () => () => {

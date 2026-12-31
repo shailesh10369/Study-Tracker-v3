@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { addCustomSubject } from '@/lib/database';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -25,9 +26,12 @@ import { createTopic, queryKeys, updateTopic } from '@/lib/database';
 import { toAppError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { TOPIC_STATUS_META } from '@/features/tasks/statusMeta';
-import { FormulaBook } from '@/components/subjects/FormulaBook';
 import { SUBJECT_SECTIONS } from '@/features/subjects/subjectSections';
 import { TOPIC_STATUSES, type Subject, type Topic, type TopicStatus } from '@/types/database.types';
+
+const FormulaBook = lazy(() =>
+  import('@/components/subjects/FormulaBook').then(({ FormulaBook }) => ({ default: FormulaBook })),
+);
 
 const SUBJECT_ICONS: Record<string, LucideIcon> = {
   maths: Calculator,
@@ -71,7 +75,11 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
       await updateTopic(userId, topic.id, { status });
       await refresh();
     } catch (error) {
-      toast({ variant: 'error', title: 'Could not update the topic', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Could not update the topic',
+        description: toAppError(error).userMessage,
+      });
     } finally {
       setBusyId(null);
     }
@@ -97,7 +105,11 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
       await refresh();
       setEditingId(null);
     } catch (error) {
-      toast({ variant: 'error', title: 'Could not save the topic', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Could not save the topic',
+        description: toAppError(error).userMessage,
+      });
     } finally {
       setBusyId(null);
     }
@@ -110,7 +122,10 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
       return;
     }
     if (topics.some((t) => t.name.toLowerCase() === newName.trim().toLowerCase())) {
-      toast({ variant: 'warning', title: 'That topic already exists in this subject.' });
+      toast({
+        variant: 'warning',
+        title: 'That topic already exists in this subject.',
+      });
       return;
     }
     setAdding(true);
@@ -120,14 +135,18 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
       setNewName('');
       toast({ variant: 'success', title: 'Topic added' });
     } catch (error) {
-      toast({ variant: 'error', title: 'Could not add the topic', description: toAppError(error).userMessage });
+      toast({
+        variant: 'error',
+        title: 'Could not add the topic',
+        description: toAppError(error).userMessage,
+      });
     } finally {
       setAdding(false);
     }
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+    <div className="overflow-clip rounded-2xl border border-line bg-surface shadow-card">
       <button
         type="button"
         onClick={onToggle}
@@ -136,7 +155,11 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
       >
         <span
           className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border"
-          style={{ borderColor: `${color}40`, backgroundColor: `${color}18`, color }}
+          style={{
+            borderColor: `${color}40`,
+            backgroundColor: `${color}18`,
+            color,
+          }}
         >
           <Icon className="h-[18px] w-[18px]" />
         </span>
@@ -155,7 +178,10 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
           </span>
         </span>
         <ChevronDown
-          className={cn('h-4 w-4 shrink-0 text-faint transition-transform duration-200', expanded && 'rotate-180')}
+          className={cn(
+            'h-4 w-4 shrink-0 text-faint transition-transform duration-200',
+            expanded && 'rotate-180',
+          )}
         />
       </button>
 
@@ -166,9 +192,9 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
+            className="overflow-clip"
           >
-            <div className="border-t border-line/70 px-4 pb-4 pt-3 sm:px-5">
+            <div className="task-scroll topic-scroll border-t border-line/70 px-4 sm:px-5">
               <div className="space-y-1.5">
                 {topics.map((topic) => {
                   const editing = editingId === topic.id;
@@ -251,7 +277,11 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
                 })}
               </div>
 
-              {subject.slug === 'calculation' ? <FormulaBook id={userId} /> : null}
+              {subject.slug === 'calculation' ? (
+                <Suspense fallback={<p className="py-2 text-sm text-muted">Loading formulas…</p>}>
+                  <FormulaBook id={userId} />
+                </Suspense>
+              ) : null}
 
               <form onSubmit={handleAdd} className="mt-3 flex items-center gap-2">
                 <input
@@ -278,6 +308,7 @@ function SubjectCard({ subject, topics, expanded, onToggle, userId }: SubjectCar
  * supports custom topics plus one optional note or study link per topic.
  */
 export function SubjectsPanel() {
+  const wide = useMediaQuery('(min-width: 1280px)');
   const { user } = useAuth();
   const userId = user?.id ?? '';
   const { data, isLoading } = useSubjectData();
@@ -295,7 +326,9 @@ export function SubjectsPanel() {
       const subject =
         subjects.find((s) => s.name.toLowerCase() === title.trim().toLowerCase()) ??
         (await addCustomSubject(userId, title.trim()));
-      await queryClient.invalidateQueries({ queryKey: queryKeys.subjects(userId) });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.subjects(userId),
+      });
       setExpanded(subject.slug);
       setTitle('');
     } catch {
@@ -373,16 +406,22 @@ export function SubjectsPanel() {
           ))}
         </div>
       ) : (
-        <div className="grid gap-2.5 xl:grid-cols-2">
-          {subjects.map((subject) => (
-            <SubjectCard
-              key={subject.id}
-              subject={subject}
-              topics={topics.filter((t) => t.subject_id === subject.id)}
-              expanded={expanded === subject.slug}
-              onToggle={() => setExpanded((current) => (current === subject.slug ? null : subject.slug))}
-              userId={userId}
-            />
+        <div className="grid items-start gap-2.5 xl:grid-cols-2">
+          {Array.from({ length: wide ? 2 : 1 }, (_, col) => (
+            <div key={col} className="min-w-0 space-y-2.5">
+              {subjects
+                .filter((_, index) => !wide || index % 2 === col)
+                .map((subject) => (
+                  <SubjectCard
+                    key={subject.id}
+                    subject={subject}
+                    topics={topics.filter((t) => t.subject_id === subject.id)}
+                    expanded={expanded === subject.slug}
+                    onToggle={() => setExpanded((current) => (current === subject.slug ? null : subject.slug))}
+                    userId={userId}
+                  />
+                ))}
+            </div>
           ))}
         </div>
       )}

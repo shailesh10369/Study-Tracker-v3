@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#06152a" />
+    <title>Sky Strike · Study Tracker</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :root {
+        color-scheme: dark;
+        --aqua: #68ffec;
+        --edge: #91c8ee38;
+        --deep: #06152a;
+        --muted: #b3cce2;
+      }
+      body {
+        margin: 0;
+        background: #051124;
+        color: #f5fbff;
+        font:
+          400 15px/1.45 system-ui,
+          sans-serif;
+        overflow: hidden;
+      }
+      button,
+      a,
+      input {
+        color: inherit;
+        font: inherit;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button,
+      a {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button {
+        border: 1px solid var(--edge);
+        border-radius: 14px;
+        background: linear-gradient(#183550, #10253d);
+        padding: 12px 18px;
+        font-weight: 700;
+        box-shadow: 0 4px 14px #0003;
+        transition:
+          transform 0.2s,
+          filter 0.25s;
+      }
+      button:hover {
+        filter: brightness(1.15);
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      :focus-visible {
+        outline: 2px solid var(--aqua);
+        outline-offset: 2px;
+      }
+      a {
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 650;
+      }
+      #app {
+        position: fixed;
+        top: var(--top, 0);
+        left: 0;
+        width: 100%;
+        height: 100dvh;
+        height: var(--height, 100dvh);
+        isolation: isolate;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(ellipse at 48% 15%, #185080, transparent 57%),
+          linear-gradient(#071931, #123154 65%, #09243a);
+      }
+      #sky {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+      }
+      header {
+        padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px
+          max(12px, env(safe-area-inset-left));
+        background: linear-gradient(#051329ef, #071a32be);
+        border-bottom: 1px solid var(--edge);
+      }
+      .hud,
+      .home {
+        display: flex;
+        max-width: 980px;
+        margin: auto;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .home {
+        padding: 5px 4px;
+      }
+      .home a {
+        font-size: 14px;
+      }
+      .home label {
+        color: var(--aqua);
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .stat {
+        display: grid;
+        text-align: center;
+        min-width: 34px;
+        gap: 1px;
+      }
+      small,
+      .tag {
+        font-size: 10px;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+      .stat b {
+        font: 700 clamp(16px, 2vw, 23px) / 1.3 system-ui;
+        font-variant-numeric: tabular-nums;
+      }
+      #hearts {
+        color: #ff7780;
+        letter-spacing: 2px;
+        font-size: 18px;
+        min-width: 54px;
+      }
+      #pause {
+        width: 43px;
+        height: 43px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+      }
+      #field {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        width: min(100%, 1050px);
+        margin: auto;
+        --size: clamp(54px, 11dvh, 112px);
+        container-type: size;
+      }
+      #field:before,
+      #field:after {
+        content: '';
+        position: absolute;
+        inset: 5% 4%;
+        pointer-events: none;
+        border-inline: 1px dashed #badfff35;
+      }
+      #field:after {
+        inset: 0 50%;
+        border-color: #abedff23;
+      }
+      #ship,
+      #target {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        width: var(--size);
+        aspect-ratio: 1;
+        transform: translateX(-50%);
+        will-change: transform;
+      }
+      #ship {
+        bottom: 4%;
+        filter: drop-shadow(0 4px 10px #37d9ff66);
+      }
+      #ship svg,
+      #target svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      #target {
+        top: 0;
+        color: #ff9173;
+      }
+      #target svg {
+        transform: rotate(180deg);
+        filter: hue-rotate(161deg) saturate(1.65) drop-shadow(0 3px 8px #ff594473);
+      }
+      #question {
+        position: absolute;
+        left: 50%;
+        bottom: 100%;
+        transform: translateX(-50%);
+        border: 1px solid #ffa099;
+        border-radius: 14px;
+        background: linear-gradient(130deg, #321d34fa, #181c37);
+        padding: 6px 15px;
+        white-space: nowrap;
+        box-shadow: 0 0 20px #ff716651;
+        font-size: clamp(17px, min(5.4vw, 4.5dvh), 33px);
+        font-weight: 740;
+        font-variant-numeric: tabular-nums;
+      }
+      #time {
+        height: 3px;
+        background: #07142c;
+        overflow: hidden;
+      }
+      #time span {
+        display: block;
+        background: var(--aqua);
+        height: 100%;
+        transform-origin: left;
+      }
+      #message {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        width: min(94%, 480px);
+        z-index: 4;
+        background: #05162aee;
+        border: 1px solid var(--edge);
+        padding: 12px 8px;
+        border-radius: 16px;
+        box-shadow: 0 14px 35px #0005;
+        pointer-events: none;
+      }
+      #message b {
+        display: block;
+        font-size: clamp(21px, 5vw, 30px);
+        color: var(--aqua);
+      }
+      #message span {
+        font-size: 15px;
+        color: #e2edfb;
+      }
+      #message.missed b {
+        color: #ff998f;
+      }
+      #beam {
+        position: absolute;
+        height: 0;
+        width: 4px;
+        box-shadow:
+          0 0 15px #55fbff,
+          0 0 5px #89fefe;
+        background: #fff;
+        border-radius: 4px;
+        left: calc(50% - 2px);
+        z-index: 1;
+        transform-origin: bottom;
+        animation: fire 0.19s ease-out both;
+      }
+      @keyframes fire {
+        from {
+          transform: scaleY(0);
+        }
+        to {
+          transform: scaleY(1);
+        }
+      }
+      .spark {
+        position: absolute;
+        z-index: 3;
+        display: block;
+        width: 4px;
+        height: 10px;
+        background: #ffb650;
+        box-shadow: 0 0 12px #ffd046;
+        border-radius: 100%;
+        pointer-events: none;
+      }
+      #controls {
+        padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+        background: linear-gradient(transparent, #030c1ae6 35%);
+        text-align: center;
+      }
+      #answer {
+        display: block;
+        margin: auto;
+        background: #05152ad9;
+        border: 1px solid #70d8e796;
+        font-size: 24px;
+        font-weight: 730;
+        border-radius: 16px;
+        height: 58px;
+        padding: 6px 12px;
+        text-align: center;
+        max-width: 385px;
+        width: 100%;
+        caret-color: var(--aqua);
+        outline-offset: 0;
+      }
+      #answer:focus {
+        outline: none;
+        box-shadow:
+          0 0 0 3px #47e1ff33,
+          0 0 28px #1689b833;
+        border-color: var(--aqua);
+      }
+      #answer[aria-invalid='true'] {
+        border-color: #ffaf75;
+      }
+      #hint {
+        font-size: 12px;
+        color: #c1dcf2;
+        display: block;
+        margin-top: 7px;
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+        overflow: auto;
+        z-index: 5;
+        background: #020b1796;
+        backdrop-filter: blur(7px);
+      }
+      #intro {
+        top: max(56px, calc(46px + env(safe-area-inset-top)));
+        background: transparent;
+        backdrop-filter: none;
+      }
+      .panel {
+        width: min(100%, 460px);
+        text-align: center;
+        padding: clamp(18px, 4vw, 32px);
+        border-radius: 26px;
+        background: linear-gradient(145deg, #102c49f5, #061428f7);
+        border: 1px solid #92d6ff46;
+        box-shadow:
+          inset 0 1px #fff1,
+          0 22px 65px #0006;
+      }
+      #intro .panel {
+        background: linear-gradient(#061a3144, #081c35dd 58%, #051629ed);
+        border: none;
+        box-shadow: none;
+      }
+      #hero {
+        width: clamp(95px, 21dvh, 192px);
+        margin: 0 auto 12px;
+        filter: drop-shadow(0 14px 24px #00d9ffa1);
+        animation: drift 4s ease-in-out infinite;
+      }
+      @keyframes drift {
+        50% {
+          transform: translateY(-6px) rotate(-4deg);
+        }
+      }
+      .tag {
+        font-size: 11px;
+        color: var(--aqua);
+        letter-spacing: 0.2em;
+      }
+      h1,
+      h2 {
+        line-height: 1.04;
+        margin: 8px auto 14px;
+        letter-spacing: -0.055em;
+      }
+      h1 {
+        font-size: clamp(38px, 10vw, 68px);
+        font-weight: 950;
+        font-style: italic;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      h1 span {
+        color: var(--aqua);
+      }
+      h2 {
+        font-size: clamp(30px, 7vw, 40px);
+      }
+      p {
+        margin: 0 auto 18px;
+        color: #d4e4f3;
+        max-width: 345px;
+      }
+      .primary {
+        width: 100%;
+        background: linear-gradient(110deg, #8ffbdb, #46d9fc);
+        box-shadow:
+          inset 0 1px white,
+          0 6px 22px #42e0ff2b;
+        color: #031d2b;
+        font-size: 17px;
+        font-weight: 800;
+        min-height: 48px;
+      }
+      .note {
+        color: var(--muted);
+        margin-top: 12px;
+        display: block;
+        font-size: 12px;
+      }
+      .actions {
+        display: grid;
+        gap: 10px;
+      }
+      .results {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 18px;
+      }
+      .results div {
+        padding: 10px 6px;
+        background: #132c45;
+        border-radius: 14px;
+      }
+      .results b {
+        display: block;
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+      h3 {
+        font-size: 14px;
+        text-align: left;
+      }
+      #review {
+        list-style: none;
+        margin: 0 0 18px;
+        padding: 0;
+        text-align: left;
+      }
+      #review li {
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 0;
+        border-top: 1px solid var(--edge);
+        gap: 8px;
+      }
+      #review b {
+        color: var(--aqua);
+      }
+      #summary .panel {
+        margin-block: auto;
+      }
+      @container (height < 270px) {
+        #ship,
+        #target {
+          width: clamp(32px, 22cqh, 60px);
+        }
+        #question {
+          padding: 3px 12px;
+          font-size: 17px;
+        }
+      }
+      @media (max-height: 560px) {
+        #hero {
+          width: 68px;
+          margin: 0;
+        }
+        header {
+          padding-block: 5px;
+        }
+        #intro {
+          top: 44px;
+          padding-block: 4px;
+        }
+        #intro .panel {
+          padding: 13px;
+        }
+        h1 {
+          font-size: 36px;
+        }
+        p {
+          font-size: 13px;
+          margin-bottom: 12px;
+        }
+        #controls {
+          padding-block: 6px;
+        }
+        #answer {
+          height: 43px;
+          font-size: 19px;
+        }
+        #hint {
+          margin-top: 3px;
+          font-size: 10px;
+        }
+        .stat b,
+        #hearts {
+          font-size: 15px;
+        }
+        #pause {
+          width: 35px;
+          height: 35px;
+        }
+        small {
+          font-size: 9px;
+        }
+      }
+      @media (max-height: 340px) {
+        #hero,
+        #hint {
+          display: none;
+        }
+        #controls {
+          padding-block: 4px;
+        }
+        #answer {
+          height: 37px;
+        }
+      }
+      @media (max-width: 360px) {
+        small {
+          font-size: 8px;
+          letter-spacing: 0.04em;
+        }
+        .stat {
+          min-width: 26px;
+        }
+        #hearts {
+          min-width: 43px;
+          font-size: 14px;
+          letter-spacing: 1px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      width="0"
+      height="0"
+      style="position: absolute"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="alloy">
+          <stop stop-color="#225e83" />
+          <stop offset=".3" stop-color="#fbffff" />
+          <stop offset=".5" stop-color="#98dafa" />
+          <stop offset=".75" stop-color="#4d94c2" />
+          <stop offset="1" stop-color="#173b67" />
+        </linearGradient>
+        <linearGradient id="flame" x2="0" y2="1">
+          <stop stop-color="white" />
+          <stop offset=".3" stop-color="#58fbff" />
+          <stop offset="1" stop-color="#328cff" stop-opacity="0" />
+        </linearGradient>
+        <path id="wing" d="M55 32 8 73 4 87 52 69 47 86 31 100 31 106 58 101 60 42Z" />
+        <symbol id="jet" viewBox="0 0 120 120">
+          <path fill="url(#flame)" d="M46 95 52 126 57 95M63 95 68 126 74 95" />
+          <g stroke="#beeaff" stroke-width="1" fill="url(#alloy)">
+            <use href="#wing" />
+            <use href="#wing" transform="translate(120) scale(-1 1)" />
+          </g>
+          <path
+            fill="currentColor"
+            d="M8 74 47 47 43 56 6 81ZM112 74 73 47 77 56 114 81ZM32 101 44 90 43 97 31 105ZM88 101 76 90 77 97 89 105Z"
+          />
+          <path fill="#164666" d="M39 56 54 40 66 40 81 56 73 97 47 97Z" />
+          <path fill="url(#alloy)" d="M60 1Q47 25 49 56L55 96H65L71 56Q73 25 60 1Z" />
+          <path
+            fill="#0b233e"
+            stroke="currentColor"
+            stroke-width="2"
+            d="M60 21Q50 37 56 49H64Q70 37 60 21Z"
+          />
+          <path fill="#fff" d="M60 24 57 39 61 34Z" />
+          <path fill="currentColor" d="M60 50 63 78 60 91 57 78Z" />
+          <path fill="#041d32" stroke="#c0e4ff" d="M48 89 44 60 53 83 54 94ZM72 89 76 60 67 83 66 94Z" />
+          <path stroke="currentColor" stroke-width="3.5" d="M46 96h10m8 0h10" />
+        </symbol>
+      </defs>
+    </svg>
+    <main id="app">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <header>
+        <div class="home" id="home">
+          <a id="back" href="./#/games">‹ Games</a><label>Best <span id="best">0</span></label>
+        </div>
+        <div class="hud" id="hud" hidden>
+          <div class="stat"><small>Level</small><b id="level">1</b></div>
+          <div class="stat"><small>Kills</small><b id="kills">0</b></div>
+          <div class="stat"><small>Streak</small><b id="streak">0</b></div>
+          <div class="stat"><small>Score</small><b id="score">0</b></div>
+          <div class="stat"><small>Lives</small><b id="hearts">♥♥♥</b></div>
+          <button id="pause" aria-label="Pause game">
+            <svg width="18" height="18" viewBox="0 0 20 20">
+              <path d="M6 3v14m8-14v14" stroke="currentColor" stroke-width="4" />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div id="time" hidden><span></span></div>
+      <div id="field" hidden>
+        <div id="target">
+          <svg aria-hidden="true"><use href="#jet" /></svg>
+          <div id="question" aria-live="polite"></div>
+        </div>
+        <div id="ship" style="color: #84fff3">
+          <svg aria-hidden="true"><use href="#jet" /></svg>
+        </div>
+        <div id="beam" hidden></div>
+        <div id="message" role="status" hidden><b></b><span></span></div>
+      </div>
+      <form id="controls" hidden>
+        <input
+          id="answer"
+          type="text"
+          inputmode="numeric"
+          enterkeyhint="done"
+          pattern="[0-9]*"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="Type answer"
+          aria-label="Answer"
+        />
+        <span id="hint">Correct answers fire automatically</span>
+      </form>
+      <section class="overlay" id="intro">
+        <div class="panel">
+          <svg viewBox="0 0 120 120" id="hero" style="color: #84fff3" aria-hidden="true">
+            <use href="#jet" />
+          </svg>
+          <div class="tag">Banking maths · Survival</div>
+          <h1>Sky <span>Strike</span></h1>
+          <p>
+            Type the answer to shoot down each fighter. Every five kills raises your level. You have three
+            lives.
+          </p>
+          <button class="primary" id="start">Start flight</button>
+          <span class="note">Use your device keyboard · No timer while paused</span>
+        </div>
+      </section>
+      <section class="overlay" id="paused" hidden>
+        <div class="panel">
+          <div class="tag">Flight paused</div>
+          <h2>Take a breather</h2>
+          <p id="pauseInfo"></p>
+          <div class="actions">
+            <button id="resume" class="primary">Resume</button
+            ><button id="end">End flight &amp; review</button>
+          </div>
+        </div>
+      </section>
+      <section class="overlay" id="summary" hidden>
+        <div class="panel">
+          <div class="tag" id="resultTitle">Flight complete</div>
+          <h2 id="resultHeading"></h2>
+          <p id="flightStats"></p>
+          <div class="results">
+            <div><small>Score</small><b id="total"></b></div>
+            <div><small>Best score</small><b id="record"></b></div>
+            <div><small>Accuracy</small><b id="accuracy"></b></div>
+            <div><small>Avg / question</small><b id="average"></b></div>
+          </div>
+          <h3>Missed questions</h3>
+          <ul id="review"></ul>
+          <div class="actions">
+            <button class="primary" id="again">Fly again</button
+            ><a href="./#/games" id="leave" style="justify-content: center">Back to games</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const field = $('field'),
+        ship = $('ship'),
+        enemy = $('target'),
+        answer = $('answer'),
+        message = $('message');
+      const touch = matchMedia('(pointer:coarse), (max-width:767px)').matches;
+      const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+      let best = 0;
+      try {
+        best = Number(localStorage.getItem('sky-strike.best.v1')) || 0;
+      } catch {}
+      $('best').textContent = best;
+      if (location.protocol === 'file:') {
+        $('back').hidden = true;
+        $('leave').textContent = 'Main menu';
+        $('leave').onclick = (e) => {
+          e.preventDefault();
+          location.reload();
+        };
+      }
+      const sky = $('sky'),
+        ctx = sky.getContext('2d');
+      let W, H;
+      function resize() {
+        const area = window.visualViewport;
+        W = innerWidth;
+        H = Math.round(area?.height || innerHeight);
+        $('app').style.setProperty('--height', H + 'px');
+        $('app').style.setProperty('--top', (area?.offsetTop || 0) + 'px');
+        const ratio = Math.min(devicePixelRatio || 1, touch ? 1 : 1.6);
+        sky.width = W * ratio;
+        sky.height = H * ratio;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        paintSky(performance.now());
+      }
+      const stars = Array.from({ length: 100 }, () => [Math.random(), Math.random(), Math.random()]);
+      const clouds = Array.from({ length: 16 }, (_, i) => [
+        (i % 2 ? 0.77 : 0.03) + Math.random() * 0.2,
+        Math.random(),
+        40 + Math.random() * 140,
+      ]);
+      function paintSky(t) {
+        ctx.clearRect(0, 0, W, H);
+        for (const [x, y, s] of stars) {
+          ctx.fillStyle = 'rgba(190,235,255,' + (0.13 + s * 0.5) + ')';
+          ctx.fillRect(x * W, (y * H + t * (0.012 + s * 0.02)) % H, 1 + s, 1 + s * 3);
+        }
+        const x = 0.76 * W,
+          y = 0.25 * H,
+          r = Math.min(W, H) * 0.105;
+        const glow = ctx.createRadialGradient(x, y, 1, x, y, r * 3.8);
+        glow.addColorStop(0, '#fff7d6a8');
+        glow.addColorStop(0.28, '#ffab7c59');
+        glow.addColorStop(1, '#ff889000');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#fff5d2c9';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        for (let layer = 0; layer < 4; layer++) {
+          const baseline = H * (0.59 + layer * 0.11);
+          ctx.fillStyle = ['#386192a0', '#1b446b', '#0e2c4e', '#081d34'][layer];
+          ctx.beginPath();
+          ctx.moveTo(0, H);
+          for (let i = 0; i <= 100; i++) {
+            const phase = i * 0.16 + layer * 4;
+            ctx.lineTo(
+              (i * W) / 100,
+              baseline +
+                H * (0.063 * Math.sin(phase) + 0.016 * Math.cos(phase * 3) + 0.008 * Math.sin(i * 1.21)),
+            );
+          }
+          ctx.lineTo(W, H);
+          ctx.closePath();
+          ctx.fill();
+        }
+        for (const [x0, y0, s] of clouds) {
+          const x = x0 * W,
+            y = ((y0 * (H + 300) + t * (s * 0.00012)) % (H + 300)) - 150;
+          const fog = ctx.createRadialGradient(x, y, 0, x, y, s);
+          fog.addColorStop(0, '#d2f4ff26');
+          fog.addColorStop(1, '#bfeaff00');
+          ctx.fillStyle = fog;
+          ctx.fillRect(x - s, y - s, s * 2, s * 2);
+        }
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      window.visualViewport?.addEventListener('resize', resize);
+      window.visualViewport?.addEventListener('scroll', resize);
+
+      const rand = (lo, hi) => Math.floor(Math.random() * (hi - lo + 1)) + lo;
+      const pick = (values) => values[rand(0, values.length - 1)];
+      const times = (a, b) => [a + ' × ' + b, a * b];
+      const plus = (a, b) => [a + ' + ' + b, a + b];
+      const percent = (p, n) => [p + '% of ' + n, (p * n) / 100];
+      function question(level, index) {
+        const k = index % 5;
+        if (level === 1)
+          return [
+            times(rand(3, 9), rand(3, 9)),
+            plus(rand(12, 49), rand(10, 49)),
+            percent(pick([10, 20, 40, 50]), rand(2, 9) * 50),
+            times(rand(2, 10), rand(2, 9)),
+            plus(rand(11, 45), rand(15, 44)),
+          ][k];
+        if (level === 2) {
+          const a = rand(110, 189),
+            b = rand(36, 98),
+            c = rand(4, 12),
+            d = rand(7, 22);
+          return [
+            times(rand(12, 19), rand(4, 8)),
+            [a + ' − ' + b, a - b],
+            [c * d + ' ÷ ' + c, d],
+            percent(25, rand(12, 32) * 20),
+            times(rand(13, 21), rand(3, 9)),
+          ][k];
+        }
+        if (level === 3) {
+          const n = rand(12, 29);
+          return [
+            times(rand(32, 69), rand(4, 9)),
+            [n + '²', n * n],
+            percent(35, rand(12, 33) * 20),
+            plus(rand(122, 689), rand(130, 599)),
+            times(rand(51, 98), rand(5, 9)),
+          ][k];
+        }
+        if (level === 4) {
+          const n = rand(15, 42),
+            a = rand(12, 44),
+            b = rand(5, 16),
+            c = rand(3, 9);
+          return [
+            times(rand(24, 47), rand(13, 28)),
+            ['√' + n * n, n],
+            [a + ' + ' + b + ' × ' + c, a + b * c],
+            ['(' + a + ' + ' + b + ') × ' + c, (a + b) * c],
+            [a * b + ' ÷ ' + b + ' + ' + c, a + c],
+          ][k];
+        }
+        const n = rand(4, Math.min(25, level + 9)),
+          a = rand(116, 388),
+          b = rand(70, 220);
+        return [
+          percent(12.5, rand(24, 145) * 8),
+          ['∛' + n ** 3, n],
+          [a + '.7 + ' + b + '.6 ≈', a + b + 1],
+          percent(12.5, rand(15, 110) * 8),
+          [a + '.8 − ' + (b % 100) + '.2 ≈', a - (b % 100) + 1],
+        ][k];
+      }
+      let state = 'menu',
+        kills,
+        lives,
+        streak,
+        peak,
+        score,
+        level,
+        misses,
+        totalMs,
+        problem,
+        since,
+        deadline,
+        held,
+        pausedAt,
+        resumeState,
+        outcome,
+        prior,
+        spawn,
+        hitPosition;
+      function hud() {
+        for (const [key, v] of Object.entries({ kills, level, streak, score })) $(key).textContent = v;
+        $('hearts').textContent = '♥'.repeat(lives) + '♡'.repeat(3 - lives);
+        $('hearts').setAttribute('aria-label', lives + ' lives');
+      }
+      function next(t) {
+        state = 'flight';
+        since = t;
+        outcome = null;
+        spawn = rand(-1, 1);
+        const index = kills + misses.length;
+        problem = question(level, index);
+        for (let i = 0; i < 4 && problem[0] === prior; i++) problem = question(level, index);
+        prior = problem[0];
+        deadline = [0, 20000, 23000, 26000, 30000][level] || Math.max(20000, 32000 - (level - 5) * 700);
+        message.hidden = true;
+        enemy.hidden = false;
+        $('beam').hidden = true;
+        $('question').textContent = problem[0];
+        $('hint').textContent = problem[0].includes('≈')
+          ? 'Round the final answer to the nearest whole number'
+          : 'Correct answers fire automatically';
+        answer.value = '';
+        answer.removeAttribute('aria-invalid');
+        move(0);
+      }
+      let frameId;
+      function wake() {
+        if (!frameId) frameId = requestAnimationFrame(frame);
+      }
+      function begin() {
+        wake();
+        kills = streak = peak = score = totalMs = 0;
+        lives = 3;
+        level = 1;
+        misses = [];
+        prior = '';
+        for (const key of ['intro', 'home', 'paused', 'summary']) $(key).hidden = true;
+        for (const key of ['hud', 'field', 'time', 'controls']) $(key).hidden = false;
+        answer.disabled = false;
+        hud();
+        next(performance.now());
+        answer.focus({ preventScroll: true });
+      }
+      function move(progress) {
+        const w = field.clientWidth;
+        const radius = enemy.offsetHeight / 2;
+        const start = $('question').offsetHeight + 6;
+        const top = ship.offsetTop - radius * 1.5;
+        hitPosition = start + Math.max(0, top - start) * progress;
+        const drift = reduced
+          ? 0
+          : Math.max(0, Math.min((w - $('question').offsetWidth) / 2 - 12, w * 0.16)) *
+            Math.sin(progress * Math.PI * 2 + spawn) *
+            Math.sin(progress * Math.PI);
+        enemy.style.transform = 'translate3d(calc(-50% + ' + drift + 'px),' + hitPosition + 'px,0)';
+        const line = $('time').firstElementChild;
+        line.style.transform = 'scaleX(' + (1 - progress) + ')';
+        line.style.background = progress > 0.8 ? '#ff856c' : 'var(--aqua)';
+      }
+      function explode() {
+        if (reduced) return;
+        for (let i = 0; i < 24; i++) {
+          const el = document.createElement('i');
+          el.className = 'spark';
+          el.style.left = enemy.offsetLeft + outcome.x + 'px';
+          el.style.top = outcome.y + 'px';
+          field.append(el);
+          const a = (i * Math.PI) / 12,
+            d = rand(28, 110);
+          el.animate(
+            [
+              { transform: 'scale(1.4)' },
+              {
+                transform:
+                  'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) rotate(' + a + 'rad)',
+                opacity: 0,
+              },
+            ],
+            { duration: rand(300, 620), easing: 'ease-out' },
+          ).onfinish = () => el.remove();
+        }
+      }
+      function resolve(correct, t) {
+        if (state !== 'flight') return;
+        if (t - since >= deadline) correct = false;
+        totalMs += Math.min(deadline, t - since);
+        const e = enemy.getBoundingClientRect(),
+          f = field.getBoundingClientRect();
+        const x = e.left + e.width / 2 - (f.left + f.width / 2),
+          y = e.top + e.height / 2 - f.top;
+        const up = correct && (kills + 1) % 5 === 0;
+        let detail = problem[0] + ' ' + (problem[0].includes('≈') ? '' : '= ') + problem[1];
+        if (correct) {
+          kills++;
+          streak++;
+          peak = Math.max(peak, streak);
+          const gain = 100 * level + Math.min(streak - 1, 10) * 10;
+          score += gain;
+          if (up) level++;
+          detail += '  ·  +' + gain;
+          const beam = $('beam'),
+            v = ship.offsetTop - y;
+          beam.style.height = Math.max(0, Math.hypot(v, x)) + 'px';
+          beam.style.bottom = field.clientHeight - ship.offsetTop + 'px';
+          beam.style.rotate = Math.atan2(x, v) + 'rad';
+          beam.hidden = false;
+        } else {
+          misses.push({ text: problem[0], answer: problem[1] });
+          lives--;
+          streak = 0;
+        }
+        outcome = { correct, up, detail, x, y, shown: false };
+        state = 'feedback';
+        since = t;
+        held = correct ? (up ? 1700 : 860) : 2800;
+        answer.value = '';
+        hud();
+      }
+      function feedback(t) {
+        if (!outcome.shown && t - since >= (outcome.correct ? 185 : 0)) {
+          outcome.shown = true;
+          explode();
+          enemy.hidden = true;
+          $('beam').hidden = true;
+          message.hidden = false;
+          message.classList.toggle('missed', !outcome.correct);
+          message.firstElementChild.textContent = outcome.up
+            ? 'Level up · ' + level
+            : outcome.correct
+              ? 'Direct hit'
+              : 'Missed · −1 life';
+          message.lastElementChild.textContent = outcome.detail;
+        }
+        if (t - since >= held) {
+          if (lives) next(t);
+          else finish();
+        }
+      }
+      function pauseGame() {
+        if (state !== 'flight' && state !== 'feedback') return;
+        pausedAt = performance.now();
+        resumeState = state;
+        state = 'paused';
+        answer.blur();
+        answer.disabled = true;
+        $('pause').disabled = true;
+        $('pauseInfo').textContent = 'Level ' + level + ' · ' + kills + ' kills · ' + score + ' points';
+        $('paused').hidden = false;
+        $('resume').focus();
+      }
+      function resumeGame() {
+        if (state !== 'paused') return;
+        since += performance.now() - pausedAt;
+        state = resumeState;
+        wake();
+        $('paused').hidden = true;
+        $('pause').disabled = false;
+        answer.disabled = false;
+        answer.focus({ preventScroll: true });
+      }
+      function finish() {
+        state = 'summary';
+        answer.blur();
+        $('pause').disabled = false;
+        for (const key of ['controls', 'time', 'field', 'hud', 'paused']) $(key).hidden = true;
+        $('home').hidden = false;
+        const n = kills + misses.length;
+        $('resultTitle').textContent = score > best ? 'New personal best' : 'Flight report';
+        $('resultHeading').textContent = lives ? 'Flight ended' : 'Out of lives';
+        $('flightStats').textContent = 'Level ' + level + ' · ' + kills + ' kills · Best streak ' + peak;
+        best = Math.max(best, score);
+        try {
+          localStorage.setItem('sky-strike.best.v1', String(best));
+        } catch {}
+        $('total').textContent = score;
+        $('record').textContent = $('best').textContent = best;
+        $('accuracy').textContent = n ? Math.round((kills * 100) / n) + '%' : '—';
+        $('average').textContent = n ? (totalMs / n / 1000).toFixed(1) + 's' : '—';
+        const list = $('review');
+        list.replaceChildren();
+        if (!misses.length) list.textContent = 'No missed questions.';
+        for (const m of misses) {
+          const item = document.createElement('li'),
+            value = document.createElement('b');
+          value.textContent = m.answer;
+          item.append(m.text, value);
+          list.append(item);
+        }
+        $('summary').hidden = false;
+        $('summary').scrollTop = 0;
+        $('again').focus({ preventScroll: true });
+      }
+      answer.oninput = () => {
+        if (state !== 'flight') {
+          answer.value = '';
+          return;
+        }
+        answer.value = answer.value.replace(/\D/g, '').slice(0, 7);
+        answer.removeAttribute('aria-invalid');
+        if (answer.value !== '' && Number(answer.value) === problem[1]) resolve(true, performance.now());
+      };
+      $('controls').onsubmit = (e) => {
+        e.preventDefault();
+        if (state === 'flight' && answer.value !== '') {
+          if (Number(answer.value) === problem[1]) resolve(true, performance.now());
+          else {
+            answer.setAttribute('aria-invalid', 'true');
+            answer.select();
+            $('hint').textContent = 'Try again before the plane reaches you';
+          }
+        }
+      };
+      $('start').onclick = $('again').onclick = begin;
+      $('pause').onclick = pauseGame;
+      $('resume').onclick = resumeGame;
+      $('end').onclick = finish;
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !e.repeat) {
+          if (state === 'paused') resumeGame();
+          else pauseGame();
+        }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) pauseGame();
+      });
+      window.addEventListener('pagehide', pauseGame);
+      let lastPaint = 0;
+      function frame(t) {
+        frameId = 0;
+        if (state !== 'flight' && state !== 'feedback') return;
+        if (!reduced && t - lastPaint >= (touch ? 100 : 40)) {
+          paintSky(t);
+          lastPaint = t;
+        }
+        if (state === 'flight') {
+          const elapsed = Math.max(0, t - since);
+          move(Math.min(1, elapsed / deadline));
+          if (elapsed >= deadline) resolve(false, t);
+        } else if (state === 'feedback') feedback(t);
+        wake();
+      }
+    </script>
+  </body>
+</html>

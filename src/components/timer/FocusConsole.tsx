@@ -1,6 +1,6 @@
 import { useGlide } from '@/components/ui/useGlide';
 import { lazy, Suspense } from 'react';
-import { useSceneMotion } from '@/hooks/useSceneMotion';
+import { useLightEffects, useSceneMotion } from '@/hooks/useSceneMotion';
 import { useTheme } from '@/features/theme/useTheme';
 import { useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -150,7 +150,8 @@ function Dial({
 
 const Spiral = lazy(() => import('@/components/ui/LineSpiral'));
 function AmbientSpiral() {
-  const motion = useSceneMotion();
+  const lite = useLightEffects();
+  const motion = useSceneMotion() && !lite;
   const { resolved } = useTheme();
   return motion ? (
     <div aria-hidden="true" className="timer-spiral">
@@ -202,9 +203,17 @@ interface ConsoleProps {
   subjects: Subject[];
   onTaskChange: (id: string | null) => void;
   preferredTaskId: string | null;
+  clockRequest?: string;
 }
 
-export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredTaskId }: ConsoleProps) {
+export function FocusConsole({
+  tasks,
+  topics,
+  subjects,
+  onTaskChange,
+  preferredTaskId,
+  clockRequest,
+}: ConsoleProps) {
   const { user } = useAuth();
   const timer = useTimer();
   const { data: settings } = useSettings();
@@ -224,6 +233,7 @@ export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredT
     timer,
     options,
     preferredTaskId,
+    clockRequest,
   );
   const subject = subjects.find((s) => s.id === task?.subject_id);
   const topic = topics.find((t) => t.id === task?.topic_id);
@@ -468,9 +478,8 @@ export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredT
                   </span>
                 </p>
                 <p className="text-xs leading-relaxed text-muted">
-                  {timer.pomodoro.focus} min focus · {timer.pomodoro.short} min break. Every fourth block
-                  earns a {timer.pomodoro.long} min break. Cycles continue automatically while the app is
-                  open.
+                  {timer.pomodoro.focus} min focus · {timer.pomodoro.short} min break. Every fourth block earns
+                  a {timer.pomodoro.long} min break. Cycles continue automatically while the app is open.
                 </p>
               </>
             ) : (
@@ -499,9 +508,7 @@ export function FocusConsole({ tasks, topics, subjects, onTaskChange, preferredT
           <DialogTitle className="relative max-w-xl px-6">
             {onBreak ? 'Rest your eyes' : (task?.activity_name ?? 'Focus timer')}
           </DialogTitle>
-          <DialogDescription className="relative">
-            {topic?.name || subject?.name || caption}
-          </DialogDescription>
+          <DialogDescription className="relative">{topic?.name || subject?.name || caption}</DialogDescription>
           {dial}
           {controls}
         </DialogContent>

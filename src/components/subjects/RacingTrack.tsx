@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useSceneMotion } from '@/hooks/useSceneMotion';
+import { useLightEffects, useSceneMotion } from '@/hooks/useSceneMotion';
 import './racing.css';
 const Hyperspeed = lazy(() => import('@/components/ui/Hyperspeed'));
 
 export function RacingTrack({ score }: { score?: number }) {
   const play = score !== undefined;
-  const motion = useSceneMotion();
+  const lite = useLightEffects();
+  const motion = useSceneMotion() && !lite;
   // Mount the GPU scene after the page has slid into place.
   const [ready, setReady] = useState(play);
   useEffect(() => {
@@ -21,7 +22,40 @@ export function RacingTrack({ score }: { score?: number }) {
     return () => clearTimeout(reset);
   }, [score]);
   return (
-    <div className="racing-track" data-boost={boost} aria-hidden="true">
+    <div
+      className="racing-track"
+      data-boost={boost}
+      data-lite={lite}
+      onPointerDown={
+        lite && !play
+          ? (e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setBoost(true);
+            }
+          : undefined
+      }
+      onPointerMove={
+        lite && !play
+          ? (e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const bounds = e.currentTarget.getBoundingClientRect();
+              e.currentTarget.style.setProperty(
+                '--steer',
+                (e.clientX - bounds.left - bounds.width / 2) * 0.14 + 'px',
+              );
+            }
+          : undefined
+      }
+      onLostPointerCapture={
+        lite && !play
+          ? (e) => {
+              setBoost(false);
+              e.currentTarget.style.removeProperty('--steer');
+            }
+          : undefined
+      }
+      aria-hidden="true"
+    >
       <div className="retro-road" />
       {motion && ready && (
         <Suspense fallback={null}>

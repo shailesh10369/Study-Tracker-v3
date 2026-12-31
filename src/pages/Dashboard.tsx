@@ -1,3 +1,4 @@
+import { useLightEffects } from '@/hooks/useSceneMotion';
 import { StudyNext } from '@/components/dashboard/StudyNext';
 import { formatDuration } from '@/lib/date-utils';
 import { useEffect, useMemo, useState } from 'react';
@@ -32,12 +33,14 @@ import { cn } from '@/lib/utils';
 import type { Task } from '@/types/database.types';
 
 export default function Dashboard() {
+  const lite = useLightEffects();
   const { resolved, palette } = useTheme();
   const { user } = useAuth();
   const { prefs } = usePreferences(user?.id ?? '');
   const [dateKey, setDateKey] = useState<string>(() => getTodayKey());
   const [pinned, setPinned] = useState(false);
   const [now, setNow] = useState<Date>(() => new Date());
+  const [clockRequest, setClockRequest] = useState<string>();
   const [preferredTimerTaskId, setPreferredTimerTaskId] = useState<string | null>(null);
 
   const { data: subjectData } = useSubjectData();
@@ -97,7 +100,10 @@ export default function Dashboard() {
   const isRestDay = Boolean(day?.plan?.is_rest_day && stats.academicCount === 0);
 
   const handleOpenTimer = (task?: Task) => {
-    if (task && !task.is_break) setPreferredTimerTaskId(task.id);
+    if (task && !task.is_break) {
+      setPreferredTimerTaskId(task.id);
+      setClockRequest(crypto.randomUUID());
+    }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.setTimeout(() => {
       document.getElementById('focus-timer')?.scrollIntoView({
@@ -164,12 +170,10 @@ export default function Dashboard() {
           clickEffect={false}
           particleCount={7}
           glowColor={palette === 'bento' ? undefined : resolved === 'dark' ? '#73c9ff' : '#485ee5'}
-          disableAnimations={prefs.motion !== 'Full'}
+          disableAnimations={lite || prefs.motion !== 'Full'}
           items={sections.map((section) => {
             const ids = subjects.filter((s) => section.dbSlugs.includes(s.slug)).map((s) => s.id);
-            const sectionTasks = tasks.filter(
-              (t) => t.subject_id && ids.includes(t.subject_id) && !t.is_break,
-            );
+            const sectionTasks = tasks.filter((t) => t.subject_id && ids.includes(t.subject_id) && !t.is_break);
             const sectionTopics = topics.filter((t) => ids.includes(t.subject_id));
             const done = sectionTopics.filter((t) => t.status === 'completed').length;
             const Icon = section.icon;
@@ -244,7 +248,7 @@ export default function Dashboard() {
                 </h2>
                 <p className="mt-0.5 text-[11px] text-faint">
                   {tasks.length > 0
-                    ? `${stats.academicCount} academic ${stats.academicCount === 1 ? 'session' : 'sessions'} · Tap a task to choose its status${isToday || isFuture ? ' · Drag to reschedule' : ''}`
+                    ? `${stats.academicCount} academic ${stats.academicCount === 1 ? 'session' : 'sessions'} · Tick to complete · Tap a task for options${isToday || isFuture ? ' · Drag to reschedule' : ''}`
                     : 'No activities scheduled'}
                 </p>
               </div>
@@ -313,7 +317,11 @@ export default function Dashboard() {
           <div className="xl:sticky xl:top-20">
             <FocusTimerPanel
               tasks={tasks}
-              onTaskChange={setPreferredTimerTaskId}
+              clockRequest={clockRequest}
+              onTaskChange={(id) => {
+                setClockRequest(undefined);
+                setPreferredTimerTaskId(id);
+              }}
               preferredTaskId={preferredTimerTaskId}
             />
             {isToday && (

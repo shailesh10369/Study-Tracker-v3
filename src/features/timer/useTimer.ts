@@ -47,7 +47,7 @@ export interface StartTimerOptions {
  * writes to Supabase on meaningful events only (start, pause, resume, finish,
  * reset), never every second.
  */
-export function useTimer(autoRun = false) {
+export function useTimer(autoRun = false, tickDisplay = true) {
   const { user } = useAuth();
   const userId = user?.id ?? '';
   const queryClient = useQueryClient();
@@ -110,7 +110,7 @@ export function useTimer(autoRun = false) {
 
   // Tick only while a timer is running. Paused timers need no interval.
   useEffect(() => {
-    if (!timerState || timerState.status !== 'running') return;
+    if ((!autoRun && !tickDisplay) || !timerState || timerState.status !== 'running') return;
     const tick = () => {
       if (autoRun || !document.hidden) setNowMs(Date.now());
     };
@@ -121,7 +121,7 @@ export function useTimer(autoRun = false) {
       document.removeEventListener('visibilitychange', tick);
       window.clearInterval(id);
     };
-  }, [timerState, autoRun]);
+  }, [timerState, autoRun, tickDisplay]);
 
   const elapsedSeconds = useMemo(() => {
     return elapsedAt(timerState, nowMs);

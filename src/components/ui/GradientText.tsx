@@ -3,6 +3,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { useLightEffects } from '@/hooks/useSceneMotion';
 
 type Variant = 'linear' | 'flow' | 'conic';
 
@@ -62,6 +63,7 @@ export default function GradientText({
   className = '',
   style,
 }: GradientTextProps) {
+  const lite = useLightEffects();
   const rootRef = useRef<HTMLSpanElement>(null);
   const settingsRef = useRef<Settings | null>(null);
   const wakeRef = useRef<(() => void) | null>(null);
@@ -84,7 +86,9 @@ export default function GradientText({
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return undefined;
+    // The inline gradient is enough on touch screens. Avoid repainting the
+    // greeting and its blurred copy every frame while the dashboard is idle.
+    if (!root || lite) return undefined;
 
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const state = {
@@ -224,7 +228,7 @@ export default function GradientText({
       root.removeEventListener('pointerleave', onLeave);
       wakeRef.current = null;
     };
-  }, []);
+  }, [lite]);
 
   const loop = [...palette, palette[0]];
 
@@ -245,7 +249,7 @@ export default function GradientText({
         <span className="inline-block [background-image:var(--gt-gradient)] bg-clip-text [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]">
           {children}
         </span>
-        {glow > 0 ? (
+        {glow > 0 && !lite ? (
           <span
             className="absolute inset-0 -z-10 [background-image:var(--gt-gradient)] bg-clip-text [-webkit-background-clip:text] [-webkit-text-fill-color:transparent] [filter:blur(0.3em)_saturate(1.4)] opacity-[var(--gt-glow)] pointer-events-none select-none"
             aria-hidden="true"

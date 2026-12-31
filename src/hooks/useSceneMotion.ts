@@ -14,3 +14,9 @@ export function useSceneMotion() {
   }, []);
   return allowed && !systemReduced;
 }
+
+// Full-screen shaders and mouse tracking add work even when a phone is idle.
+// Keep tap, navigation and timer motion independent of the background budget.
+export function useLightEffects() {
+  return useMediaQuery('(pointer: coarse), (hover: none), (max-width: 767px)');
+}

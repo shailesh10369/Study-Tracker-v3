@@ -22,7 +22,7 @@ export const defaults = {
   mode: 'Mixed',
   seconds: 60,
   start: '12:30',
-  end: '20:00',
+  end: '20:30',
   weekend: true,
   intervals: [1, 3, 7, 14, 30],
   sound: true,

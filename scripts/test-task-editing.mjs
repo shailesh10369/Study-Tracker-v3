@@ -58,14 +58,15 @@ try {
     .getByRole('button', { name: /Change status for Dashboard revision/ })
     .first()
     .waitFor();
-  assert.equal(await page.locator('main .task-hit').count(), 0);
+  assert.ok(await page.locator('main .task-hit').count());
   await page.goto(app);
   await page.getByRole('link', { name: 'Edit timetable' }).click();
   console.log('Dashboard edit passed');
   await button('Edit weekly topics').click();
-  const day = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(
-    new Date(),
-  );
+  const day = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date());
   await dialog.getByLabel(day).fill('Weekly revision');
   await button('Save topics').click();
   await page.getByText('Weekly focus · Weekly revision').first().waitFor();

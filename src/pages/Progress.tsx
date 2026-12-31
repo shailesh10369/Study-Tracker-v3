@@ -1,3 +1,5 @@
+import { useLightEffects } from '@/hooks/useSceneMotion';
+import { scheduledProgress } from '@/lib/scheduledProgress';
 import ShinyText from '@/components/ui/ShinyText';
 import { WaterLevel } from '@/components/ui/WaterLevel';
 import ActivityRibbon from '@/components/ui/ActivityRibbon';
@@ -63,7 +65,6 @@ import {
   formatLongDate,
   formatMonthYear,
   formatShortDate,
-  formatTime12h,
   getDayOfWeek,
   getKolkataMinutes,
   getMonthRange,
@@ -129,6 +130,7 @@ function heatColor(point: DailySeriesPoint | null): string {
 }
 
 export default function Progress() {
+  const lite = useLightEffects();
   const { resolved } = useTheme();
   const { user } = useAuth();
   const { prefs } = usePreferences(user?.id ?? '');
@@ -203,10 +205,7 @@ export default function Progress() {
   const dataStart = firstNeeded < heatStart ? firstNeeded : heatStart;
   const { data: tasks = [], isLoading, isError, error, refetch } = useTasksRange(dataStart, today);
 
-  const restDates = useMemo(
-    () => new Set(plans.filter((p) => p.is_rest_day).map((p) => p.plan_date)),
-    [plans],
-  );
+  const restDates = useMemo(() => new Set(plans.filter((p) => p.is_rest_day).map((p) => p.plan_date)), [plans]);
   const isRestDay = (date: string) => restDates.has(date);
   const dates = useMemo(() => dateKeyRange(range.start, range.end), [range.start, range.end]);
   const heatDates = useMemo(() => dateKeyRange(heatStart, today), [heatStart, today]);
@@ -293,65 +292,7 @@ export default function Progress() {
   }, [rangeTasks, subjectData]);
   const subjectTotalActual = subjectTime.reduce((sum, item) => sum + item.actual, 0);
 
-  // Keep future calendar slots out of recorded values and all KPI denominators.
-  const calendarEnd =
-    period === 'week'
-      ? getWeekRange(today, weekStartsOn).end
-      : period === 'month'
-        ? getMonthRange(today).end
-        : range.end;
-  const upcoming = useMemo(
-    () => (calendarEnd > range.end ? dateKeyRange(addDaysKey(range.end, 1), calendarEnd) : []),
-    [calendarEnd, range.end],
-  );
-  const hoursByDay = useMemo(() => {
-    const totals = new Map<string, Map<string, number>>();
-    for (const t of rangeTasks) {
-      if (t.is_break || t.actual_minutes <= 0) continue;
-      const hours = totals.get(t.scheduled_date) ?? new Map<string, number>();
-      const hour = t.scheduled_start.split(':')[0].padStart(2, '0') + ':00';
-      hours.set(hour, (hours.get(hour) ?? 0) + t.actual_minutes);
-      totals.set(t.scheduled_date, hours);
-    }
-    return totals;
-  }, [rangeTasks]);
-  const completionData = useMemo(
-    () =>
-      series
-        .map((point) => ({
-          label: formatShortDate(point.date),
-          value: round1(point.completionPct),
-          untilMinute: point.date === today ? nowMinutes : 1439,
-          hours: Array.from(hoursByDay.get(point.date) ?? [])
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([time, min]) => formatTime12h(time) + ' · ' + formatDuration(min)),
-          badge: point.isRestDay
-            ? 'Rest day'
-            : point.academicCount
-              ? point.completedCount + '/' + point.academicCount + ' sessions done'
-              : 'No sessions',
-          detail:
-            formatDayAndDate(point.date) +
-            ' · ' +
-            (point.isRestDay
-              ? 'Rest day'
-              : formatDuration(point.actualMinutes) +
-                ' recorded / ' +
-                formatDuration(point.plannedMinutes) +
-                ' planned'),
-        }))
-        .concat(
-          upcoming.map((date) => ({
-            label: formatShortDate(date),
-            value: 0,
-            untilMinute: 1439,
-            hours: [],
-            badge: 'Upcoming',
-            detail: formatDayAndDate(date) + ' · Upcoming',
-          })),
-        ),
-    [series, upcoming, hoursByDay, today, nowMinutes],
-  );
+  const completionData = useMemo(() => scheduledProgress(series, rangeTasks), [series, rangeTasks]);
 
   const week = getWeekRange(range.end, weekStartsOn);
   const weekDays = dateKeyRange(week.start, week.end);
@@ -642,8 +583,8 @@ export default function Progress() {
 
       {todaySummary && todaySummary.isRestDay ? (
         <div className="rounded-xl border border-line bg-surface-2/50 px-4 py-2.5 text-xs text-muted">
-          Today is marked as a rest day, so there are no academic sessions to complete. The heatmap below
-          still shows your wider history.
+          Today is marked as a rest day, so there are no academic sessions to complete. The heatmap below still
+          shows your wider history.
         </div>
       ) : null}
 
@@ -656,7 +597,7 @@ export default function Progress() {
         rowHeight={146}
         radius={18}
         gap={12}
-        disableAnimations={reduceMotion}
+        disableAnimations={lite || reduceMotion}
         items={kpis.map((kpi) => ({
           id: kpi.label,
           content: (
@@ -737,15 +678,21 @@ export default function Progress() {
           className="surface-card min-w-0 p-4 sm:p-5 lg:col-span-7 2xl:col-span-8 lg:order-first"
           aria-label="Daily completion chart"
         >
-          <ActivityRibbon
-            key={period + range.start + range.end}
-            recorded={series.length}
-            data={completionData}
-            width={600}
-            height={234}
-            formatValue={formatCompletion}
-            color={resolved === 'dark' ? '#a99aff' : '#654ad6'}
-          />
+          {completionData.length ? (
+            <ActivityRibbon
+              key={period + range.start + range.end}
+              data={completionData}
+              width={600}
+              height={234}
+              formatValue={formatCompletion}
+              color={resolved === 'dark' ? '#a99aff' : '#654ad6'}
+            />
+          ) : (
+            <div className="py-12 text-center">
+              <h2 className="font-semibold">Daily completion</h2>
+              <p className="mt-2 text-sm text-muted">No scheduled study sessions in this range.</p>
+            </div>
+          )}
         </section>
 
         <StudyTimeBars key={range.start + range.end} series={series} />
@@ -753,10 +700,7 @@ export default function Progress() {
 
       {/* Mock trend + section accuracy */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section
-          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7"
-          aria-label="Mock score trend chart"
-        >
+        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-7" aria-label="Mock score trend chart">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Mock score trend</h2>
@@ -910,10 +854,7 @@ export default function Progress() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Heatmap heatSeries={heatSeries} heatStart={heatStart} today={today} />
 
-        <section
-          className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5"
-          aria-label="Subject-wise study time"
-        >
+        <section className="surface-card min-w-0 p-4 sm:p-5 xl:col-span-5" aria-label="Subject-wise study time">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Subject-wise time</h2>
@@ -941,8 +882,7 @@ export default function Progress() {
                     <div className="mb-1.5 flex items-baseline justify-between gap-3">
                       <span className="truncate text-[12.5px] font-medium text-ink">{item.name}</span>
                       <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-muted">
-                        {formatDuration(item.actual)}{' '}
-                        <span className="text-faint">· {Math.round(share)}%</span>
+                        {formatDuration(item.actual)} <span className="text-faint">· {Math.round(share)}%</span>
                       </span>
                     </div>
                     <ProgressBar
@@ -999,10 +939,7 @@ export default function Progress() {
             {TASK_STATUS_ORDER.map((status) => {
               const meta = TASK_STATUS_META[status];
               const isMissed =
-                status === 'not_done' ||
-                status === 'slept' ||
-                status === 'skipped' ||
-                status === 'distracted';
+                status === 'not_done' || status === 'slept' || status === 'skipped' || status === 'distracted';
               return (
                 <div
                   key={status}
@@ -1097,10 +1034,7 @@ function Heatmap({
   const [heatDate, setHeatDate] = useState('');
   const heatCells = useMemo(() => {
     const startPad = (getDayOfWeek(heatStart) + 6) % 7;
-    const cells: (DailySeriesPoint | null)[] = [
-      ...Array.from({ length: startPad }, () => null),
-      ...heatSeries,
-    ];
+    const cells: (DailySeriesPoint | null)[] = [...Array.from({ length: startPad }, () => null), ...heatSeries];
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
   }, [heatStart, heatSeries]);
@@ -1340,12 +1274,7 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
       </div>
       {(!edges.start || !edges.end) && (
         <div className="study-pan-controls">
-          <button
-            type="button"
-            aria-label="Earlier study days"
-            disabled={edges.start}
-            onClick={() => pan(-1)}
-          >
+          <button type="button" aria-label="Earlier study days" disabled={edges.start} onClick={() => pan(-1)}>
             <ChevronLeft size={16} />
           </button>
           <span>

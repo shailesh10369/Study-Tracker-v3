@@ -11,7 +11,21 @@ if (
   throw new Error('Check .env.cloudflare.local for a Supabase URL, publishable key and root base path.');
 }
 
-await build({ mode, build: { outDir: 'dist-cloudflare' } });
+// This build requires Supabase (validated above). Omit the local-only Postgres
+// worker before Vite emits its WASM/data into the PWA's offline precache.
+await build({
+  mode,
+  plugins: [
+    {
+      name: 'study-tracker-cloud-only',
+      enforce: 'pre',
+      load(id) {
+        if (id.endsWith('/src/lib/localDatabase.ts')) return 'export const localDatabase = null;';
+      },
+    },
+  ],
+  build: { outDir: 'dist-cloudflare' },
+});
 // Serve the current app outside the PWA navigation fallback for email links.
 await mkdir('dist-cloudflare/api/confirm', { recursive: true });
 await copyFile('dist-cloudflare/index.html', 'dist-cloudflare/api/confirm/index.html');

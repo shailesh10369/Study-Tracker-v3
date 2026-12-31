@@ -97,11 +97,6 @@
     padding: 6px;
     line-height: 1.25;
   }
-  .game-setup .lab-stage .lab-action {
-    min-height: 46px;
-    width: 100%;
-    justify-content: center;
-  }
   .round-results .victory-panel {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -458,5 +453,137 @@
   }
   .game-setup .classic-art {
     font-size: 18px;
+  }
+}
+
+.game-launch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+.game-setup .game-launch button {
+  min-height: 44px;
+  padding-inline: clamp(8px, 3vw, 28px);
+  justify-content: center;
+  white-space: nowrap;
+}
+.game-launch .magnetic-launch {
+  flex: 1;
+  max-width: 340px;
+}
+@media (max-width: 480px) {
+  .game-setup .game-launch button {
+    padding-inline: 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+
+body .revision-frame[aria-label='speed drill'][data-expanded='true'] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  z-index: 500;
+}
+body .revision-frame[aria-label='speed drill']::backdrop {
+  background: rgb(var(--bg));
+}
+@media (max-width: 760px) {
+  .game-setup .game-launch {
+    margin-block: 10px !important;
+    gap: 8px;
+  }
+  .game-setup .arcade-picker {
+    margin-top: 10px !important;
+  }
+  .math-lab .revision-frame[data-expanded='true'] .game-run:has(.drill-pad) .playfield {
+    height: clamp(130px, calc(100dvh - 390px), 405px);
+    min-height: 130px;
+  }
+}
+
+.sky-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px clamp(10px, 2vw, 22px);
+  background:
+    radial-gradient(ellipse at 90% 140%, #18587477, transparent 55%), linear-gradient(115deg, #102546, #101c35);
+  color: #edfaff;
+  border-block: 1px solid #68beff33;
+  transition: filter 0.3s;
+}
+.sky-link:hover {
+  filter: brightness(1.18);
+}
+.sky-link > span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #39e2ef18;
+  border: 1px solid #4ddce540;
+  border-radius: 12px;
+  color: #76fff0;
+}
+.sky-link > div {
+  flex: 1;
+  font-size: 14px;
+}
+.sky-link small {
+  display: block;
+  color: #abcbe5;
+  font-size: 11px;
+}
+.sky-link svg {
+  transition: transform 0.32s;
+}
+.sky-link:hover svg {
+  transform: translate(2px, -2px);
+}
+@media (max-width: 360px) {
+  .sky-link {
+    gap: 7px;
+  }
+  .sky-link small {
+    font-size: 10px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 530px) {
+  .math-lab .revision-frame[data-expanded='true'] .drill-metrics {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .math-lab .revision-frame[data-expanded='true'] .drill-metrics > div {
+    padding: 4px 6px;
+  }
+  .math-lab .revision-frame[data-expanded='true'] .drill-metrics strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 480px) and (max-height: 680px) {
+  .math-lab .revision-frame[data-expanded='true'] .game-run:has(.drill-pad) .playfield {
+    height: clamp(118px, calc(100dvh - 428px), 244px);
+  }
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .game-setup .game-tile *,
+  .game-setup .game-tile::before,
+  .game-setup .game-tile::after {
+    animation: none;
   }
 }

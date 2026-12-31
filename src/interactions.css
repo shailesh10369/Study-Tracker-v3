@@ -59,11 +59,11 @@ body *::-webkit-scrollbar {
     translate: 8px 0;
   }
 }
-.task-face button[aria-label^='Change status'] svg,
+.task-face button[role='checkbox'] svg,
 .squash-switch span {
   transition: transform 0.25s cubic-bezier(0.25, 1.45, 0.44, 1);
 }
-.task-face button[aria-label^='Change status']:hover svg {
+.task-face button[role='checkbox']:hover svg {
   transform: scale(1.13);
   filter: drop-shadow(0 1px 5px rgb(var(--accent) / 0.33));
 }

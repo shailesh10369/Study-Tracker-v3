@@ -11,11 +11,17 @@ export function topicGroup(subject: Pick<Subject, 'slug' | 'id'>) {
 }
 
 // Weekday numbers in the planner start on Sunday, subject rotations start on Monday.
-// Only explicit overrides appear on tasks. Defaults are suggestions in the subject guide.
+// A timetable can opt a session into the subject rotation. Explicit edits take priority.
 export function weeklyTopicFor(
   subject: Pick<Subject, 'slug' | 'id'> | undefined,
   day: number,
   topics: WeeklyTopics,
+  key?: string | null,
 ) {
-  return subject ? topics[topicGroup(subject)]?.[(day + 6) % 7] : undefined;
+  if (!subject) return undefined;
+  const group = topicGroup(subject);
+  const dayIndex = (day + 6) % 7;
+  const value = topics[group]?.[dayIndex];
+  if (value !== undefined || (key !== 'maths_focus' && key !== 'reasoning_focus')) return value;
+  return SUBJECT_SECTIONS.find((section) => section.slug === group)?.rotation[dayIndex];
 }

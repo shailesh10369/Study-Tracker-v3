@@ -41,5 +41,7 @@ export const supabase: SupabaseClient | null = supabaseConfig.configured
   : null;
 
 export function requireSupabase(): SupabaseClient {
-  return supabase ?? localDatabase;
+  const client = supabase ?? localDatabase;
+  if (!client) throw new Error('Study Tracker requires a configured database.');
+  return client;
 }

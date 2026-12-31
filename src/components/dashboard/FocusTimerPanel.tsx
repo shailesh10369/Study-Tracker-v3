@@ -10,6 +10,7 @@ import { PillTabs } from '@/components/ui/pill-tabs';
 import { ProgressBar } from '@/components/ui/progress';
 import { FlipClock } from '@/components/timer/FlipClock';
 import { useTimer } from '@/features/timer/useTimer';
+import { useLightEffects } from '@/hooks/useSceneMotion';
 import { useTimerSetup } from '@/features/timer/useTimerSetup';
 import { ResetTimerButton } from '@/components/timer/ResetTimerButton';
 import { formatClock, formatDuration, formatTime12h } from '@/lib/date-utils';
@@ -20,6 +21,7 @@ interface FocusTimerPanelProps {
   tasks: Task[];
   onTaskChange: (id: string | null) => void;
   preferredTaskId: string | null;
+  clockRequest?: string;
   /** `panel` is the compact Dashboard card. `full` is the Timer page hero. */
   variant?: 'panel' | 'full';
 }
@@ -48,10 +50,12 @@ export function FocusTimerPanel({
   tasks,
   onTaskChange,
   preferredTaskId,
+  clockRequest,
   variant = 'panel',
 }: FocusTimerPanelProps) {
   const timer = useTimer();
-  const reduceMotion = useReducedMotion() ?? false;
+  const lightEffects = useLightEffects();
+  const reduceMotion = useReducedMotion() || lightEffects;
   const full = variant === 'full';
 
   const academicTasks = useMemo(
@@ -72,7 +76,7 @@ export function FocusTimerPanel({
     toggle: toggleClock,
     id: selectedTaskId,
     task: selectedTask,
-  } = useTimerSetup(timer, academicTasks, preferredTaskId);
+  } = useTimerSetup(timer, academicTasks, preferredTaskId, clockRequest);
   const mode = activeMode;
   const countdownMinutes = valid ? Number(countdownText) : 0;
   const activePhase: TimerPhase = timer.isIdle ? 'focus' : (timer.state?.phase ?? 'focus');
@@ -175,7 +179,11 @@ export function FocusTimerPanel({
                     }
                   : undefined
               }
-              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+              transition={{
+                duration: 2.2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
             >
               <Timer className={full ? 'h-[18px] w-[18px]' : 'h-4 w-4'} />
             </motion.span>
@@ -210,9 +218,7 @@ export function FocusTimerPanel({
                     : 'border-line bg-surface-2 text-muted',
               )}
             >
-              {timer.isRunning ? (
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
-              ) : null}
+              {timer.isRunning ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" /> : null}
               {timerStatus}
             </span>
             {!timer.isIdle ? (
@@ -243,7 +249,10 @@ export function FocusTimerPanel({
                       </button>
                     </div>
                     {activeMode !== 'stopwatch' && (
-                      <ProgressBar value={shownProgress} className="focus-strip max-w-md" />
+                      <ProgressBar
+                        value={shownProgress}
+                        className={cn('focus-strip max-w-md', timer.isRunning && 'is-running')}
+                      />
                     )}
                     <div className="flex gap-2">
                       <Button
@@ -267,7 +276,7 @@ export function FocusTimerPanel({
             ) : null}
             {!full && timer.isIdle ? (
               <Link
-                to="/timer"
+                to={selectedTaskId ? '/timer?task=' + selectedTaskId : '/timer'}
                 title="Open the full Timer page"
                 aria-label="Open the full Timer page"
                 className="focus-ring grid h-8 w-8 place-items-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-ink"
@@ -333,7 +342,11 @@ export function FocusTimerPanel({
                   ? { opacity: [0.5, 1, 0.5], scale: [0.94, 1.06, 0.94] }
                   : { opacity: 0.55, scale: 1 }
               }
-              transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+              transition={{
+                duration: 3.6,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
             />
           ) : null}
 
@@ -367,7 +380,7 @@ export function FocusTimerPanel({
 
           <div className={cn('relative w-full', full ? 'mt-6 max-w-lg' : 'mt-4')}>
             <ProgressBar
-              className="focus-strip"
+              className={cn('focus-strip', timer.isRunning && 'is-running')}
               value={shownProgress}
               height={full ? 'h-2' : 'h-1.5'}
               indicatorClassName={cn(
@@ -586,8 +599,16 @@ export function FocusTimerPanel({
         {full ? (
           <div className="relative mx-auto mt-6 grid max-w-lg grid-cols-3 gap-2">
             {[
-              { label: 'Saved today', value: formatDuration(todayTotals.actual), tone: 'text-success' },
-              { label: 'Planned today', value: formatDuration(todayTotals.planned), tone: 'text-ink' },
+              {
+                label: 'Saved today',
+                value: formatDuration(todayTotals.actual),
+                tone: 'text-success',
+              },
+              {
+                label: 'Planned today',
+                value: formatDuration(todayTotals.planned),
+                tone: 'text-ink',
+              },
               {
                 label: 'Sessions done',
                 value: `${todayTotals.done}/${todayTotals.total}`,
@@ -598,9 +619,7 @@ export function FocusTimerPanel({
                 key={item.label}
                 className="rounded-xl border border-line/70 bg-surface/55 px-2.5 py-2 text-center backdrop-blur-sm"
               >
-                <p
-                  className={cn('font-mono text-[14px] font-semibold tabular-nums sm:text-[16px]', item.tone)}
-                >
+                <p className={cn('font-mono text-[14px] font-semibold tabular-nums sm:text-[16px]', item.tone)}>
                   {item.value}
                 </p>
                 <p className="mt-0.5 text-[10px] uppercase tracking-[0.08em] text-faint">{item.label}</p>

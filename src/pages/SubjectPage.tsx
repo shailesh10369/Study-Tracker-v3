@@ -295,9 +295,10 @@ export default function SubjectPage() {
                 ) : (
                   <>
                     <p className="mb-2.5 px-1 text-[11px] leading-relaxed text-faint">{config.focusLine}</p>
-                    <ol className="space-y-2">
+                    <ol className="task-scroll space-y-2">
                       {subjectTasks.map((task, index) => (
                         <TaskRow
+                          weeklyTopics={prefs.weeklyTopics}
                           key={task.id}
                           task={task}
                           index={index}
@@ -375,7 +376,7 @@ export default function SubjectPage() {
                           </span>
                         </div>
 
-                        <div className="mt-2 space-y-1.5">
+                        <div className="task-scroll mt-2 space-y-1.5">
                           {group.topics.length === 0 ? (
                             <p className="rounded-xl border border-dashed border-line px-3 py-3 text-[11.5px] text-faint">
                               No topics in this subject yet. Add one from Study Plan → Subjects.
@@ -507,12 +508,10 @@ export default function SubjectPage() {
                   <TimerIcon className="h-[18px] w-[18px]" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">
-                    Start a focus block
-                  </h2>
+                  <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">Start a focus block</h2>
                   <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                    Open the flip-clock timer. Pick today’s {config.shortLabel} session and every finished
-                    focus block adds real minutes to study time.
+                    Open the flip-clock timer. Pick today’s {config.shortLabel} session and every finished focus
+                    block adds real minutes to study time.
                   </p>
                   <Link to="/timer" className={cn(buttonVariants({ variant: 'subtle', size: 'sm' }), 'mt-3')}>
                     Open Focus Timer <ArrowUpRight className="h-3.5 w-3.5" />

@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { worker } from '@electric-sql/pglite/worker';
+import bankWeek from '../../scripts/install-bank-week.sql?raw';
 import { LOCAL_ID } from './localId';
 
 // The worker elects a single database owner across tabs using Web Locks.
@@ -30,11 +31,13 @@ void worker({
         await tx.exec(scripts[path]);
         await tx.query('insert into local_migrations values ($1)', [path]);
       }
-      if (!applied.size)
+      if (!applied.size) {
         await tx.query('insert into auth.users(id,raw_user_meta_data) values($1,$2)', [
           LOCAL_ID,
           { display_name: 'Aspirant' },
         ]);
+        await tx.exec(bankWeek);
+      }
     });
     return db;
   },

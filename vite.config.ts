@@ -16,7 +16,8 @@ export default defineConfig({
           if (!id.includes('node_modules')) return;
           if (id.includes('/@supabase/')) return 'supabase';
           if (/\/(framer-motion|motion|motion-dom|motion-utils)\//.test(id)) return 'animation';
-          if (/\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//.test(id)) return 'react';
+          if (/\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//.test(id))
+            return 'react';
           if (id.includes('/@radix-ui/')) return 'radix';
         },
       },
@@ -38,10 +39,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,webp,ico,woff2,webmanifest,wasm,data}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /\/sky-strike(?:\.html)?(?:\?|$)/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: false,
+        ignoreURLParametersMatching: [/^from$/, /^utm_/, /^fbclid$/],
         // Authenticated Supabase responses are never cached by the service worker.
         runtimeCaching: [],
       },
