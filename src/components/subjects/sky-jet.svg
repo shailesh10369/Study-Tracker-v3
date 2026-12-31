@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" color="#75fff4">
+<defs>
+        <linearGradient id="alloy">
+          <stop stop-color="#225e83" />
+          <stop offset=".3" stop-color="#fbffff" />
+          <stop offset=".5" stop-color="#98dafa" />
+          <stop offset=".75" stop-color="#4d94c2" />
+          <stop offset="1" stop-color="#173b67" />
+        </linearGradient>
+        <linearGradient id="flame" x2="0" y2="1">
+          <stop stop-color="white" />
+          <stop offset=".3" stop-color="#58fbff" />
+          <stop offset="1" stop-color="#328cff" stop-opacity="0" />
+        </linearGradient>
+        <path id="wing" d="M55 32 8 73 4 87 52 69 47 86 31 100 31 106 58 101 60 42Z" />
+        <symbol id="jet" viewBox="0 0 120 120">
+          <path fill="url(#flame)" d="M46 95 52 126 57 95M63 95 68 126 74 95" />
+          <g stroke="#beeaff" stroke-width="1" fill="url(#alloy)">
+            <use href="#wing" />
+            <use href="#wing" transform="translate(120) scale(-1 1)" />
+          </g>
+          <path
+            fill="currentColor"
+            d="M8 74 47 47 43 56 6 81ZM112 74 73 47 77 56 114 81ZM32 101 44 90 43 97 31 105ZM88 101 76 90 77 97 89 105Z"
+          />
+          <path fill="#164666" d="M39 56 54 40 66 40 81 56 73 97 47 97Z" />
+          <path fill="url(#alloy)" d="M60 1Q47 25 49 56L55 96H65L71 56Q73 25 60 1Z" />
+          <path
+            fill="#0b233e"
+            stroke="currentColor"
+            stroke-width="2"
+            d="M60 21Q50 37 56 49H64Q70 37 60 21Z"
+          />
+          <path fill="#fff" d="M60 24 57 39 61 34Z" />
+          <path fill="currentColor" d="M60 50 63 78 60 91 57 78Z" />
+          <path fill="#041d32" stroke="#c0e4ff" d="M48 89 44 60 53 83 54 94ZM72 89 76 60 67 83 66 94Z" />
+          <path stroke="currentColor" stroke-width="3.5" d="M46 96h10m8 0h10" />
+        </symbol>
+      </defs>
+<use href="#jet" />
+</svg>

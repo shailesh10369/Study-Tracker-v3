@@ -14,6 +14,7 @@ import {
   ArrowUpRight,
   CalendarPlus,
   CheckCircle2,
+  ChevronDown,
   ListChecks,
   RefreshCw,
   Timer as TimerIcon,
@@ -310,8 +311,8 @@ export default function SubjectPage() {
             </details>
 
             <details
-              open={!config.hasCalculationSheet}
-              className="surface-card overflow-hidden"
+              key={config.navLabel}
+              className="surface-card topic-tracker overflow-hidden"
               aria-label={`${config.navLabel} topic tracker`}
             >
               <summary className="cursor-pointer flex items-center gap-2.5 border-b border-line/70 px-4 py-3.5 sm:px-5">
@@ -321,106 +322,108 @@ export default function SubjectPage() {
                 <div className="min-w-0">
                   <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Topic tracker</h2>
                   <p className="mt-0.5 text-[11px] text-faint">
-                    {completedTopics} of {allTopics.length} complete · Tap to expand or collapse
+                    {completedTopics} of {allTopics.length} complete
                   </p>
                 </div>
-                <span className="ml-auto text-accent">⌄</span>
+                <ChevronDown size={18} className="ml-auto shrink-0 text-accent transition-transform" />
               </summary>
-              {groups.length === 0 ? (
-                <div className="p-4 sm:p-5">
-                  <EmptyState
-                    compact
-                    icon={ListChecks}
-                    title="Your topics are not ready yet"
-                    description="Your study space creates the default subject topics on first sign-in. Refresh in a moment or open Study Plan."
-                    action={
-                      <Link
-                        to="/study-plan?tab=subjects"
-                        className={buttonVariants({
-                          variant: 'secondary',
-                          size: 'sm',
-                        })}
-                      >
-                        Open Subjects
-                      </Link>
-                    }
-                  />
-                </div>
-              ) : (
-                <div className="space-y-4 p-4 sm:p-5">
-                  {groups.map((group) => {
-                    const done = group.topics.filter((topic) => topic.status === 'completed').length;
-                    return (
-                      <div key={group.subject.id}>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{
-                                backgroundColor: group.subject.color ?? config.color,
-                              }}
-                            />
-                            <h3 className="text-[13px] font-semibold text-ink">{group.subject.name}</h3>
+              <div className="topic-tracker-body">
+                {groups.length === 0 ? (
+                  <div className="p-4 sm:p-5">
+                    <EmptyState
+                      compact
+                      icon={ListChecks}
+                      title="Your topics are not ready yet"
+                      description="Your study space creates the default subject topics on first sign-in. Refresh in a moment or open Study Plan."
+                      action={
+                        <Link
+                          to="/study-plan?tab=subjects"
+                          className={buttonVariants({
+                            variant: 'secondary',
+                            size: 'sm',
+                          })}
+                        >
+                          Open Subjects
+                        </Link>
+                      }
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-4 p-4 sm:p-5">
+                    {groups.map((group) => {
+                      const done = group.topics.filter((topic) => topic.status === 'completed').length;
+                      return (
+                        <div key={group.subject.id}>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{
+                                  backgroundColor: group.subject.color ?? config.color,
+                                }}
+                              />
+                              <h3 className="text-[13px] font-semibold text-ink">{group.subject.name}</h3>
+                            </div>
+                            <span className="font-mono text-[10.5px] tabular-nums text-faint">
+                              {done}/{group.topics.length} completed
+                            </span>
                           </div>
-                          <span className="font-mono text-[10.5px] tabular-nums text-faint">
-                            {done}/{group.topics.length} completed
-                          </span>
-                        </div>
 
-                        <div className="task-scroll mt-2 space-y-1.5">
-                          {group.topics.length === 0 ? (
-                            <p className="rounded-xl border border-dashed border-line px-3 py-3 text-[11.5px] text-faint">
-                              No topics in this subject yet. Add one from Study Plan → Subjects.
-                            </p>
-                          ) : (
-                            group.topics.map((topic) => {
-                              const meta = TOPIC_STATUS_META[topic.status];
-                              return (
-                                <div
-                                  key={topic.id}
-                                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-line/65 bg-surface-2/35 px-3 py-2"
-                                >
-                                  <div className="min-w-0 flex-1 basis-[150px]">
-                                    <p className="text-[12.5px] font-medium leading-snug text-ink">
-                                      {topic.name}
-                                    </p>
-                                    {topic.description ? (
-                                      <p className="mt-0.5 break-words text-[10.5px] leading-relaxed text-faint">
-                                        {topic.description}
-                                      </p>
-                                    ) : null}
-                                  </div>
-                                  <label className="sr-only" htmlFor={`section-topic-${topic.id}`}>
-                                    Status for {topic.name}
-                                  </label>
-                                  <select
-                                    id={`section-topic-${topic.id}`}
-                                    value={topic.status}
-                                    disabled={busyTopicId === topic.id}
-                                    onChange={(event) =>
-                                      void changeTopicStatus(topic, event.target.value as TopicStatus)
-                                    }
-                                    className={cn(
-                                      'h-7 max-w-[140px] shrink-0 cursor-pointer rounded-full border px-2.5 text-[11px] font-medium outline-none transition-colors focus:ring-2 focus:ring-accent/25 disabled:opacity-60',
-                                      meta.className,
-                                    )}
+                          <div className="task-scroll mt-2 space-y-1.5">
+                            {group.topics.length === 0 ? (
+                              <p className="rounded-xl border border-dashed border-line px-3 py-3 text-[11.5px] text-faint">
+                                No topics in this subject yet. Add one from Study Plan → Subjects.
+                              </p>
+                            ) : (
+                              group.topics.map((topic) => {
+                                const meta = TOPIC_STATUS_META[topic.status];
+                                return (
+                                  <div
+                                    key={topic.id}
+                                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-line/65 bg-surface-2/35 px-3 py-2"
                                   >
-                                    {TOPIC_STATUSES.map((status) => (
-                                      <option key={status} value={status}>
-                                        {TOPIC_STATUS_META[status].label}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                              );
-                            })
-                          )}
+                                    <div className="min-w-0 flex-1 basis-[150px]">
+                                      <p className="text-[12.5px] font-medium leading-snug text-ink">
+                                        {topic.name}
+                                      </p>
+                                      {topic.description ? (
+                                        <p className="mt-0.5 break-words text-[10.5px] leading-relaxed text-faint">
+                                          {topic.description}
+                                        </p>
+                                      ) : null}
+                                    </div>
+                                    <label className="sr-only" htmlFor={`section-topic-${topic.id}`}>
+                                      Status for {topic.name}
+                                    </label>
+                                    <select
+                                      id={`section-topic-${topic.id}`}
+                                      value={topic.status}
+                                      disabled={busyTopicId === topic.id}
+                                      onChange={(event) =>
+                                        void changeTopicStatus(topic, event.target.value as TopicStatus)
+                                      }
+                                      className={cn(
+                                        'h-7 max-w-[140px] shrink-0 cursor-pointer rounded-full border px-2.5 text-[11px] font-medium outline-none transition-colors focus:ring-2 focus:ring-accent/25 disabled:opacity-60',
+                                        meta.className,
+                                      )}
+                                    >
+                                      {TOPIC_STATUSES.map((status) => (
+                                        <option key={status} value={status}>
+                                          {TOPIC_STATUS_META[status].label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </details>
           </div>
 

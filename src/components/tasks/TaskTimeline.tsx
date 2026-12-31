@@ -142,41 +142,13 @@ export function TaskTimeline({
       },
       { passive: false, signal },
     );
-    // Let the browser keep momentum and chain scroll at list boundaries.
-    // Reposition the page once per vertical gesture, never intercept touchmove.
-    let finger: Touch | undefined;
-    card.addEventListener(
+    // The page owns the first fling. Don't start a competing smooth scroll
+    // during a touch. Let the next swipe scroll rows and release at either edge.
+    list.addEventListener(
       'touchstart',
-      (event) => {
-        finger =
-          event.touches.length === 1 &&
-          !card.querySelector('[data-dragging=true]') &&
-          !(
-            event.target instanceof Element &&
-            event.target.closest('.task-grip, input, textarea, select, [role=dialog]')
-          )
-            ? event.touches[0]
-            : undefined;
-      },
-      { passive: true, signal },
-    );
-    card.addEventListener(
-      'touchmove',
-      (event) => {
-        if (!finger || event.touches.length !== 1) return;
-        const delta = finger.clientY - event.touches[0].clientY;
-        const dx = finger.clientX - event.touches[0].clientX;
-        if (Math.max(Math.abs(delta), Math.abs(dx)) < 8) return;
-        finger = undefined;
-        if (Math.abs(delta) <= Math.abs(dx) || list.scrollHeight <= list.clientHeight + 1) return;
-        if (delta < 0 ? list.scrollTop <= 1 : list.scrollTop + list.clientHeight >= list.scrollHeight - 1)
-          return;
-        const top = target();
-        if (Math.abs(top - scrollY) < 40 || (top - scrollY) * delta <= 0) return;
-        const reduced =
-          matchMedia('(prefers-reduced-motion: reduce)').matches ||
-          document.documentElement.matches('[data-motion=Reduced],[data-motion=Off]');
-        window.scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
+      () => {
+        const remaining = list.scrollHeight - list.clientHeight - list.scrollTop;
+        list.style.overscrollBehaviorY = list.scrollTop > 1 && remaining > 1 ? 'contain' : 'auto';
       },
       { passive: true, signal },
     );

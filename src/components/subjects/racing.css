@@ -202,14 +202,35 @@ html:is([data-motion='Off'], [data-motion='Reduced']) .boost-hint {
 
 .racing-track[data-lite='true'] .retro-road {
   animation: none;
+  overflow: hidden;
   transform: translateX(var(--steer, 0px)) rotateX(63deg);
-  transition: transform .16s ease-out;
+  transition: transform 0.16s ease-out;
 }
-@media (prefers-reduced-motion:no-preference) {
+@media (prefers-reduced-motion: no-preference) {
+  /* Move a single transparent grid over the stationary lane markings. */
+  html:not([data-motion='Off'], [data-motion='Reduced']) .racing-track[data-lite='true'] .retro-road::before {
+    content: '';
+    position: absolute;
+    inset: -32px 0 0;
+    background: repeating-linear-gradient(transparent 0 30px, #a9c8ffb0 31px, transparent 32px);
+    animation: lane-lines 1.35s linear infinite;
+  }
+  html:not([data-motion='Off'], [data-motion='Reduced'])
+    .racing-track[data-lite='true'][data-boost='true']
+    .retro-road::before {
+    animation-duration: 0.35s;
+  }
+  @keyframes lane-lines {
+    to {
+      transform: translate3d(0, 32px, 0);
+    }
+  }
   .racing-track[data-lite='true'][data-boost='true'] .retro-road {
-    animation: road-boost .6s ease-out;
+    animation: road-boost 0.6s ease-out;
   }
   @keyframes road-boost {
-    50% { transform: translateX(var(--steer, 0px)) rotateX(63deg) scale(1.16); }
+    50% {
+      transform: translateX(var(--steer, 0px)) rotateX(63deg) scale(1.16);
+    }
   }
 }

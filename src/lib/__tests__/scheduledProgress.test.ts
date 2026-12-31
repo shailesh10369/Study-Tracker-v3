@@ -49,13 +49,13 @@ it('distinguishes calendar gaps from scheduled zeroes', () => {
     evening,
     { ...morning, scheduled_date: later, completion_percentage: 0 },
   ]);
-  expect(data.map((p) => p.value)).toEqual([75, 0, 0]);
-  expect(data[1].empty).toBe(true);
-  expect(data[1].slots).toBeUndefined();
-  expect(data[1].badge).toBeUndefined();
-  expect(data[2].empty).toBeUndefined();
-  expect(timeInSlots(data[0].slots!, 0.75)).toBe('4:35 PM');
-  expect(scheduledProgress(series, [lunch])).toEqual([]);
+  expect(data.map((p) => p.value)).toEqual([0, 75, 0, 0]);
+  expect(data[2].empty).toBe(true);
+  expect(data[2].slots).toBeUndefined();
+  expect(data[2].badge).toBeUndefined();
+  expect(data[3].empty).toBeUndefined();
+  expect(timeInSlots(data[1].slots!, 0.75)).toBe('4:35 PM');
+  expect(scheduledProgress(series, [lunch]).map((p) => p.value)).toEqual([0, 0, 0, 0]);
 });
 
 it('keeps pointer estimates inside the scheduled slot and away from rest periods', () => {

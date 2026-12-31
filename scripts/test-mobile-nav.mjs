@@ -56,9 +56,15 @@ try {
     await tab.tap();
     await page.waitForTimeout(850);
     const offset = await tab.evaluate((el) => {
-      const t = el.getBoundingClientRect();
-      const parent = el.parentElement.getBoundingClientRect();
-      return Math.abs(t.left + t.width / 2 - parent.left - parent.width / 2);
+      const parent = el.parentElement;
+      const expected = Math.max(
+        0,
+        Math.min(
+          parent.scrollWidth - parent.clientWidth,
+          el.offsetLeft - (parent.clientWidth - el.offsetWidth) / 2,
+        ),
+      );
+      return Math.abs(parent.scrollLeft - expected);
     });
     assert.ok(offset < 3, label + ' center offset ' + offset);
   }
@@ -76,7 +82,7 @@ try {
   assert.equal(page.url(), base + 'progress');
   await swipe(60, box.y + 23, 232);
   assert.ok((await offset()) < 0.02);
-  await swipe(300, 90, -218);
+  await swipe(59, 90, 218);
   await page.waitForURL('**/#/subjects/maths-calculation');
   await page.locator('.math-tabs').waitFor();
   await page.waitForTimeout(600);
@@ -85,7 +91,7 @@ try {
   await shot('new-maths');
   await checkStrip(page.locator('.math-tabs'));
   await checkStrip(page.locator('.matrix-ranges'));
-  await swipe(59, 90, 220);
+  await swipe(300, 90, -220);
   await page.waitForURL('**/#/progress');
   assert.ok((await offset()) < 0.02);
   console.log('Separate footer swipe, page-linked switch, progress and maths tabs passed');
@@ -94,6 +100,8 @@ try {
   await dialog.waitFor();
   await page.waitForTimeout(600);
   const start = await dialog.boundingBox();
+  await centered(page.locator('[data-glide-group="settings-tab-pill"]'), 'Study & alerts');
+  await shot('alerts');
   await centered(page.locator('[data-glide-group="settings-tab-pill"]'), 'Timetable');
   await page.locator('.week-switcher').waitFor();
   await page.waitForTimeout(500);

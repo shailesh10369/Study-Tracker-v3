@@ -156,3 +156,14 @@ html[data-compact='true'] .daily-item .task-face {
     margin-block-end: max(0px, calc(50dvh - 68px - var(--timeline-half, 50vh)));
   }
 }
+
+@media (max-width: 767px) {
+  html:has([data-pane='current'] .timeline .daily-list) {
+    scroll-snap-type: y proximity;
+  }
+  [data-pane='current'] .timeline:has(.daily-list) {
+    scroll-margin-top: 70px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}

@@ -55,7 +55,12 @@ try {
       };
     });
     const last = await metrics();
-    assert.equal(results.canvas, 0);
+    // Keep a limited budget for visible button borders and the timer spiral only.
+    const budget = name === 'Dashboard' ? 2 : name === 'timer' ? 1 : 0;
+    assert.ok(results.canvas <= budget, name + ' canvas count ' + results.canvas);
+    if (name === 'Dashboard') assert.ok((await page.locator('.summit-actions canvas').count()) > 0);
+    if (name === 'timer') assert.equal(await page.locator('.timer-spiral canvas').count(), 1);
+    assert.equal(await page.locator('.mobile-sky canvas,.racing-track canvas').count(), 0);
     console.log(
       name,
       results,
@@ -81,7 +86,9 @@ try {
     (await page.getByRole('main').ariaSnapshot()).split('\n').filter((l) => l.includes('button')).length,
   );
   const list = page.locator('.daily-list [role=list]');
-  await list.evaluate((el) => el.closest('.timeline').scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await list.evaluate((el) =>
+    el.closest('.timeline').scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
   await page.waitForTimeout(600);
   await page.screenshot({ path: join(tmpdir(), 'study-budget-tasks.png') });
   const row = list.locator('.task-face').first();
@@ -133,7 +140,12 @@ try {
   await session.send('Tracing.end');
   await finished;
   assert.ok(await list.evaluate((el) => el.scrollTop > 0));
-  console.log('Scroll trace', { callbackRate, paints, js, scroll: await list.evaluate((el) => el.scrollTop) });
+  console.log('Scroll trace', {
+    callbackRate,
+    paints,
+    js,
+    scroll: await list.evaluate((el) => el.scrollTop),
+  });
   for (const [path, selector] of [
     ['timer', '.focus-stage'],
     ['study-plan', 'ol.task-scroll'],

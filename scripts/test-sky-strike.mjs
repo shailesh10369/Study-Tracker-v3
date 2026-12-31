@@ -32,6 +32,9 @@ try {
     await jump(50);
     await shot('intro');
     await click('start');
+    if (await page.evaluate(() => document.fullscreenEnabled)) {
+      await page.waitForFunction(() => !!document.fullscreenElement, null, { polling: 50 });
+    }
     await jump(4900);
     if (mobile) await page.setViewportSize({ width, height: 430 });
     await jump(180);
@@ -91,8 +94,28 @@ try {
     await click('again');
     assert.equal(await text('hearts'), '♥♥♥');
     assert.deepEqual(errors, []);
-    console.log('Sky Strike', width, 'five level-ups, pause, 3 misses, results, saved best and restart passed');
+    console.log(
+      'Sky Strike',
+      width,
+      'five level-ups, pause, 3 misses, results, saved best and restart passed',
+    );
     await page.close();
+    const picker = await browser.newPage({
+      viewport: { width, height: 812 },
+      isMobile: mobile,
+      hasTouch: mobile,
+    });
+    await picker.goto(url.split('sky-strike.html')[0] + '#/games');
+    const link = picker.getByRole('link', { name: /Sky Strike/ });
+    await link.waitFor();
+    await picker.waitForTimeout(900);
+    assert.equal(await picker.locator('.arcade-picker .game-tile').count(), 6);
+    assert.ok(await link.locator('i').evaluate((n) => getComputedStyle(n).backgroundImage !== 'none'));
+    assert.ok(await picker.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await picker.screenshot({ path: join(tmpdir(), 'study-arcade-' + width + '.png') });
+    await link.click();
+    await picker.waitForURL(url);
+    await picker.close();
   }
 } finally {
   await browser.close();

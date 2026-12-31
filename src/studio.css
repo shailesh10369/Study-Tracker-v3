@@ -838,14 +838,6 @@ body:has(.task-dialog) [data-notice='success'] {
 }
 
 @media (pointer: coarse), (hover: none), (max-width: 767px) {
-  body :is(button[data-finish='default'], .lab-action):not(.busy-progress)::after {
-    animation: none;
-    background: linear-gradient(#fff7, transparent 60%);
-  }
-  body .summit::after,
-  body .arcade-picker .tile-graphic svg {
-    animation: none;
-  }
   body nav.safe-bottom {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -857,12 +849,6 @@ body:has(.task-dialog) [data-notice='success'] {
 
 [data-tab-strip] {
   position: relative;
-}
-[data-center-tabs] > button:first-child {
-  margin-inline-start: var(--strip-start, 0px);
-}
-[data-center-tabs] > button:last-child {
-  margin-inline-end: var(--strip-end, 0px);
 }
 :is([data-fade-start], [data-fade-end]) {
   --fade-start: 0px;
@@ -938,4 +924,21 @@ body .settings-frame > .settings-view {
     padding-right: 32px;
     text-overflow: ellipsis;
   }
+}
+
+.topic-tracker summary {
+  list-style: none;
+}
+.topic-tracker summary::-webkit-details-marker {
+  display: none;
+}
+.topic-tracker[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.topic-tracker:not([open]) > summary {
+  border-bottom: 0;
+}
+.topic-tracker-body {
+  max-height: min(52dvh, 440px);
+  overflow-y: auto;
 }

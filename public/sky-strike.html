@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308274a'/%3E%3Cpath d='M16 2l3 10 10 9-10-3v6l4 5-7-2-7 2 4-5v-6L3 21l10-9z' fill='%2376f5ff'/%3E%3C/svg%3E" />
     <meta charset="utf-8" />
     <meta
       name="viewport"
@@ -898,7 +899,18 @@
       function wake() {
         if (!frameId) frameId = requestAnimationFrame(frame);
       }
+      // Call inside the start/resume gesture. The game already fills the
+      // visual viewport on browsers that don't allow native fullscreen.
+      function enterFlightView() {
+        if (!document.fullscreenElement && document.fullscreenEnabled) {
+          document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+        }
+      }
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) pauseGame();
+      });
       function begin() {
+        enterFlightView();
         wake();
         kills = streak = peak = score = totalMs = 0;
         lives = 3;
@@ -1021,6 +1033,7 @@
       }
       function resumeGame() {
         if (state !== 'paused') return;
+        enterFlightView();
         since += performance.now() - pausedAt;
         state = resumeState;
         wake();

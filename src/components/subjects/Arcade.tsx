@@ -2,7 +2,7 @@ import { RacingTrack } from './RacingTrack';
 import { Scenery, Robot, Crystal } from './PlayArt';
 import { useId, useRef, type CSSProperties } from 'react';
 import { motion, useSpring } from 'motion/react';
-import { Gem, Bot, CheckCircle2, Heart, Orbit, Flag, Zap } from 'lucide-react';
+import { PlaneTakeoff, Maximize2, Gem, Bot, CheckCircle2, Heart, Orbit, Flag, Zap } from 'lucide-react';
 import { points, games, type Game } from '@/features/subjects/arcade';
 import type { Question, Answer } from '@/features/subjects/drill';
 import './arcade.css';
@@ -241,6 +241,22 @@ export function ArcadePicker({ game, pick }: { game: Game; pick: (g: Game) => vo
       {games.map((g, i) => (
         <GameTile index={i} key={g} game={g} pick={() => pick(g)} active={g === game} />
       ))}
+      <a
+        className="game-tile sky-tile"
+        href={import.meta.env.BASE_URL + 'sky-strike.html?from=games'}
+        aria-label="Sky Strike · Play full screen"
+      >
+        <span aria-hidden="true" className="scene sky-flight">
+          <i />
+        </span>
+        <span className="tile-text">
+          <PlaneTakeoff size={16} />
+          <span>
+            Sky Strike<small>Full screen · 3 lives</small>
+          </span>
+          <Maximize2 size={14} />
+        </span>
+      </a>
     </div>
   );
 }

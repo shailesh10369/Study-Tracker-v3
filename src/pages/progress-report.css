@@ -267,3 +267,12 @@
   color: rgb(var(--success));
   background: rgb(var(--success) / 0.09);
 }
+
+@media (pointer: fine) {
+  .ribbon-plot[role='slider'] {
+    --study-arrow: crosshair;
+  }
+  html body:has(.ribbon-plot:hover) .study-pointer:not([hidden]) {
+    display: none !important;
+  }
+}

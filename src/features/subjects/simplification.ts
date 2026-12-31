@@ -4,21 +4,32 @@ export const MOCK_SIZE = 25;
 export const MOCK_SECONDS = 15 * 60;
 export type Category = 'Simplification' | 'Approximation' | 'Number series';
 export type Format = Category | 'Mixed';
-export type MockConfig = { mode: Format; size: number; seconds: number };
+export type Difficulty = 'Easy' | 'Moderate' | 'Hard';
+export type Mix = { simple: number; approx: number; series: number };
+export type MockConfig = { mode: Format; size: number; seconds: number; difficulty?: Difficulty; mix?: Mix };
+export function validMix(mix: Mix, size: number) {
+  return (
+    size > 0 &&
+    [mix.simple, mix.approx, mix.series].every((n) => Number.isInteger(n) && n >= 0 && n <= MOCK_SIZE) &&
+    mix.simple + mix.approx + mix.series === size
+  );
+}
 export const defaultConfig: MockConfig = { mode: 'Simplification', size: MOCK_SIZE, seconds: MOCK_SECONDS };
-export function splitSet({ mode, size }: MockConfig) {
+export function splitSet({ mode, size, mix }: MockConfig) {
+  if (mode === 'Mixed' && mix) return mix;
   const approx = mode === 'Mixed' ? Math.ceil(size / 4) : mode === 'Approximation' ? size : 0;
   const series = mode === 'Mixed' ? Math.floor(size / 4) : mode === 'Number series' ? size : 0;
   return { simple: size - approx - series, approx, series };
 }
 
 type Shuffle = <T>(list: T[]) => T[];
-function estimation(key: number, slot: number, shuffle: Shuffle): Problem {
-  const block = 4194304;
+function estimation(key: number, slot: number, shuffle: Shuffle, level: Difficulty): Problem {
+  const block = level === 'Easy' ? 262144 : 4194304;
   const ticket = ((key % block) * 677629 + Math.floor(slot / 5) * 714143) % block;
-  const a = 12 + (ticket % 64),
-    b = 11 + (Math.floor(ticket / 64) % 64);
-  const c = 101 + Math.floor(ticket / 4096) + 1024 * Math.floor(key / block);
+  const radix = level === 'Easy' ? 16 : 64;
+  const a = (level === 'Easy' ? 5 : level === 'Hard' ? 76 : 12) + (ticket % radix),
+    b = (level === 'Hard' ? 75 : 11) + (Math.floor(ticket / radix) % radix);
+  const c = 101 + Math.floor(ticket / (radix * radix)) + 1024 * Math.floor(key / block);
   const offset = (slot % 2 ? 1 : -1) * 0.01;
   const A = clean(a - offset),
     B = clean(b + offset),
@@ -80,13 +91,16 @@ function estimation(key: number, slot: number, shuffle: Shuffle): Problem {
 }
 
 // All displayed series have five intact leading terms, even for wrong-term questions.
-function sequence(key: number, slot: number, shuffle: Shuffle): Problem {
+function sequence(key: number, slot: number, shuffle: Shuffle, level: Difficulty): Problem {
   const block = 262144;
   const serial = key * 5 + Math.floor(slot / 5);
   const ticket = ((serial % block) * 18181) % block;
-  const a = 2 + (ticket % 512),
-    b = 2 + (Math.floor(ticket / 512) % 64);
-  const k = 1 + Math.floor(ticket / 32768) + 8 * Math.floor(serial / block);
+  const a = (level === 'Hard' ? 514 : 2) + (ticket % 512),
+    b = (level === 'Hard' ? 66 : 2) + (Math.floor(ticket / 512) % (level === 'Easy' ? 16 : 64));
+  const k =
+    level === 'Easy'
+      ? 1 + Math.floor(ticket / 8192) + 32 * Math.floor(serial / block)
+      : 1 + Math.floor(ticket / 32768) + 8 * Math.floor(serial / block);
   const values = [a];
   const family = slot % 5;
   const rules = [
@@ -107,8 +121,8 @@ function sequence(key: number, slot: number, shuffle: Shuffle): Problem {
     values.push(values[i] + increment);
   }
   const shown = values.map(String);
-  const wrong = slot % 3 === 1 && family !== 3;
-  const index = wrong || slot % 2 === 0 ? 5 : 6;
+  const wrong = level !== 'Easy' && (level === 'Hard' ? slot % 2 === 1 : slot % 3 === 1) && family !== 3;
+  const index = level === 'Easy' ? 6 : wrong || slot % 2 === 0 ? 5 : 6;
   const expected = values[index];
   const answer = wrong ? expected + 1 : expected;
   shown[index] = wrong ? String(answer) : '?';
@@ -147,6 +161,8 @@ export type Paper = {
   current: number;
   picks: (number | null)[];
   marked: boolean[];
+  visited: boolean[];
+  draft?: number | null;
   spent: number[];
   changed: number;
   submitted?: number;
@@ -179,15 +195,18 @@ export function makePaper(day: string, number: number, config = defaultConfig): 
     return list;
   }
   const { simple, approx, series } = splitSet(config);
+  if (!validMix({ simple, approx, series }, config.size)) throw new Error('Invalid question mix');
+  const level = config.difficulty ?? 'Moderate';
   const questions: Problem[] = [];
   for (let form = 0; simple && form < MOCK_SIZE; form++) {
-    // Odd multiplication permutes each block of 2^22 tickets. All forms
+    // Odd multiplication permutes each power-of-two block of tickets. All forms
     // include a, b and c (or one-to-one transforms of them) with distinct syntax.
-    const block = 4194304;
+    const radix = level === 'Easy' ? 16 : 64;
+    const block = radix * radix * 1024;
     const ticket = ((key % block) * (982451 + form * 14582) + form * 571123 + 243779) % block;
-    const a = 11 + (ticket % 64),
-      b = 12 + (Math.floor(ticket / 64) % 64);
-    const c = 101 + Math.floor(ticket / 4096) + 1024 * Math.floor(key / block);
+    const a = (level === 'Easy' ? 5 : level === 'Hard' ? 75 : 11) + (ticket % radix),
+      b = (level === 'Easy' ? 10 : level === 'Hard' ? 76 : 12) + (Math.floor(ticket / radix) % radix);
+    const c = 101 + Math.floor(ticket / (radix * radix)) + 1024 * Math.floor(key / block);
     const d = random(13) + 3,
       k = random(8) + 2,
       m = random(5) + 2;
@@ -441,8 +460,8 @@ export function makePaper(day: string, number: number, config = defaultConfig): 
   }
   const paper = shuffle(questions).slice(0, simple);
   const slots = () => shuffle(Array.from({ length: MOCK_SIZE }, (_, i) => i));
-  if (approx) for (const i of slots().slice(0, approx)) paper.push(estimation(key, i, shuffle));
-  if (series) for (const i of slots().slice(0, series)) paper.push(sequence(key, i, shuffle));
+  if (approx) for (const i of slots().slice(0, approx)) paper.push(estimation(key, i, shuffle, level));
+  if (series) for (const i of slots().slice(0, series)) paper.push(sequence(key, i, shuffle, level));
   return config.mode === 'Mixed' ? shuffle(paper) : paper;
 }
 
@@ -455,6 +474,7 @@ export function begin(day: string, number: number, now: number, config = default
     current: 0,
     picks: Array(config.size).fill(null),
     marked: Array(config.size).fill(false),
+    visited: Array.from({ length: config.size }, (_, i) => i === 0),
     spent: Array(config.size).fill(0),
     changed: now,
   };
@@ -467,7 +487,9 @@ export function move(paper: Paper, index: number, now: number): Paper {
   const changed = Math.min(deadline(paper), Math.max(now, paper.changed));
   const spent = [...paper.spent];
   spent[paper.current] += changed - paper.changed;
-  return { ...paper, spent, changed, current: index };
+  const visited = [...paper.visited];
+  visited[index] = true;
+  return { ...paper, visited, draft: undefined, spent, changed, current: index };
 }
 
 export const setLabel = (day: string) => 'Quant mock · ' + day + ' · #';

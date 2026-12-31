@@ -32,13 +32,10 @@ try {
     const main = await page.locator('main').boundingBox();
     await page.waitForTimeout(350);
     if (width < 768) {
-      await swipe(190, main.y + 10, 135);
-      await page.waitForTimeout(320);
-      assert.equal(await page.locator('.section-drawer').count(), 0);
       const drag = (type, x) =>
         session.send('Input.dispatchTouchEvent', {
           type,
-          touchPoints: type === 'touchEnd' ? [] : [{ x, y: 90 }],
+          touchPoints: type === 'touchEnd' ? [] : [{ x: width - x, y: 90 }],
         });
       await drag('touchStart', 336);
       for (let x = 313; x > 142; x -= 24) {
@@ -49,10 +46,10 @@ try {
       const preview = page.locator('[data-pane=preview]');
       await preview.locator('.focus-face').waitFor({ state: 'attached' });
       await page.waitForFunction(
-        () => Math.abs(document.querySelector('[data-pane=preview]')?.getBoundingClientRect().x - 196) < 4,
+        () => Math.abs(document.querySelector('[data-pane=preview]')?.getBoundingClientRect().x + 196) < 4,
       );
       const before = await preview.boundingBox();
-      assert.ok(Math.abs(before.x - 196) < 4, 'Half-swipe reveals timer at ' + before.x);
+      assert.ok(Math.abs(before.x + 196) < 4, 'Half-swipe reveals timer at ' + before.x);
       assert.ok(page.url().endsWith('#/'));
       await shot('half-swipe');
       for (let x = 163; x <= 330; x += 21) await drag('touchMove', x);
@@ -60,26 +57,26 @@ try {
       await drag('touchEnd', 330);
       await preview.waitFor({ state: 'detached' });
       assert.ok(page.url().endsWith('#/'));
-      await swipe(width - 52, main.y + 10, -width * 0.5);
+      await swipe(60, main.y + 10, width * 0.5);
       await page.waitForURL('**/#/timer');
       assert.equal(await page.locator('.section-drawer').count(), 0);
       await page.locator('.focus-face').waitFor();
       await page.waitForTimeout(850);
-      await swipe(42, 105, 192);
+      await swipe(330, 105, -192);
       await page.waitForURL('**/#/');
       await page.locator('.task-hit').first().waitFor();
       await page.waitForTimeout(700);
       assert.equal(await page.locator('.section-drawer').count(), 0);
-      await swipe(42, main.y + 10, 195);
+      await swipe(width - 55, 27, -195);
       await page.locator('.section-drawer').waitFor();
       await swipe(90, 160, 180);
       await page.locator('.section-drawer').waitFor({ state: 'detached' });
-      await swipe(42, main.y + 10, 195);
+      await swipe(width - 55, main.y + 10, -195);
       await page.locator('.section-drawer a[href="#/timer"]').click();
     } else await swipe(width - 52, main.y + 10, -width * 0.5);
     await page.waitForURL('**/#/timer');
-    await page.locator('.clock-contours').first().waitFor({ state: 'attached' });
-    assert.equal(await page.locator('.timer-spiral canvas').count(), 0);
+    await page.locator('.timer-spiral canvas').first().waitFor({ state: 'attached' });
+    assert.ok((await page.locator('.timer-spiral canvas').count()) > 0);
     const radius = await page.locator('.orbit-tip circle').evaluate((node) => {
       const box = node.getBoundingClientRect(),
         face = node.closest('.focus-face').getBoundingClientRect();
@@ -104,7 +101,7 @@ try {
     await modes.getByText('Stopwatch').click();
     await shot('mode-' + width);
     await modes.getByText('Pomodoro').click();
-    await swipe(width * 0.45, main.y + 10, width * 0.4);
+    await swipe(width * 0.5, main.y + 10, width * (width < 768 ? -0.4 : 0.4));
     await page.waitForURL('**/#/');
     await page.locator('.task-hit').first().waitFor();
     console.log('Swiped both ways', width);
@@ -120,7 +117,7 @@ try {
     ['timer', 105, 170],
   ]) {
     await page.waitForTimeout(850);
-    await swipe(x, 360, dx);
+    await swipe(390 - x, 360, -dx);
     await page.waitForURL('**/#/' + target);
     console.log('Swiped to', target);
   }

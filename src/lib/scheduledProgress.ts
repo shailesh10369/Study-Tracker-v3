@@ -41,13 +41,8 @@ export function scheduledProgress(series: DailySeriesPoint[], tasks: Session[]) 
     group.push(task);
     groups.set(task.scheduled_date, group);
   }
-  const scheduled = series.filter((day) => !day.isFuture && !day.isRestDay && groups.has(day.date));
-  if (!scheduled.length) return [];
-  // Keep calendar gaps between observed days. Leave the underlying plan and totals untouched.
-  const days = series.slice(
-    series.indexOf(scheduled[0]),
-    series.indexOf(scheduled[scheduled.length - 1]) + 1,
-  );
+  // Keep the full calendar range, including dates outside the first and last sessions.
+  const days = series;
   return days.flatMap((day): ProgressPoint[] => {
     const slots = (groups.get(day.date) ?? []).sort(
       (a, b) => timeToMinutes(a.scheduled_start) - timeToMinutes(b.scheduled_start),

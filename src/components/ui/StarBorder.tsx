@@ -233,7 +233,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
   const Component = tag as unknown as React.FC<Record<string, unknown>>;
   const rootRef = useRef<HTMLElement>(null);
   const lite = useLightEffects();
-  const enabled = useSceneMotion() && !lite;
+  const enabled = useSceneMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
   const palette = THEMES[theme] ?? THEMES.dark;
@@ -294,7 +294,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     const applyMeasure = () => {
       state.width = root.offsetWidth;
       state.height = root.offsetHeight;
-      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 2);
       canvas.width = Math.max(1, Math.round((state.width + BLEED * 2) * state.dpr));
       canvas.height = Math.max(1, Math.round((state.height + BLEED * 2) * state.dpr));
     };
@@ -500,6 +500,10 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         applyMeasure();
       }
       if (!alive) return;
+      if (lite && now - last < 32) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const s = settingsRef.current;
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
@@ -654,7 +658,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       root.removeEventListener('focus', onFocus);
       root.removeEventListener('blur', onBlur);
     };
-  }, [enabled]);
+  }, [enabled, lite]);
 
   useEffect(() => {
     wakeRef.current?.();

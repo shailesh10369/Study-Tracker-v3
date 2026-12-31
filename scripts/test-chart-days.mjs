@@ -59,8 +59,11 @@ try {
   assert.equal(await chart.locator('.missing-day').count(), 0);
   assert.equal((await chart.locator('path').first().getAttribute('d')).split('M').length, 2);
   await chart.press('Home');
-  await chart.press('ArrowRight');
   const stamp = chart.locator('[data-stamp]');
+  assert.match(await stamp.innerText(), /30 Nov.*0%/);
+  await chart.press('End');
+  await chart.press('ArrowLeft');
+  await chart.press('ArrowLeft');
   assert.match(await stamp.innerText(), /27 Dec.*0%/);
   await chart.press('ArrowRight');
   assert.match(await stamp.innerText(), /28 Dec.*[AP]M.*10%/);
@@ -69,7 +72,8 @@ try {
   await chart.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.waitForTimeout(700);
   const box = await chart.boundingBox();
-  await page.mouse.move(box.x + box.width * 0.84, box.y + 20);
+  await page.mouse.move(box.x + box.width * (1 - 0.48 / 29), box.y + 20);
+  assert.equal(await chart.evaluate((el) => getComputedStyle(el).cursor), 'crosshair');
   const label = await stamp.innerText();
   assert.match(label, /29 Dec.*[AP]M.*%/);
   await page.screenshot({ path: join(tmpdir(), 'study-chart-days.png') });

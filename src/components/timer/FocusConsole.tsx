@@ -151,7 +151,7 @@ function Dial({
 const Spiral = lazy(() => import('@/components/ui/LineSpiral'));
 function AmbientSpiral() {
   const lite = useLightEffects();
-  const motion = useSceneMotion() && !lite;
+  const motion = useSceneMotion();
   const { resolved } = useTheme();
   return motion ? (
     <div aria-hidden="true" className="timer-spiral">
@@ -159,7 +159,7 @@ function AmbientSpiral() {
         <Spiral
           colors={['#b6eaff', '#638bfd', '#8664ff']}
           lightMode={resolved === 'light'}
-          dpr={0.85}
+          dpr={lite ? 0.45 : 0.85}
           mouseInteraction
           clickBurst
           speed={0.6}
@@ -478,8 +478,9 @@ export function FocusConsole({
                   </span>
                 </p>
                 <p className="text-xs leading-relaxed text-muted">
-                  {timer.pomodoro.focus} min focus · {timer.pomodoro.short} min break. Every fourth block earns
-                  a {timer.pomodoro.long} min break. Cycles continue automatically while the app is open.
+                  {timer.pomodoro.focus} min focus · {timer.pomodoro.short} min break. Every fourth block
+                  earns a {timer.pomodoro.long} min break. Cycles continue automatically while the app is
+                  open.
                 </p>
               </>
             ) : (
@@ -508,7 +509,9 @@ export function FocusConsole({
           <DialogTitle className="relative max-w-xl px-6">
             {onBreak ? 'Rest your eyes' : (task?.activity_name ?? 'Focus timer')}
           </DialogTitle>
-          <DialogDescription className="relative">{topic?.name || subject?.name || caption}</DialogDescription>
+          <DialogDescription className="relative">
+            {topic?.name || subject?.name || caption}
+          </DialogDescription>
           {dial}
           {controls}
         </DialogContent>

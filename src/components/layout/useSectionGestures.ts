@@ -57,7 +57,7 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
     let finishTimer = 0;
     const blocked = () =>
       document.querySelector(
-        '[role=dialog],dialog[open],.drill-run,.game-run,.daily-wrap[data-dragging=true],.revision-frame[data-expanded=true]',
+        '[role=dialog],dialog[open],.smock[data-running=true],.drill-run,.game-run,.daily-wrap[data-dragging=true],.revision-frame[data-expanded=true]',
       );
     const position = (el: HTMLElement | null, value: number) => {
       if (!el) return;
@@ -69,10 +69,10 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
       if (target === 'drawer') {
         const shade = main.querySelector<HTMLElement>('.drawer-shadow');
         if (shade) {
-          shade.style.opacity = String(x / width);
+          shade.style.opacity = String(Math.abs(x) / width);
           shade.style.transition = settling ? 'opacity ' + duration + 'ms' : 'none';
         }
-        position(main.querySelector('.drawer-face'), x - width);
+        position(main.querySelector('.drawer-face'), Math.abs(x) - width);
       } else {
         if (rail && railFrom !== railTo) {
           rail.scrollTo({
@@ -128,6 +128,8 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
         e.touches.length !== 1 ||
         innerWidth > 1366 ||
         blocked() ||
+        !(e.target instanceof Element) ||
+        (!main.contains(e.target) && !(innerWidth < 768 && e.target.closest('.study-topbar'))) ||
         ownsGesture(e.target, main)
       )
         return;
@@ -149,9 +151,9 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
         if (Math.abs(dx) < Math.abs(dy) * 1.25 || Math.abs(scrollY - start.scroll) > 5 || blocked())
           return cancel();
         sign = Math.sign(dx);
-        const drawer =
-          index === 0 && sign === 1 && innerWidth < 768 && start.x <= Math.min(128, innerWidth * 0.34);
-        target = drawer ? 'drawer' : (NAV_ITEMS[index - sign]?.to ?? '');
+        const mobile = innerWidth < 768;
+        const drawer = mobile && index === 0 && sign === -1;
+        target = drawer ? 'drawer' : (NAV_ITEMS[index + (mobile ? sign : -sign)]?.to ?? '');
         if (!target) return cancel();
         const box = main.getBoundingClientRect();
         width = drawer ? Math.min(innerWidth * 0.86, 340) : box.width;
@@ -183,22 +185,22 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
       if (target && e.cancelable) e.preventDefault();
       settle(commit);
     };
-    main.addEventListener('touchstart', begin, {
+    document.addEventListener('touchstart', begin, {
       passive: true,
       capture: true,
     });
-    main.addEventListener('touchmove', move, { passive: true });
-    main.addEventListener('touchend', end, { passive: false });
-    main.addEventListener('touchcancel', cancel);
+    document.addEventListener('touchmove', move, { passive: true });
+    document.addEventListener('touchend', end, { passive: false });
+    document.addEventListener('touchcancel', cancel);
     window.addEventListener('resize', cancel);
     return () => {
       clearTimeout(finishTimer);
       repaint.current = undefined;
       reset();
-      main.removeEventListener('touchstart', begin, true);
-      main.removeEventListener('touchmove', move);
-      main.removeEventListener('touchend', end);
-      main.removeEventListener('touchcancel', cancel);
+      document.removeEventListener('touchstart', begin, true);
+      document.removeEventListener('touchmove', move);
+      document.removeEventListener('touchend', end);
+      document.removeEventListener('touchcancel', cancel);
       window.removeEventListener('resize', cancel);
     };
   }, [motion, navigate, pathname, openMenu, menu]);

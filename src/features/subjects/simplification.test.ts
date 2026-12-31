@@ -145,3 +145,52 @@ it('keeps estimates unambiguous and all series solvable across daily and mixed s
   }
   expect(seen.size).toBe(365 * 4 * 25);
 }, 20000);
+
+it('accepts exact section sizes, including zero, and scores only saved responses', () => {
+  const day = '2027-01-03';
+  const config = {
+    mode: 'Mixed' as const,
+    size: 17,
+    seconds: 420,
+    mix: { simple: 10, approx: 0, series: 7 },
+  };
+  const qs = makePaper(day, 1, config);
+  expect(qs.filter((q) => q.category === 'Simplification')).toHaveLength(10);
+  expect(qs.filter((q) => q.category === 'Number series')).toHaveLength(7);
+  expect(() => makePaper(day, 1, { ...config, size: 16 })).toThrow();
+  expect(() => makePaper(day, 1, { ...config, size: 33, mix: { ...config.mix, simple: 26 } })).toThrow();
+  const p = begin(day, 1, 0, config);
+  p.draft = qs[0].answer;
+  const next = move(p, 2, 100);
+  expect(next.visited.slice(0, 4)).toEqual([true, false, true, false]);
+  expect(next.draft).toBeUndefined();
+  expect(result(next).skipped).toBe(17);
+});
+it('generates distinct, solvable full sets at each difficulty', () => {
+  const signatures = new Set<string>();
+  for (const difficulty of ['Easy', 'Moderate', 'Hard'] as const) {
+    for (let n = 1; n <= 12; n++) {
+      const full = makePaper('2026-12-31', n, {
+        mode: 'Mixed',
+        size: 75,
+        seconds: 1800,
+        difficulty,
+        mix: { simple: 25, approx: 25, series: 25 },
+      });
+      expect(new Set(full.map((q) => q.text)).size).toBe(75);
+      signatures.add(full.map((q) => q.text).join('|'));
+      for (const q of full) {
+        if (new Set(q.options).size !== 5 || !q.options.includes(q.answer)) throw Error(q.text);
+        if (q.category === 'Approximation') {
+          const v = value(q.text.split(' ≈')[0]);
+          if (q.options.some((n) => n !== q.answer && Math.abs(n - v) <= Math.abs(q.answer - v)))
+            throw Error(q.text);
+        } else if (q.category === 'Simplification') {
+          const [a, b] = q.text.replace('?', String(q.answer)).split('=').map(value);
+          if (Math.abs(a - b) > 1e-6) throw Error(q.text);
+        }
+      }
+    }
+  }
+  expect(signatures.size).toBe(36);
+});

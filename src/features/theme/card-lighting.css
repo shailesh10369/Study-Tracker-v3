@@ -359,11 +359,15 @@ html[data-motion='Reduced'] .page-enter {
     radial-gradient(ellipse 75% 52% at 70% 10%, #455cd645, transparent),
     radial-gradient(ellipse 64% 54% at 90% 80%, #26678038, transparent);
 }
-.mobile-aurora::after {
+.mobile-sky::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(#a7f7ff99 1px, transparent 1.5px) 0 0 / 103px 89px;
+  background:
+    radial-gradient(#fff 1px, transparent 1.6px) 0 0 / 117px 89px,
+    radial-gradient(#a7f7ffab 1px, transparent 1.8px) 15px 30px / 73px 131px,
+    radial-gradient(ellipse 1px 5px, #b6f5ff, transparent) 0 0 / 163px 191px,
+    radial-gradient(ellipse 5px 1px, #b6f5ff, transparent) 0 0 / 163px 191px;
   animation: mobile-twinkle 7s ease-in-out infinite alternate;
 }
 @keyframes mobile-twinkle {
@@ -371,7 +375,8 @@ html[data-motion='Reduced'] .page-enter {
     opacity: 0.24;
   }
   to {
-    opacity: 0.8;
+    opacity: 0.88;
+    transform: translate3d(8px, -16px, 0);
   }
 }
 @media (pointer: coarse), (hover: none), (max-width: 767px) {

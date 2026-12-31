@@ -45,7 +45,20 @@ try {
     const expression = await question.innerText();
     await page.locator('.smock-choices button').first().click();
     await shot('mock');
-    await button('Mark for review').click();
+    const palette = page.locator('.smock-palette button');
+    assert.equal(await palette.first().getAttribute('data-status'), 'visited');
+    assert.equal(await palette.nth(1).getAttribute('data-status'), 'new');
+    await button('Full screen').click();
+    await page.locator('dialog.smock-screen[open]').waitFor();
+    await shot('immersive');
+    if (width < 500) {
+      await button('Question palette 0 / 25 saved').click();
+      await palette.first().click();
+      assert.equal(await page.locator('.smock-choices [aria-pressed=true]').count(), 1);
+    }
+    await button('Exit full screen').click();
+    await button('Mark for review & next').click();
+    assert.equal(await palette.first().getAttribute('data-status'), 'both');
     await page.getByText('Question 2 of 25').waitFor();
     await page.clock.setFixedTime(new Date('2026-12-31T09:07:00Z'));
     await page.reload();
@@ -55,6 +68,9 @@ try {
     await button('Clear answer').click();
     await page.locator('.smock-choices button').nth(1).click();
     await button('Save & next').click();
+    assert.equal(await palette.first().getAttribute('data-status'), 'saved');
+    await button('Mark for review & next').click();
+    assert.equal(await palette.nth(1).getAttribute('data-status'), 'review');
     await button('Finish mock').click();
     await button('Keep working').click();
     await button('Finish mock').click();
@@ -69,6 +85,11 @@ try {
     await button('New set').click();
     await setup.getByRole('button', { name: 'Mixed', exact: true }).click();
     await setup.getByRole('button', { name: '20', exact: true }).click();
+    await setup.getByLabel('Approximation questions').fill('26');
+    assert.ok(await start.isDisabled());
+    await setup.getByLabel('Approximation questions').fill('3');
+    await setup.getByLabel('Number series questions').fill('7');
+    await setup.getByRole('button', { name: 'Hard', exact: true }).click();
     const duration = setup.getByLabel('Custom minutes');
     await duration.fill('0');
     assert.ok(await start.isDisabled());

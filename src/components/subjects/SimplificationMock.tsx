@@ -1,6 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Clock3, Flag, ListChecks, Play, RotateCcw, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import {
+  Maximize,
+  Minimize,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock3,
+  Flag,
+  ListChecks,
+  Play,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { getTodayKey } from '@/lib/date-utils';
 import { readRounds, saveRound } from '@/features/subjects/drill';
 import {
@@ -10,6 +23,10 @@ import {
   marks,
   defaultConfig,
   splitSet,
+  validMix,
+  type Mix,
+  type Difficulty,
+  MOCK_SIZE,
   type MockConfig,
   type Problem,
   move,
@@ -20,6 +37,20 @@ import {
 import './simplification.css';
 
 const modes = ['Simplification', 'Approximation', 'Number series', 'Mixed'] as const;
+const levels = ['Easy', 'Moderate', 'Hard'] as const;
+const sections = ['simple', 'approx', 'series'] as const;
+const statuses = {
+  new: 'Not visited',
+  visited: 'Visited',
+  saved: 'Saved',
+  review: 'For review',
+  both: 'Saved + review',
+};
+function status(p: Paper, j: number) {
+  if (p.marked[j]) return p.picks[j] === null ? 'review' : 'both';
+  if (p.picks[j] !== null) return 'saved';
+  return p.visited[j] ? 'visited' : 'new';
+}
 const sizes = [10, 15, 20, 25];
 
 function Setup({
@@ -32,10 +63,24 @@ function Setup({
   cancel?: () => void;
 }) {
   const [mode, choose] = useState(initial.mode);
-  const [size, count] = useState(initial.size);
+
+  const [preset, count] = useState(sizes.includes(initial.size) ? initial.size : MOCK_SIZE);
+  const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty ?? 'Moderate');
+  const [counts, setCounts] = useState<Record<keyof Mix, number | ''>>(() =>
+    splitSet({ ...initial, mode: 'Mixed' }),
+  );
+  const mix = { simple: Number(counts.simple), approx: Number(counts.approx), series: Number(counts.series) };
+  const size = mode === 'Mixed' ? mix.simple + mix.approx + mix.series : preset;
+  const ready = mode !== 'Mixed' || (validMix(mix, size) && sections.every((k) => counts[k] !== ''));
   const [minutes, time] = useState(String(initial.seconds / 60));
   const valid = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 120;
-  const config = { mode, size, seconds: Number(minutes) * 60 };
+  const config = {
+    mode,
+    size,
+    difficulty,
+    mix: mode === 'Mixed' ? mix : undefined,
+    seconds: Number(minutes) * 60,
+  };
   const { simple, approx, series } = splitSet(config);
   return (
     <section className="smock smock-setup" aria-label="Mock setup">
@@ -66,15 +111,64 @@ function Setup({
             </div>
           </fieldset>
           <fieldset>
-            <legend>Questions</legend>
+            <legend>{mode === 'Mixed' ? 'Quick presets' : 'Questions'}</legend>
             <div className="smock-size">
               {sizes.map((n) => (
-                <button key={n} aria-pressed={size === n} onClick={() => count(n)}>
+                <button
+                  key={n}
+                  aria-pressed={
+                    size === n &&
+                    (mode !== 'Mixed' ||
+                      sections.every(
+                        (k) => splitSet({ ...config, size: n, mix: undefined })[k] === counts[k],
+                      ))
+                  }
+                  onClick={() => {
+                    count(n);
+                    setCounts(splitSet({ ...config, mode: 'Mixed', size: n, mix: undefined }));
+                  }}
+                >
                   {n}
                 </button>
               ))}
             </div>
           </fieldset>
+          <fieldset>
+            <legend>Difficulty</legend>
+            <div className="smock-size smock-level">
+              {levels.map((level) => (
+                <button key={level} onClick={() => setDifficulty(level)} aria-pressed={difficulty === level}>
+                  {level}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          {mode === 'Mixed' && (
+            <fieldset>
+              <legend>Custom mix · up to {MOCK_SIZE} per topic</legend>
+              <div className="smock-counts">
+                {sections.map((key, i) => (
+                  <label key={key}>
+                    <span>{modes[i]}</span>
+                    <input
+                      aria-label={modes[i] + ' questions'}
+                      className="field"
+                      type="number"
+                      min={0}
+                      max={MOCK_SIZE}
+                      step={1}
+                      inputMode="numeric"
+                      value={counts[key]}
+                      onChange={(e) =>
+                        setCounts({ ...counts, [key]: e.target.value === '' ? '' : Number(e.target.value) })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              {!ready && <p role="alert">Enter 0–25 whole questions per topic and at least one in total.</p>}
+            </fieldset>
+          )}
           <fieldset>
             <legend>Time limit in minutes</legend>
             <div className="smock-size">
@@ -102,7 +196,7 @@ function Setup({
           </fieldset>
         </div>
         <aside>
-          <strong>Your set</strong>
+          <strong>Your set{ready ? ' · ' + size + ' questions' : ''}</strong>
           <div className="smock-allocation" aria-label="Question mix">
             {[
               [simple, 'Simplification'],
@@ -119,12 +213,14 @@ function Setup({
           </div>
           <div className="smock-caption">
             <Clock3 size={15} className="inline mr-1" />{' '}
-            {valid
-              ? minutes + ' min · ' + Math.round(config.seconds / size) + ' sec per question on average'
-              : 'Choose your time limit'}
+            {!ready
+              ? 'Check your mix'
+              : valid
+                ? minutes + ' min · ' + Math.round(config.seconds / size) + ' sec per question on average'
+                : 'Choose your time limit'}
           </div>
           <p>+1 correct · −0.25 wrong · 0 skipped</p>
-          <button className="smock-go" disabled={!valid} onClick={() => start(config)}>
+          <button className="smock-go" disabled={!valid || !ready} onClick={() => start(config)}>
             <Play size={16} />
             Start mock
           </button>
@@ -165,7 +261,20 @@ function restore(key: string): Paper | null {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
     const size = saved?.config?.size;
-    return sizes.includes(size) &&
+    if (
+      !saved?.config ||
+      !modes.includes(saved.config.mode) ||
+      (saved.config.difficulty && !levels.includes(saved.config.difficulty))
+    )
+      return null;
+    if (saved.config.mode === 'Mixed' ? !validMix(splitSet(saved.config), size) : !sizes.includes(size))
+      return null;
+    if (!saved.visited && Array.isArray(saved.picks))
+      saved.visited = saved.picks.map(
+        (v: number | null, i: number) =>
+          i === saved.current || v !== null || saved.spent?.[i] > 0 || !!saved.marked?.[i],
+      );
+    return saved.visited?.length === size &&
       modes.includes(saved.config.mode) &&
       Number.isInteger(saved.config.seconds) &&
       saved.config.seconds > 0 &&
@@ -200,15 +309,60 @@ export default function SimplificationMock({ id }: { id: string }) {
   const navigate = useNavigate();
   const [setup, showSetup] = useState(() => Boolean(location.state?.launchSimplification));
   const panel = useRef<HTMLElement>(null);
-  const bringIntoView = () =>
-    requestAnimationFrame(() => {
-      const node = panel.current;
-      if (node && node.getBoundingClientRect().top < 60)
-        node.scrollIntoView({
-          block: 'start',
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        });
-    });
+  const [expanded, expand] = useState(false);
+  const native = useRef(false);
+  const palette = useRef<HTMLElement>(null);
+  const immersive = expanded && !!paper && !paper.submitted;
+  function toggleScreen() {
+    if (immersive) {
+      expand(false);
+      return;
+    }
+    expand(true);
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      native.current = true;
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
+        native.current = false;
+      });
+    }
+  }
+  useEffect(() => {
+    if (!immersive) return;
+    function onChange() {
+      if (native.current && !document.fullscreenElement) expand(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') expand(false);
+    }
+    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      document.removeEventListener('keydown', onKey);
+      if (native.current && document.fullscreenElement === document.documentElement)
+        void document.exitFullscreen().catch(() => {});
+      native.current = false;
+    };
+  }, [immersive]);
+  useEffect(() => {
+    if (paper?.submitted) expand(false);
+  }, [paper?.submitted]);
+  const bringIntoView = useCallback(
+    () =>
+      requestAnimationFrame(() => {
+        const node = panel.current;
+        if (node?.dataset.expanded === 'true') {
+          node.scrollTop = 0;
+          return;
+        }
+        if (node && node.getBoundingClientRect().top < 60)
+          node.scrollIntoView({
+            block: 'start',
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+          });
+      }),
+    [],
+  );
   const config = paper?.config;
   const day = paper?.day,
     number = paper?.number;
@@ -272,7 +426,7 @@ export default function SimplificationMock({ id }: { id: string }) {
       if (!saveRound(id, result(done)))
         setError('Could not save this result in Maths history. Check browser storage.');
     },
-    [id, key, store],
+    [id, key, store, bringIntoView],
   );
   useEffect(() => {
     if (!paper || paper.submitted) return;
@@ -319,22 +473,45 @@ export default function SimplificationMock({ id }: { id: string }) {
     }
     store({ ...move(p, next, Date.now()), ...change, current: next });
   }
-  function pick(value: number | null) {
+  const selected = summary || p.draft === undefined ? p.picks[i] : p.draft;
+  const dirty = selected !== p.picks[i];
+  const states = p.picks.map((_, j) => status(p, j));
+  function save(review: boolean) {
+    const picks = [...p.picks],
+      marked = [...p.marked];
+    picks[i] = selected;
+    marked[i] = review;
+    update({ picks, marked }, Math.min(i + 1, size - 1));
+    if (i === size - 1) confirm(true);
+    bringIntoView();
+  }
+  function clear() {
     const picks = [...p.picks];
-    picks[i] = value;
+    picks[i] = null;
     update({ picks });
   }
-  function flag() {
-    const marked = [...p.marked];
-    marked[i] = !marked[i];
-    update({ marked }, marked[i] ? Math.min(i + 1, size - 1) : i);
-  }
-  return (
-    <section ref={panel} className="smock" aria-label="Banking maths mock">
+  const legend = (
+    <div className="smock-legend">
+      {Object.entries(statuses).map(([k, label]) => (
+        <span key={k}>
+          <b data-status={k}>{states.filter((v) => v === k).length}</b>
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+  const content = (
+    <section
+      ref={panel}
+      className="smock"
+      data-running={!summary}
+      data-expanded={immersive}
+      aria-label="Banking maths mock"
+    >
       <header>
         <div>
           <div className="smock-label">
-            {p.config.mode} · Set {number}
+            {p.config.mode} · {p.config.difficulty ?? 'Moderate'} · Set {number}
           </div>
           <h3>
             {summary
@@ -355,10 +532,15 @@ export default function SimplificationMock({ id }: { id: string }) {
             <RotateCcw size={15} /> New set
           </button>
         ) : (
-          <strong className="smock-time" data-low={remaining <= 60}>
-            <Clock3 size={17} />
-            {displayTime(remaining)}
-          </strong>
+          <div className="smock-controls">
+            <strong className="smock-time" data-low={remaining <= 60}>
+              <Clock3 size={17} />
+              {displayTime(remaining)}
+            </strong>
+            <button onClick={toggleScreen} aria-label={immersive ? 'Exit full screen' : 'Full screen'}>
+              {immersive ? <Minimize size={17} /> : <Maximize size={17} />}
+            </button>
+          </div>
         )}
       </header>
       {error && <p role="alert">{error}</p>}
@@ -388,6 +570,21 @@ export default function SimplificationMock({ id }: { id: string }) {
         </div>
       ) : (
         <>
+          {!confirming && (
+            <button
+              className="smock-jump"
+              onClick={() => {
+                palette.current?.scrollIntoView({ block: 'center' });
+                palette.current?.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true });
+              }}
+            >
+              <ListChecks size={14} />
+              Question palette
+              <span>
+                {answered} / {size} saved
+              </span>
+            </button>
+          )}
           <div className="smock-meter">
             <div style={{ width: (answered / size) * 100 + '%' }} />
           </div>
@@ -405,6 +602,12 @@ export default function SimplificationMock({ id }: { id: string }) {
             Submit all {size} questions? Marked answers count too. Each wrong answer costs 0.25 marks. Skipped
             questions score zero.
           </p>
+          {legend}
+          {dirty && (
+            <p role="alert">
+              Question {i + 1} has an unsaved choice. Only saved answers count. Go back to save it.
+            </p>
+          )}
           <footer>
             <button onClick={() => confirm(false)}>Keep working</button>
             <button className="smock-go" onClick={() => finish(p)}>
@@ -423,7 +626,7 @@ export default function SimplificationMock({ id }: { id: string }) {
               {q.options.map((v, j) => (
                 <button
                   key={v}
-                  aria-pressed={p.picks[i] === v}
+                  aria-pressed={selected === v}
                   disabled={!!summary}
                   data-status={
                     summary
@@ -434,7 +637,7 @@ export default function SimplificationMock({ id }: { id: string }) {
                           : undefined
                       : undefined
                   }
-                  onClick={() => pick(v)}
+                  onClick={() => update({ draft: v })}
                 >
                   <span>{'ABCDE'[j]}</span>
                   {v}
@@ -459,67 +662,65 @@ export default function SimplificationMock({ id }: { id: string }) {
                 </ol>
               </div>
             ) : (
-              <div className="smock-tools">
-                <button onClick={flag} aria-pressed={p.marked[i]}>
-                  <Flag size={14} />
-                  {p.marked[i] ? 'Unmark' : 'Mark for review'}
-                </button>
-                <button disabled={p.picks[i] === null} onClick={() => pick(null)}>
-                  Clear answer
-                </button>
-              </div>
+              <>
+                <p className="smock-hint" aria-live="polite">
+                  {dirty
+                    ? 'Choice selected. Save or mark for review before leaving this question.'
+                    : p.marked[i]
+                      ? 'Marked for review. Save to remove the flag.'
+                      : 'Use Save & next to record your choice.'}
+                </p>
+                <div className="smock-tools">
+                  <button onClick={() => save(true)} className="smock-flag">
+                    <Flag size={14} /> Mark for review & next
+                  </button>
+                  <button disabled={selected === null} onClick={clear}>
+                    Clear answer
+                  </button>
+                </div>
+              </>
             )}
             <footer>
               <button disabled={i === 0} onClick={() => update({}, i - 1)}>
                 <ArrowLeft size={15} /> Previous
               </button>
-              {i < size - 1 ? (
-                <button className="smock-go" onClick={() => update({}, i + 1)}>
-                  {summary ? 'Next' : p.picks[i] === null ? 'Skip' : 'Save & next'}
+              {(!summary || i < size - 1) && (
+                <button className="smock-go" onClick={() => (summary ? update({}, i + 1) : save(false))}>
+                  {summary ? 'Next' : i === size - 1 ? 'Save & finish' : 'Save & next'}
                   <ArrowRight size={15} />
                 </button>
-              ) : !summary ? (
-                <button
-                  className="smock-go"
-                  onClick={() => {
-                    confirm(true);
-                    bringIntoView();
-                  }}
-                >
-                  Finish
-                </button>
-              ) : null}
+              )}
             </footer>
           </div>
-          <aside>
+          <aside ref={palette}>
             <strong>{summary ? 'Review answers' : 'Questions'}</strong>
+            {!summary && legend}
             <div className="smock-palette">
-              {p.picks.map((v, j) => (
+              {p.picks.map((_, j) => (
                 <button
                   key={j}
                   aria-label={
                     'Question ' +
                     (j + 1) +
-                    (p.marked[j] ? ', marked' : '') +
                     ', ' +
-                    (summary ? summary.answers?.[j]?.outcome : v === null ? 'unanswered' : 'answered')
+                    (summary ? summary.answers?.[j]?.outcome : statuses[states[j]])
                   }
                   aria-current={i === j ? 'step' : undefined}
-                  data-status={summary ? summary.answers?.[j]?.outcome : v === null ? 'empty' : 'answered'}
-                  data-marked={p.marked[j]}
+                  data-status={summary ? summary.answers?.[j]?.outcome : states[j]}
                   onClick={() => {
-                    update({}, j);
+                    if (j !== i) update({}, j);
                     bringIntoView();
                   }}
                 >
                   {j + 1}
+                  {!summary && states[j] === 'both' && <Check size={12} aria-hidden="true" />}
                 </button>
               ))}
             </div>
             <p>
               {summary
                 ? 'Green is correct, red is incorrect and grey is skipped.'
-                : 'Filled numbers are answered. A gold dot marks questions to revisit.'}
+                : 'Jumping to a number does not save a new choice. Saved answers count even when marked.'}
             </p>
             {!summary && (
               <>
@@ -540,4 +741,19 @@ export default function SimplificationMock({ id }: { id: string }) {
       )}
     </section>
   );
+  return immersive
+    ? createPortal(
+        <dialog
+          className="smock-screen"
+          aria-label="Full screen mock"
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onCancel={() => expand(false)}
+        >
+          {content}
+        </dialog>,
+        document.body,
+      )
+    : content;
 }

@@ -2,7 +2,7 @@ import ShinyText from '@/components/ui/ShinyText';
 import { RacingTrack } from '@/components/subjects/RacingTrack';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Gamepad2, History, PlaneTakeoff, ArrowUpRight } from 'lucide-react';
+import { Gamepad2, History } from 'lucide-react';
 import { Drill } from '@/components/subjects/Drill';
 import { initialConfig, readRounds } from '@/features/subjects/drill';
 import { useAuth } from '@/features/auth/useAuth';
@@ -29,18 +29,6 @@ export default function Games() {
             <History size={16} /> History
           </Link>
         </div>
-      )}
-      {!playing && (
-        <a className="sky-link" href={import.meta.env.BASE_URL + 'sky-strike.html?from=games'}>
-          <span>
-            <PlaneTakeoff size={23} />
-          </span>
-          <div>
-            <strong>Sky Strike</strong>
-            <small>Fighter survival · 3 lives · Keyboard</small>
-          </div>
-          <ArrowUpRight size={20} />
-        </a>
       )}
       <div className="math-panel">
         <Drill
