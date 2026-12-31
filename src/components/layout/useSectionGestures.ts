@@ -51,6 +51,9 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
     let width = 0;
     let sign = 1;
     let settling = false;
+    const rail = document.querySelector<HTMLElement>('.section-rail');
+    let railFrom = 0,
+      railTo = 0;
     let finishTimer = 0;
     const blocked = () =>
       document.querySelector(
@@ -71,6 +74,12 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
         }
         position(main.querySelector('.drawer-face'), x - width);
       } else {
+        if (rail && railFrom !== railTo) {
+          rail.scrollTo({
+            left: railFrom + ((railTo - railFrom) * Math.abs(x)) / width,
+            behavior: settling ? 'smooth' : 'instant',
+          });
+        }
         position(current, x);
         position(main.querySelector('[data-pane=preview]'), x - sign * width);
       }
@@ -82,6 +91,8 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
       settling = false;
       current.style.removeProperty('transition');
       current.style.removeProperty('translate');
+      rail?.removeAttribute('data-follow');
+      railFrom = railTo = 0;
       main.removeAttribute('data-sliding');
       main.style.removeProperty('--slide-left');
       main.style.removeProperty('--slide-width');
@@ -121,7 +132,12 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
       )
         return;
       const finger = e.touches[0];
-      start = { x: finger.clientX, y: finger.clientY, time: performance.now(), scroll: scrollY };
+      start = {
+        x: finger.clientX,
+        y: finger.clientY,
+        time: performance.now(),
+        scroll: scrollY,
+      };
     };
     const move = (e: TouchEvent) => {
       if (!start) return;
@@ -143,6 +159,11 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
           main.dataset.sliding = drawer ? 'drawer' : 'section';
           main.style.setProperty('--slide-left', box.left + 'px');
           main.style.setProperty('--slide-width', box.width + 'px');
+          if (!drawer && rail?.clientWidth) {
+            railFrom = rail.scrollLeft;
+            railTo = target.startsWith('/subjects/') ? rail.clientWidth : 0;
+            if (railFrom !== railTo) rail.dataset.follow = 'true';
+          }
           setPreview(target);
         }
         prioritizeInput(420);
@@ -162,7 +183,10 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
       if (target && e.cancelable) e.preventDefault();
       settle(commit);
     };
-    main.addEventListener('touchstart', begin, { passive: true, capture: true });
+    main.addEventListener('touchstart', begin, {
+      passive: true,
+      capture: true,
+    });
     main.addEventListener('touchmove', move, { passive: true });
     main.addEventListener('touchend', end, { passive: false });
     main.addEventListener('touchcancel', cancel);
@@ -224,9 +248,18 @@ export function useSectionGestures(menu: boolean, openMenu: (open: boolean) => v
       panel.style.translate = (close ? -panel.offsetWidth : 0) + 'px 0';
       if (close) timer = window.setTimeout(() => openMenu(false), motion ? 190 : 0);
     };
-    document.addEventListener('touchstart', begin, { capture: true, passive: true });
-    document.addEventListener('touchmove', move, { capture: true, passive: true });
-    document.addEventListener('touchend', end, { capture: true, passive: false });
+    document.addEventListener('touchstart', begin, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener('touchmove', move, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener('touchend', end, {
+      capture: true,
+      passive: false,
+    });
     document.addEventListener('touchcancel', end, true);
     return () => {
       clearTimeout(timer);

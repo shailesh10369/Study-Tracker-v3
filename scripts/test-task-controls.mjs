@@ -88,34 +88,59 @@ try {
       const weekly = page.getByText('Weekly focus · ' + maths);
       await weekly.first().waitFor();
       assert.equal(await weekly.count(), 2);
-      const pick = page.locator('.daily-row select[aria-label^="Choose topic for"]');
-      assert.equal(await pick.count(), 3);
-      const mathsChoice = page.locator('select[aria-label^="Choose topic for Maths Concept Learning"]');
-      await mathsChoice.selectOption({ label: 'Average' });
-      await page.getByText('Today’s topic · Average').first().waitFor();
-      assert.equal(await weekly.count(), 2);
-      const select = page.locator('select[aria-label^="Choose topic for English Learning"]');
-      await select.scrollIntoViewIfNeeded();
-      await shot('before-topic');
-      await select.selectOption({ label: 'Grammar' });
-      await page.waitForFunction(
-        () =>
-          document.querySelector('select[aria-label^=\"Choose topic for English Learning\"]')?.disabled ===
+      assert.equal(await page.locator('.daily-row select').count(), 0);
+      const editor = page.getByRole('dialog', { name: 'Edit activity' });
+      const choose = editor.getByLabel('Today’s topic');
+      const openActivity = async (name) => {
+        const edit = page
+          .getByRole('button', {
+            name: new RegExp('Edit activity ' + name, 'i'),
+          })
+          .first();
+        await edit.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await edit.click();
+        await editor.waitFor();
+        await page.waitForTimeout(325);
+        assert.equal(
+          await editor.evaluate((el) => el.querySelector('input') === document.activeElement),
           false,
-      );
-      assert.equal(await select.evaluate((el) => el.selectedOptions[0].textContent), 'Grammar');
+        );
+        assert.ok(await editor.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      };
+      const save = async () => {
+        await editor.getByRole('button', { name: 'Save activity' }).click();
+        await editor.waitFor({ state: 'hidden' });
+      };
+      await openActivity('Maths Concept Learning');
+      await choose.selectOption({ label: 'Average' });
+      await shot('before-topic');
+      await save();
+      const today = page.getByText('Today’s topic · Average', { exact: true });
+      await today.first().waitFor();
+      assert.equal(await today.count(), 2);
+      assert.equal(await weekly.count(), 0);
+      await openActivity('English Learning');
+      await choose.selectOption({ label: 'Grammar' });
+      await save();
+      await page.getByText('Today’s topic · Grammar').waitFor();
+      await openActivity('General Awareness');
+      await choose.selectOption('custom');
+      await editor.getByLabel('New topic name').fill('Banking headlines');
+      await editor.getByLabel('Activity name').fill('General Awareness revision');
+      await save();
+      await page.getByText('Today’s topic · Banking headlines').waitFor();
       await page.reload({ timeout: 60000 });
-      await select.waitFor({ state: 'attached', timeout: 45000 });
-      await page.waitForFunction(
-        () =>
-          document.querySelector('select[aria-label^="Choose topic for English Learning"]')
-            ?.selectedOptions[0]?.textContent === 'Grammar',
-        null,
-        { timeout: 15000 },
-      );
-      assert.equal(await select.evaluate((el) => el.selectedOptions[0].textContent), 'Grammar');
-      await select.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const selected = page.getByText('Today’s topic · Grammar');
+      await selected.waitFor({ timeout: 45000 });
+      await page.getByText('Today’s topic · Banking headlines').waitFor();
+      assert.equal(await today.count(), 2);
+      await selected.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await shot('topic');
+      await openActivity('Maths Concept Learning');
+      await choose.selectOption('');
+      await save();
+      await weekly.first().waitFor();
+      assert.equal(await weekly.count(), 2);
       console.log('Breaks, rotation and saved topic OK', width);
     }
     await first.getByRole('button', { name: /Open focus timer/ }).click();
@@ -126,7 +151,9 @@ try {
     );
     await shot('countdown');
     await timer.getByRole('button', { name: 'Start countdown', exact: true }).first().click();
-    await page.locator('.daily-row [data-live-task=true] .task-face').first().waitFor({ state: 'attached' });
+    await page.waitForFunction(
+      () => !!document.querySelector('.daily-row .task-face')?.closest('[data-live-task=true]'),
+    );
     assert.equal(await first.evaluate((el) => !!el.closest('[data-live-task=true]')), true);
     console.log('Running timer highlighted', width);
     await timer.getByRole('button', { name: 'Pause', exact: true }).first().click();

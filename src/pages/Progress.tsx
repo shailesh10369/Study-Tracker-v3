@@ -1147,13 +1147,7 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
         date: formatShortDate(point.date),
         minutes: point.actualMinutes,
         planned: point.plannedMinutes,
-        absence: point.isFuture
-          ? 'Upcoming'
-          : point.isRestDay
-            ? 'Rest day'
-            : !point.academicCount
-              ? 'No plan saved'
-              : '',
+        absence: point.isFuture ? 'Upcoming' : point.isRestDay ? 'Rest day' : '',
       })),
     [series],
   );
@@ -1247,9 +1241,7 @@ function StudyTimeBars({ series }: { series: DailySeriesPoint[] }) {
           <div style={{ minWidth: timeData.length * 66 + 10, height: '100%' }}>
             <div className="empty-study-days" aria-hidden="true">
               {timeData.map((day) => (
-                <span key={day.date}>
-                  {day.absence && <i>{day.absence === 'No plan saved' ? 'No plan' : day.absence}</i>}
-                </span>
+                <span key={day.date}>{day.absence && <i>{day.absence}</i>}</span>
               ))}
             </div>
             <ResponsiveContainer width="100%" height="100%">

@@ -308,3 +308,60 @@ html[data-swiped-drawer] .section-drawer[data-state='open'],
 html[data-swiped-drawer] .dialog-shade[data-state='open'] {
   animation: none !important;
 }
+
+.section-rail {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  touch-action: pan-x pinch-zoom;
+}
+.section-rail[data-follow] {
+  scroll-snap-type: none;
+}
+.section-links {
+  display: flex;
+  flex: 0 0 100%;
+  min-width: 0;
+  padding-inline: 4px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.rail-position {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 0 5px;
+}
+.rail-position span {
+  height: 3px;
+  width: 5px;
+  border-radius: 8px;
+  background: rgb(var(--muted) / 0.34);
+  transition:
+    width 0.18s ease,
+    background 0.18s;
+}
+.rail-position [data-visible='true'] {
+  width: 15px;
+  background: rgb(var(--accent));
+}
+main > [data-pane='current'] {
+  width: 100%;
+  min-width: 0;
+  min-height: calc(100svh - 12rem);
+}
+@media (max-width: 767px) {
+  /* Keep the visual viewport steady when a field is intentionally focused on iOS. */
+  @supports (-webkit-touch-callout: none) {
+    body :is(input, textarea, select).field {
+      font-size: max(16px, 1rem);
+    }
+  }
+  .section-links a {
+    font-size: clamp(9px, 2.65vw, 11px);
+  }
+  .mobile-nav.safe-bottom {
+    padding-bottom: max(2px, env(safe-area-inset-bottom));
+  }
+}

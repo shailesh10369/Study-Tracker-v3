@@ -1,4 +1,3 @@
-import './study-week.css';
 import ShinyText from '@/components/ui/ShinyText';
 import { motion } from 'motion/react';
 import { useSearchParams } from 'react-router-dom';
@@ -47,7 +46,7 @@ export default function StudyPlan() {
           onChange={setTab}
           layoutId="study-plan-tab"
           ariaLabel="Study plan sections"
-          className="flex-wrap self-start xl:self-auto"
+          className="self-start xl:self-auto"
         />
       </div>
 

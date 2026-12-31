@@ -29,20 +29,6 @@
   }
 }
 
-@media (max-width: 760px) {
-  [data-glide-group='progress-period-pill'] {
-    display: flex;
-    width: 100%;
-    flex-wrap: wrap;
-  }
-  [data-glide-group='progress-period-pill'] button {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding-inline: 7px;
-    font-size: 12px;
-  }
-}
-
 .daily-collage {
   display: grid;
   gap: 14px;
@@ -221,14 +207,6 @@
   font-style: normal;
   max-width: 49px;
   overflow-wrap: anywhere;
-}
-.missing-day {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  transform: translateX(-50%);
-  background: repeating-linear-gradient(125deg, rgb(var(--muted) / 0.09) 0 2px, transparent 2px 7px);
-  pointer-events: none;
 }
 .ribbon-plot [data-stamp] {
   width: max-content;

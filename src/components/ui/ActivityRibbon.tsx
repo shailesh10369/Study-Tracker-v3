@@ -89,7 +89,6 @@ function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
   const tangent = y.map((v, i) => {
     const left = v - y[i - 1],
       right = y[i + 1] - v;
-    if (data[i]?.missing || data[i - 1]?.missing || data[i + 1]?.missing) return 0;
     if (i === 0) return right;
     if (i === last) return left;
     return left * right > 0 ? (2 * left * right) / (left + right) : 0;
@@ -98,31 +97,15 @@ function trace(data: ActivityPoint[], rounded: boolean, slots: number) {
   // Short handles keep the slope close to a market line and soften
   // only the turns. Equal observations and local extrema stay exact.
   const handle = 0.14;
-  let d = '',
-    area = '',
-    segment = '',
-    start = 0;
-  for (let i = 0; i <= last; i++) {
-    if (data[i].missing) continue;
+  let d = 'M0 ' + y[0];
+  if (last === 0) d += 'H1000';
+  for (let i = 1; i <= last; i++) {
     const v = y[i];
-    if (!segment) {
-      start = i * step;
-      segment = `M${start} ${v}`;
-    } else if (!rounded) segment += `L${i * step} ${v}`;
+    if (!rounded) d += 'L' + i * step + ' ' + v;
     else
-      segment += `C${(i - 1 + handle) * step} ${y[i - 1] + tangent[i - 1] * handle} ${(i - handle) * step} ${v - tangent[i] * handle} ${i * step} ${v}`;
-    if (i === last || data[i + 1].missing) {
-      let end = i * step;
-      if (start === end) {
-        start = Math.max(0, start - 6);
-        end = slots === 1 ? 1000 : Math.min(1000, end + 6);
-        segment = `M${start} ${v}H${end}`;
-      }
-      d += segment;
-      area += segment + `L${end} 100H${start}Z`;
-      segment = '';
-    }
+      d += `C${(i - 1 + handle) * step} ${y[i - 1] + tangent[i - 1] * handle} ${(i - handle) * step} ${v - tangent[i] * handle} ${i * step} ${v}`;
   }
+  const area = d + 'L' + (last === 0 ? 1000 : last * step) + ' 100H0Z';
   return {
     // Invert the monotone x coordinate before sampling that same cubic.
     sample(x: number) {
@@ -196,11 +179,11 @@ export default function ActivityRibbon({
     if (bounds.width) choose(((n - 1) * (e.clientX - bounds.left)) / bounds.width, true);
   };
   const between = x < recorded - 1 && !Number.isInteger(x);
-  const estimated = between && !data[Math.floor(x)]?.missing && !data[Math.ceil(x)]?.missing;
+  const estimated = between && !data[Math.floor(x)]?.empty && !data[Math.ceil(x)]?.empty;
   const day = estimated ? Math.ceil(x) : selected;
   const current = data[day];
   if (!current) return null;
-  const future = day >= recorded || !!current.missing;
+  const future = day >= recorded;
   const percentage = estimated ? graphic.sample(x) : current.value;
   const value = future ? '—' : formatValue(percentage);
   const part = estimated ? x - Math.floor(x) : 1;
@@ -213,10 +196,7 @@ export default function ActivityRibbon({
         : '';
   const stamp = [current.date ?? current.label, clock].filter(Boolean).join(' · ');
   const scale = [graphic.top, graphic.top / 2, 0];
-  const delta =
-    !future && day > 0 && !data[day - 1].missing
-      ? Number((current.value - data[day - 1].value).toFixed(1))
-      : null;
+  const delta = !future && day > 0 ? Number((current.value - data[day - 1].value).toFixed(1)) : null;
   const labels = n <= 3 ? data.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
 
   return (
@@ -355,16 +335,6 @@ export default function ActivityRibbon({
                 style={{ top: `${i * 50}%` }}
               />
             ))}
-          {data.map((p, i) =>
-            p.missing ? (
-              <span
-                aria-hidden="true"
-                className="missing-day"
-                key={i}
-                style={{ left: (100 * i) / (n - 1) + '%', width: 85 / (n - 1) + '%' }}
-              />
-            ) : null,
-          )}
           <svg
             aria-hidden="true"
             className="absolute inset-0 size-full block overflow-visible pointer-events-none"

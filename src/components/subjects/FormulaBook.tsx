@@ -359,7 +359,7 @@ export function FormulaBook({ id }: { id: string }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
-          className="inline-flex flex-wrap items-center rounded-xl bg-surface-2 p-1"
+          className="inline-flex max-w-full overflow-x-auto items-center rounded-xl bg-surface-2 p-1 [&>button]:shrink-0 no-scrollbar"
           aria-label="Reading mode"
           role="group"
         >

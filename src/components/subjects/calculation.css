@@ -25,7 +25,7 @@
 }
 .math-tabs {
   display: flex;
-  flex-wrap: wrap;
+  overflow-x: auto;
   align-items: center;
   gap: 3px;
   padding: 9px 12px;
@@ -72,14 +72,19 @@
 }
 .matrix-ranges {
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   gap: 2px;
   padding: 3px;
   background: rgb(var(--surface-2));
   border-radius: 10px;
 }
 .matrix-ranges button {
-  flex: auto;
+  flex: 1 0 auto;
+  white-space: nowrap;
   padding: 6px 10px;
   border-radius: 7px;
   font-size: 0.8125rem;
@@ -102,11 +107,12 @@
   overflow: auto;
   border-radius: 12px;
   border: 1px solid rgb(var(--line));
-  overscroll-behavior-x: contain;overscroll-behavior-y: auto;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
   max-height: min(65dvh, 560px);
 }
 .matrix-scroll {
-  max-height:none;
+  max-height: none;
   scroll-padding: 45px 0 0 78px;
 }
 .revision-frame[data-expanded='true'] .matrix-scroll {
@@ -375,7 +381,7 @@
     padding: 7px;
   }
   .math-tabs .lab-tab {
-    flex: auto;
+    flex: 1 0 auto;
     padding: 6px 8px;
   }
   .math-tabs .lab-tab svg {

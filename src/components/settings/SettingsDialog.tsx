@@ -97,9 +97,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className={tab === 'timetable' ? '!max-w-6xl settings-frame' : '!max-w-4xl settings-frame'}
-      >
+      <DialogContent className="!max-w-6xl settings-frame">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>Manage your profile, study goals, display and backups.</DialogDescription>
@@ -114,7 +112,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           className="self-start"
         />
 
-        <div key={tab} className="settings-view min-h-[320px] min-w-0">
+        <div key={tab} className="settings-view min-h-0 min-w-0">
           {tab === 'timetable' && <ScheduleSettings />}
           {tab === 'account' ? (
             <AccountPanel

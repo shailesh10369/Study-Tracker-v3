@@ -12,7 +12,9 @@ import {
 import { schedule, toSlot, type Slot } from '@/features/study-plan/schedule';
 import { formatLongDate, formatTime12h, minutesToTime, timeToMinutes } from '@/lib/date-utils';
 import { toAppError } from '@/lib/errors';
-import type { Subject, Task } from '@/types/database.types';
+import type { Subject, Task, Topic } from '@/types/database.types';
+
+export type DailyTopicChange = { id: string | null } | { name: string };
 
 export interface Draft {
   slot: Slot;
@@ -23,6 +25,7 @@ export interface Draft {
 export function SlotEditor({
   draft,
   subjects,
+  topics,
   date,
   saving,
   close,
@@ -30,15 +33,39 @@ export function SlotEditor({
 }: {
   draft: Draft;
   subjects: Subject[];
+  topics?: Topic[];
   date: string;
   saving: boolean;
   close: () => void;
-  submit: (slots: Slot[], snapshot: Task[]) => Promise<void>;
+  submit: (slots: Slot[], snapshot: Task[], topic?: DailyTopicChange) => Promise<void>;
 }) {
   const [slot, setSlot] = useState(draft.slot);
   const [minutes, setMinutes] = useState(draft.minutes);
   const [adjust, setAdjust] = useState(false);
   const [error, setError] = useState('');
+  const original = draft.snapshot.find((t) => t.id === slot.id);
+  const subject = subjects.find((s) => s.id === slot.subject_id);
+  const [choice, setChoice] = useState(original?.topic_id ?? '');
+  const [custom, setCustom] = useState('');
+  const allowTopic =
+    topics &&
+    original &&
+    !slot.is_break &&
+    (subject?.slug === 'general_awareness' ||
+      (subject?.slug === 'english' && /^English Learning\b/i.test(slot.activity_name.trim())) ||
+      (subject?.slug === 'maths' && !/^(Practice questions|Same topic)/i.test(slot.activity_name.trim())));
+  const options = topics?.filter((t) => t.subject_id === slot.subject_id) ?? [];
+  function topicChange(): DailyTopicChange | undefined {
+    if (!allowTopic) return;
+    const name = custom.trim();
+    const match =
+      choice === 'custom'
+        ? options.find((t) => t.name.trim().toLowerCase() === name.toLowerCase())
+        : options.find((t) => t.id === choice);
+    if (choice === 'custom' && !match) return { name };
+    const previous = original?.subject_id === slot.subject_id ? original.topic_id : null;
+    if ((match?.id ?? null) !== previous) return { id: match?.id ?? null };
+  }
   const preview = useMemo(() => {
     try {
       const entries = schedule(draft.snapshot.map(toSlot), slot, Number(minutes), adjust);
@@ -54,7 +81,13 @@ export function SlotEditor({
   }, [draft.snapshot, slot, minutes, adjust]);
   return (
     <Dialog open onOpenChange={(open) => !open && !saving && close()}>
-      <DialogContent>
+      <DialogContent
+        className="min-w-0 grid-cols-1"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.target instanceof HTMLElement) event.target.focus({ preventScroll: true });
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{slot.id ? 'Edit activity' : 'Add activity'}</DialogTitle>
           <DialogDescription>{formatLongDate(date)} only. Weekly templates stay unchanged.</DialogDescription>
@@ -64,7 +97,15 @@ export function SlotEditor({
           onSubmit={(event) => {
             event.preventDefault();
             if (!preview.entries) return;
-            void submit(preview.entries, draft.snapshot).catch((e) => setError(toAppError(e).userMessage));
+            const topic = topicChange();
+            if (topic && 'name' in topic && topic.name.length < 2) {
+              setError('Enter at least two characters for your topic.');
+              return;
+            }
+            setError('');
+            void submit(preview.entries, draft.snapshot, topic).catch((e) =>
+              setError(toAppError(e).userMessage),
+            );
           }}
         >
           <label>
@@ -82,13 +123,15 @@ export function SlotEditor({
             <select
               className="field"
               value={slot.is_break ? 'break' : (slot.subject_id ?? '')}
-              onChange={(event) =>
+              onChange={(event) => {
+                setChoice(event.target.value === original?.subject_id ? (original.topic_id ?? '') : '');
+                setCustom('');
                 setSlot({
                   ...slot,
                   is_break: event.target.value === 'break',
                   subject_id: event.target.value === 'break' ? null : event.target.value || null,
-                })
-              }
+                });
+              }}
             >
               <option value="">General study</option>
               <option value="break">Break</option>
@@ -99,6 +142,35 @@ export function SlotEditor({
               ))}
             </select>
           </label>
+          {allowTopic && (
+            <div className="min-w-0 space-y-2">
+              <label className="block">
+                <span className="label">Today’s topic</span>
+                <select className="field" value={choice} onChange={(e) => setChoice(e.target.value)}>
+                  <option value="">Use weekly default</option>
+                  <option value="custom">+ Add a new topic</option>
+                  {options.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {choice === 'custom' && (
+                <input
+                  className="field"
+                  type="text"
+                  aria-label="New topic name"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  value={custom}
+                  placeholder="Enter a topic name"
+                  onChange={(e) => setCustom(e.target.value)}
+                />
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="min-w-0">
               <span className="label">Start time</span>

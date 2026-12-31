@@ -1,3 +1,4 @@
+import '@/pages/study-week.css';
 import { usePlannerScroll } from './usePlannerScroll';
 import { Picker } from '@/components/ui/Picker';
 import { WeeklyTopicEditor } from './WeeklyTopicEditor';
@@ -281,7 +282,8 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
 
   // --- Reorder and drag / drop ------------------------------------------
   const moveContent = async (fromIndex: number, toIndex: number) => {
-    if (reordering || fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || toIndex >= items.length) return;
+    if (reordering || fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || toIndex >= items.length)
+      return;
     setReordering(true);
     try {
       const direction = toIndex > fromIndex ? 'down' : 'up';
@@ -408,7 +410,7 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
                   {breakMinutes > 0 ? ` · ${formatDuration(breakMinutes)} breaks` : ''}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="template-actions flex flex-wrap gap-2">
                 <WeeklyTopicEditor />
                 {template && !!items.length && (
                   <CopyDay source={template} days={orderedDays} refresh={refreshTemplates} />
@@ -434,7 +436,10 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
                     role="tab"
                     aria-selected={active}
                     title={
-                      DAY_SHORT[dayTemplate.day_of_week] + ' · ' + formatDuration(dayMinutes[index]) + ' study'
+                      DAY_SHORT[dayTemplate.day_of_week] +
+                      ' · ' +
+                      formatDuration(dayMinutes[index]) +
+                      ' study'
                     }
                     onClick={() => setSelectedDay(dayTemplate.day_of_week)}
                     className={cn(
@@ -480,7 +485,9 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
             ) : (
               <ol className="task-scroll space-y-2">
                 {items.map((item, index) => {
-                  const subject = item.subject_id ? subjects.find((s) => s.id === item.subject_id) : undefined;
+                  const subject = item.subject_id
+                    ? subjects.find((s) => s.id === item.subject_id)
+                    : undefined;
                   const focus = weeklyTopicFor(subject, selectedDay, prefs.weeklyTopics, item.topic_key);
                   const confirming = confirmingId === item.id;
                   return (
@@ -678,8 +685,8 @@ export function TimetableManager({ initialDate }: { initialDate?: string }) {
             Rest day or borrowed template
           </h3>
           <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-            Change one date only. If that day already has recorded progress, it will stay untouched and you will
-            see a message.
+            Change one date only. If that day already has recorded progress, it will stay untouched and you
+            will see a message.
           </p>
 
           <div className="mt-4 space-y-3">

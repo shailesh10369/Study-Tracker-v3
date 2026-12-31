@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 const browser = await chromium.launch({ channel: 'chrome' });
 const base = 'http://127.0.0.1:' + (process.argv[2] || 4185) + '/#/';
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+  });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.setDefaultTimeout(28000);
@@ -53,15 +55,17 @@ try {
   const chart = page.locator('.ribbon-plot');
   await chart.waitFor();
   await page.getByRole('tab', { name: 'Last 30 days', exact: true }).click();
-  await page.locator('.ribbon-plot .missing-day').waitFor();
+  await page.waitForFunction(() => document.querySelector('.study-pan > div')?.style.minWidth === '1990px');
+  assert.equal(await chart.locator('.missing-day').count(), 0);
+  assert.equal((await chart.locator('path').first().getAttribute('d')).split('M').length, 2);
   await chart.press('Home');
   await chart.press('ArrowRight');
   const stamp = chart.locator('[data-stamp]');
-  assert.match(await stamp.innerText(), /27 Dec.*No plan saved/);
+  assert.match(await stamp.innerText(), /27 Dec.*0%/);
   await chart.press('ArrowRight');
   assert.match(await stamp.innerText(), /28 Dec.*[AP]M.*10%/);
   assert.equal(await page.locator('.session-strip').count(), 0);
-  assert.equal(await page.getByText('No plan', { exact: true }).count(), 27);
+  assert.equal(await page.getByText('No plan', { exact: true }).count(), 0);
   await chart.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.waitForTimeout(700);
   const box = await chart.boundingBox();

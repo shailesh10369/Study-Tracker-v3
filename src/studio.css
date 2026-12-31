@@ -399,10 +399,32 @@ body [role='dialog'] .sticky.bottom-0 {
   z-index: 2;
   padding: 12px 0;
 }
-body [role='dialog'] [role='tablist'] {
-  flex-wrap: wrap;
-  overflow: visible;
+/* The strip, rather than the containing page, owns horizontal scrolling. */
+:is([role='tablist'], .math-tabs) {
+  min-width: 0;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 8px;
+  scrollbar-width: none;
 }
+:is([role='tablist'], .math-tabs) > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  [role='tablist'][data-glide-group] {
+    display: flex;
+    width: 100%;
+  }
+  [role='tablist'][data-glide-group] > button {
+    flex: 1 0 auto;
+    padding-inline: 11px;
+    justify-content: center;
+    min-height: 36px;
+    font-size: 12px;
+  }
+}
+
 @supports (appearance: base-select) {
   body select,
   body select::picker(select) {
@@ -554,8 +576,19 @@ html:is([data-motion='Reduced'], [data-motion='Off']) *::before {
     stroke-dashoffset: 0;
   }
 }
-.settings-frame {
+body .settings-frame {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+  height: min(88dvh, 860px);
+  padding-inline: clamp(12px, 2vw, 24px);
+}
+body .settings-frame > .settings-view {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 2px;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
 }
 .settings-view {
   animation: enter-panel 0.36s cubic-bezier(0.12, 0.74, 0.22, 1) both;
@@ -710,9 +743,6 @@ body .liquid-heart[data-on='true'] svg + svg {
     scale: 1;
   }
 }
-body .settings-frame:has(.week-picker) {
-  padding-inline: clamp(10px, 2vw, 26px);
-}
 body [data-gloss='on'] .field[type='time'] {
   min-width: 0;
 }
@@ -731,15 +761,6 @@ body .squash-switch[data-state='checked']:active span {
 @media (max-width: 480px) {
   body .settings-frame {
     padding: 13px;
-  }
-  body .settings-frame [role='tablist'] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-  body .settings-frame [role='tablist'] button {
-    justify-content: center;
-    padding: 5px;
   }
 }
 

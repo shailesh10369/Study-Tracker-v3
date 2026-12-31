@@ -62,3 +62,26 @@
     padding: 10px;
   }
 }
+
+@media (max-width: 520px) {
+  .week-picker {
+    padding: 12px;
+  }
+  .template-actions {
+    gap: 5px;
+    max-width: 100%;
+  }
+  .template-actions > button {
+    font-size: 12px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .study-week-day span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 375px) {
+  .template-actions > button:not([aria-label]) svg {
+    display: none;
+  }
+}

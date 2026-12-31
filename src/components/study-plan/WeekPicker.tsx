@@ -115,7 +115,7 @@ export function WeekPicker({
               ))}
           </select>
         </label>
-        <div className="flex flex-wrap gap-2 self-end">
+        <div className="template-actions flex flex-wrap gap-2 self-end">
           <Button disabled={working} variant="secondary" onClick={() => show('clone')}>
             <Copy size={15} />
             Duplicate

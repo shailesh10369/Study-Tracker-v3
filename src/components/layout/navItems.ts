@@ -47,9 +47,6 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
 
-/** The bottom bar keeps the six main destinations. Subjects open from the Dashboard strip. */
-export const MOBILE_NAV_ITEMS: NavItem[] = NAV_GROUPS[0].items;
-
 export function pageTitle(pathname: string): string {
   const found = NAV_ITEMS.find((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)));
   return found?.label ?? 'Study Tracker';

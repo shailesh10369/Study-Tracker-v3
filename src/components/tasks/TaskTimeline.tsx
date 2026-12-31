@@ -20,7 +20,9 @@ import { toAppError } from '@/lib/errors';
 import { durationOf, reorder, toSlot, type Slot } from '@/features/study-plan/schedule';
 import { SlotEditor, type Draft } from '@/components/study-plan/SlotEditor';
 import { isRestSlot } from '@/features/tasks/isRestSlot';
-import type { Task, Subject, Topic } from '@/types/database.types';
+import { createTopic, queryKeys } from '@/lib/database';
+import { useTaskActions } from '@/features/tasks/useTaskActions';
+import type { Task, Subject, Topic, DayData } from '@/types/database.types';
 import AnimatedList from '@/components/ui/AnimatedList';
 import { TaskRow } from './TaskRow';
 
@@ -55,6 +57,7 @@ export function TaskTimeline({
       ? active
       : currentId;
   const { toast } = useToast();
+  const { updateTask } = useTaskActions();
   const query = useQueryClient();
   const root = useRef<HTMLDivElement>(null);
   // Center only on scroll intent over the timeline, never just because it
@@ -234,22 +237,17 @@ export function TaskTimeline({
         task.incorrect_answers,
     );
   async function saveSchedule(entries: Slot[], snapshot: Task[]) {
-    busy(true);
-    try {
-      const { error } = await requireSupabase().rpc('save_day_schedule', {
-        p_date: date,
-        p_entries: entries,
-        p_versions: Object.fromEntries(snapshot.map((t) => [t.id, t.version])),
-      });
-      if (error) throw error;
-      await Promise.all(
-        ['day', 'plans', 'task-range', 'streak'].map((key) =>
-          query.invalidateQueries({ queryKey: [key, uid] }),
-        ),
-      );
-    } finally {
-      busy(false);
-    }
+    const { error } = await requireSupabase().rpc('save_day_schedule', {
+      p_date: date,
+      p_entries: entries,
+      p_versions: Object.fromEntries(snapshot.map((t) => [t.id, t.version])),
+    });
+    if (error) throw error;
+    await Promise.all(
+      ['day', 'plans', 'task-range', 'streak'].map((key) =>
+        query.invalidateQueries({ queryKey: [key, uid] }),
+      ),
+    );
   }
   async function move(from: number, to: number, keyboard = false) {
     if (
@@ -259,6 +257,7 @@ export function TaskTimeline({
       tasks.slice(Math.min(from, to), Math.max(from, to) + 1).some(locked)
     )
       return;
+    busy(true);
     try {
       await saveSchedule(reorder(tasks.map(toSlot), from, to), tasks);
       toast({
@@ -276,6 +275,8 @@ export function TaskTimeline({
         title: 'Schedule unchanged',
         description: toAppError(e).userMessage,
       });
+    } finally {
+      busy(false);
     }
   }
   function start(event: ReactPointerEvent<HTMLDivElement>) {
@@ -487,14 +488,53 @@ export function TaskTimeline({
       {draft && (
         <SlotEditor
           draft={draft}
+          topics={topics}
           subjects={subjects}
           date={date}
           saving={saving}
           close={() => setDraft(null)}
-          submit={async (entries, snapshot) => {
-            await saveSchedule(entries, snapshot);
-            setDraft(null);
-            toast({ variant: 'success', title: 'Activity updated' });
+          submit={async (entries, snapshot, topic) => {
+            const id = draft.slot.id;
+            let task = snapshot.find((t) => t.id === id);
+            const entry = entries.find((t) => t.id === id);
+            if (!task || !entry || saving) return;
+            busy(true);
+            try {
+              const previous = toSlot(task);
+              const changed = (Object.keys(previous) as (keyof Slot)[]).some((k) => entry[k] !== previous[k]);
+              if (changed) {
+                await saveSchedule(entries, snapshot);
+                if (topic) {
+                  // The schedule write increments the task version. Retry topic edits
+                  // against that saved version without repeating the schedule change.
+                  const latest = query.getQueryData<DayData>(queryKeys.day(uid, date))?.tasks;
+                  const saved = latest?.find((t) => t.id === id);
+                  if (!latest || !saved)
+                    throw new Error('Activity saved. Reopen the editor to set the topic.');
+                  task = saved;
+                  setDraft({
+                    slot: toSlot(saved),
+                    minutes: String(durationOf(entry)),
+                    snapshot: latest,
+                  });
+                }
+              }
+              if (topic && task.subject_id) {
+                let topicId: string | null;
+                if ('name' in topic) {
+                  const created = await createTopic(uid, task.subject_id, topic.name);
+                  topicId = created.id;
+                  await query.invalidateQueries({
+                    queryKey: queryKeys.subjects(uid),
+                  });
+                } else topicId = topic.id;
+                await updateTask({ task, patch: { topic_id: topicId } });
+              }
+              setDraft(null);
+              toast({ variant: 'success', title: 'Activity updated' });
+            } finally {
+              busy(false);
+            }
           }}
         />
       )}

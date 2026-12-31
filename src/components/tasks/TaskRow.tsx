@@ -127,13 +127,7 @@ export function TaskRow({
                 {subject.short_name || subject.name}
               </span>
             ) : null}
-            <TaskTopic
-              dashboard={embedded}
-              task={task}
-              subject={subject}
-              topics={topics}
-              weeklyTopics={weeklyTopics}
-            />
+            <TaskTopic task={task} subject={subject} topics={topics} weeklyTopics={weeklyTopics} />
             {task.original_task_id ? <Badge variant="info">Moved</Badge> : null}
             <span className="text-[11px] text-faint">{formatDuration(task.planned_minutes)} planned</span>
             {task.status !== 'partial' && task.status !== 'not_started' && (

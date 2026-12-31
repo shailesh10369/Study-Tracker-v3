@@ -28,11 +28,11 @@ export type ProgressPoint = {
   date?: string;
   interval?: Span;
   slots?: Span[];
-  missing?: boolean;
+  empty?: boolean;
 };
 
 // Daily totals come from the same records as the dashboard. Only scheduled
-// study slots have clock labels. Empty calendar days aren't zero observations.
+// study slots have clock labels. Empty dates get a visual baseline only.
 export function scheduledProgress(series: DailySeriesPoint[], tasks: Session[]) {
   const groups = new Map<string, Session[]>();
   for (const task of tasks) {
@@ -43,7 +43,7 @@ export function scheduledProgress(series: DailySeriesPoint[], tasks: Session[]) 
   }
   const scheduled = series.filter((day) => !day.isFuture && !day.isRestDay && groups.has(day.date));
   if (!scheduled.length) return [];
-  // Keep calendar gaps between observed days. A missing plan has no score.
+  // Keep calendar gaps between observed days. Leave the underlying plan and totals untouched.
   const days = series.slice(
     series.indexOf(scheduled[0]),
     series.indexOf(scheduled[scheduled.length - 1]) + 1,
@@ -54,14 +54,12 @@ export function scheduledProgress(series: DailySeriesPoint[], tasks: Session[]) 
     );
     const date = formatShortDate(day.date);
     if (day.isRestDay || !slots.length) {
-      const reason = day.isRestDay ? 'Rest day' : 'No plan saved';
       return [
         {
           label: date,
           value: 0,
-          missing: true,
-          badge: reason,
-          detail: formatDayAndDate(day.date) + ' · ' + reason,
+          empty: true,
+          detail: formatDayAndDate(day.date) + (day.isRestDay ? ' · Rest day' : ' · 0m recorded'),
         },
       ];
     }
